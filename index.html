@@ -167,10 +167,20 @@
     .nav-pill {
       transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
-    .nav-pill.active {
-      background: var(--pill);
-      color: #ffffff;
-      border-color: var(--pill);
+    .nav-pill.active,
+    .nav-pill.active:hover {
+      background-color: #656565 !important;
+      color: #ffffff !important;
+      border-color: #656565 !important;
+    }
+    .nav-pill.active svg {
+      color: #ffffff !important;
+    }
+    .nav-pill.active svg[data-lucide] {
+      stroke: #ffffff !important;
+    }
+    .nav-pill.active svg.solid-icon rect {
+      fill: #ffffff !important;
     }
 
     .sat-text { color: var(--sat); }
@@ -184,18 +194,39 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Top Navigation Bar (mirrors 2027_Planner PDF header) -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#efefec]">
+  <header class="sticky top-0 z-30 bg-[#fafafa]/95 backdrop-blur border-b border-[#f0f0f0]">
     <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-14 flex items-center gap-2 overflow-x-auto no-scrollbar">
-      <!-- Left Navigation Icons -->
-      <div class="flex items-center gap-1 shrink-0">
-        <button data-nav="index" title="Index" class="nav-pill h-8 w-8 rounded-lg border border-[#ebebea] bg-white text-[#666] flex items-center justify-center hover:bg-[#f7f7f5]">
-          <i data-lucide="menu" class="w-4 h-4"></i>
+      <!-- Left Navigation Icons (GoodNotes bold solid icons inside grouped pill) -->
+      <div class="flex items-center gap-0.5 p-0.5 rounded-[12px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] border border-[#f2f2f2] shrink-0">
+        <button data-nav="index" title="Index" class="nav-pill h-9 w-9 rounded-[10px] border border-transparent bg-transparent text-[#737373] flex items-center justify-center hover:bg-[#f4f4f4]">
+          <svg class="solid-icon w-[18px] h-[18px]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2.5" y="4" width="15" height="2.6" rx="1.3" fill="currentColor"/>
+            <rect x="2.5" y="8.7" width="15" height="2.6" rx="1.3" fill="currentColor"/>
+            <rect x="2.5" y="13.4" width="15" height="2.6" rx="1.3" fill="currentColor"/>
+          </svg>
         </button>
-        <button data-nav="yearly" title="2027 Yearly" class="nav-pill h-8 w-8 rounded-lg border border-[#ebebea] bg-white text-[#666] flex items-center justify-center hover:bg-[#f7f7f5]">
-          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        <button data-nav="yearly" title="2027 Yearly" class="nav-pill h-9 w-9 rounded-[10px] border border-transparent bg-transparent text-[#737373] flex items-center justify-center hover:bg-[#f4f4f4]">
+          <svg class="solid-icon w-[18px] h-[18px]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="3" y="3.5" width="3.5" height="5.5" rx="1" fill="currentColor"/>
+            <rect x="8.25" y="3.5" width="3.5" height="5.5" rx="1" fill="currentColor"/>
+            <rect x="13.5" y="3.5" width="3.5" height="5.5" rx="1" fill="currentColor"/>
+            <rect x="3" y="11" width="3.5" height="5.5" rx="1" fill="currentColor"/>
+            <rect x="8.25" y="11" width="3.5" height="5.5" rx="1" fill="currentColor"/>
+            <rect x="13.5" y="11" width="3.5" height="5.5" rx="1" fill="currentColor"/>
+          </svg>
         </button>
-        <button data-nav="habit" title="Habit Chart" class="nav-pill h-8 w-8 rounded-lg border border-[#ebebea] bg-white text-[#666] flex items-center justify-center hover:bg-[#f7f7f5]">
-          <i data-lucide="grid-3x3" class="w-4 h-4"></i>
+        <button data-nav="habit" title="Habit Chart" class="nav-pill h-9 w-9 rounded-[10px] border border-transparent bg-transparent text-[#737373] flex items-center justify-center hover:bg-[#f4f4f4]">
+          <svg class="solid-icon w-[18px] h-[18px]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2.8" y="2.8" width="4" height="4" rx="0.9" fill="currentColor"/>
+            <rect x="8" y="2.8" width="4" height="4" rx="0.9" fill="currentColor"/>
+            <rect x="13.2" y="2.8" width="4" height="4" rx="0.9" fill="currentColor"/>
+            <rect x="2.8" y="8" width="4" height="4" rx="0.9" fill="currentColor"/>
+            <rect x="8" y="8" width="4" height="4" rx="0.9" fill="currentColor"/>
+            <rect x="13.2" y="8" width="4" height="4" rx="0.9" fill="currentColor"/>
+            <rect x="2.8" y="13.2" width="4" height="4" rx="0.9" fill="currentColor"/>
+            <rect x="8" y="13.2" width="4" height="4" rx="0.9" fill="currentColor"/>
+            <rect x="13.2" y="13.2" width="4" height="4" rx="0.9" fill="currentColor"/>
+          </svg>
         </button>
       </div>
 
@@ -713,63 +744,75 @@
     function renderIndexView() {
       const rows = MONTHS_EN.map((mName, mIdx) => {
         const dim = daysInMonth(2027, mIdx);
-        const daysHtml = Array.from({ length: dim }, (_, dIdx) => {
+        const daysHtml = Array.from({ length: 31 }, (_, dIdx) => {
           const day = dIdx + 1;
+          if (day > dim) {
+            return `<div class="h-8"></div>`;
+          }
           const dateObj = new Date(2027, mIdx, day);
           const dow = dateObj.getDay();
           const ds = `2027-${pad2(mIdx + 1)}-${pad2(day)}`;
-          const cls = dow === 6 ? 'sat-text' : dow === 0 ? 'sun-text' : 'text-[#444]';
-          const sep = dow === 0 && day < dim ? `<span class="text-[#cfcfc8] mx-1">|</span>` : '';
-          return `<button data-jump-date="${ds}" class="text-[11px] px-0.5 rounded hover:bg-[#111111] hover:text-white transition-colors ${cls}">${day}</button>${sep}`;
+          const cls = (dow === 6 || dow === 0)
+            ? 'text-[#111111] font-semibold italic'
+            : 'text-[#444444] font-normal';
+          const weekDivider = (dow === 0 && day < dim) ? 'border-r border-[#d4d4d4]' : '';
+          return `
+            <div class="flex items-center justify-center h-8 ${weekDivider}">
+              <button data-jump-date="${ds}" class="w-7 h-7 flex items-center justify-center rounded-md text-[13px] hover:bg-[#111111] hover:text-white transition-colors ${cls}">${day}</button>
+            </div>
+          `;
         }).join('');
 
         return `
-          <tr class="border-b border-[#e5e5e0] hover:bg-[#fafaf8]">
-            <td class="py-2.5 pr-3">
-              <button data-month="${mIdx}" class="text-xs font-semibold text-[#555] hover:text-[#111] hover:underline">${mName}</button>
-            </td>
-            <td class="py-2.5 px-2 leading-6">${daysHtml}</td>
-            <td class="py-2.5 pl-3 text-right">
-              <button data-jump-diary="${mIdx}" class="text-xs font-medium text-[#666] hover:text-[#111] hover:underline">${mName}</button>
-            </td>
-          </tr>
+          <div class="grid grid-cols-[100px_1fr_100px] items-center border-b border-[#e5e5e5] hover:bg-[#fafafa] transition-colors py-2.5">
+            <div class="text-left pr-2">
+              <button data-month="${mIdx}" class="text-[14px] font-medium text-[#666666] hover:text-[#111111] transition-colors">${mName}</button>
+            </div>
+            <div class="grid w-full items-center" style="grid-template-columns: repeat(31, minmax(0, 1fr));">
+              ${daysHtml}
+            </div>
+            <div class="text-right pl-2">
+              <button data-jump-diary="${mIdx}" class="text-[14px] font-medium text-[#666666] hover:text-[#111111] transition-colors">${mName}</button>
+            </div>
+          </div>
         `;
       }).join('');
 
       return `
-        <div class="bg-white border border-[#e8e8e4] rounded-2xl p-5 sm:p-8">
-          <div class="text-center mb-6">
-            <h1 class="text-2xl font-bold tracking-widest text-[#111111]">INDEX</h1>
-            <div class="flex items-center justify-center gap-6 mt-2 text-xs text-[#777]">
-              <button data-nav="yearly" class="hover:text-[#111] font-semibold">2027 Yearly</button>
-              <button data-nav="habit" class="hover:text-[#111] font-semibold flex items-center gap-1.5">
-                Habit
-                <span class="flex gap-1">${Array.from({length:5}, (_,i)=>`<span class="w-2 h-2 rounded-full ${i===0?'bg-[#111111]':'bg-[#e0e0da]'}"></span>`).join('')}</span>
-              </button>
+        <div class="bg-white rounded-2xl px-4 sm:px-8 py-6 sm:py-9">
+          <div class="text-center mb-8">
+            <h1 class="text-[30px] font-medium tracking-[0.06em] text-[#111111]">INDEX</h1>
+          </div>
+
+          <div class="flex items-center justify-around sm:justify-between sm:px-[16%] pb-3 mb-5 border-b border-[#e5e5e5] text-[14px]">
+            <button data-nav="yearly" class="font-semibold text-[#222222] hover:text-[#111111] tracking-wide">2027</button>
+            <button data-nav="habit" class="font-semibold text-[#222222] hover:text-[#111111] flex items-center gap-2">
+              Habit
+              <span class="flex gap-1.5">${Array.from({length:5}, (_,i)=>`<span class="w-2.5 h-2.5 rounded-full ${i===0?'bg-[#111111]':'bg-[#e2e2e2]'}"></span>`).join('')}</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto custom-scroll">
+            <div class="min-w-[820px]">
+              <div class="grid grid-cols-[100px_1fr_100px] items-center pb-2.5 border-b border-[#d4d4d4] text-[13px] font-semibold text-[#222222]">
+                <div class="text-left">Monthly</div>
+                <div class="text-center">Weekly</div>
+                <div class="text-right">Diary</div>
+              </div>
+              <div>${rows}</div>
             </div>
           </div>
-          <div class="overflow-x-auto custom-scroll">
-            <table class="w-full min-w-[680px]">
-              <thead>
-                <tr class="border-b-2 border-[#c8c8c2] text-[11px] font-bold text-[#333]">
-                  <th class="text-left pb-2 w-28">Monthly</th>
-                  <th class="text-center pb-2">Weekly / Daily (날짜 클릭 시 DayGrid 이동)</th>
-                  <th class="text-right pb-2 w-28">Diary</th>
-                </tr>
-              </thead>
-              <tbody>${rows}</tbody>
-            </table>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-[#e5e5e0]">
+
+          <div class="flex flex-wrap items-center justify-center gap-8 sm:gap-16 mt-8 pt-6 border-t border-[#e5e5e5]">
             ${[
               { nav: 'book', icon: 'book-open', label: 'Book' },
               { nav: 'movie', icon: 'clapperboard', label: 'Movie' },
               { nav: 'attend', icon: 'ticket', label: 'Attend' },
               { nav: 'moment', icon: 'sparkles', label: 'Moment' }
             ].map(a => `
-              <button data-nav="${a.nav}" class="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[#e0e0da] bg-[#fafaf8] text-xs font-semibold text-[#444] hover:bg-[#111111] hover:text-white transition-colors">
+              <button data-nav="${a.nav}" class="flex items-center gap-2 py-1.5 px-3 rounded-lg text-[14px] font-medium text-[#333333] hover:bg-[#111111] hover:text-white transition-colors">
                 <i data-lucide="${a.icon}" class="w-4 h-4"></i>
-                ${a.label} (${(state.archives[a.nav] || []).length})
+                ${a.label}
               </button>
             `).join('')}
           </div>
