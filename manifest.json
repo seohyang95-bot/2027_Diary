@@ -1,0 +1,25 @@
+{
+  "name": "2027 Planner × DayGrid",
+  "short_name": "2027 Grid",
+  "description": "무한 하위 태스크 트리와 가로 10분 매트릭스 타임테이블을 결합한 2027 개인 플래너",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f5f3",
+  "theme_color": "#f5f5f3",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
