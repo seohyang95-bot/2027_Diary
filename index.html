@@ -430,12 +430,13 @@
         view: 'weekly',        // index | yearly | habit | monthly | weekly | diary | book | movie | attend | moment
         selectedMonth: 0,      // 0..11
         selectedDate: initialDate,
-        weeklySubMode: 'day',  // day (DayGrid + Infinite Task Tree) | week (7-day overview)
+        weeklySubMode: 'week',  // day (DayGrid + Infinite Task Tree) | week (7-day overview)
         activeCategory: 'work',
         taskFilter: 'all',     // all | todo | done
         taskSearch: '',
         selectedHabitIdx: 0,
         snapMin: 10,           // 10-min or 5-min DayGrid snap
+        quickTasks: {},
         dailyTasks: {
           '2027-01-04': [
             {
@@ -556,6 +557,12 @@
     }
 
     let state = loadState();
+    let lassoMode = false;
+    let lassoSelectedDate = null;
+    let lassoSelectedKind = null; // 'top' | 'bottom'
+    let lassoSelectedIds = new Set();
+    let lassoLoopPoints = null;   // [{x, y}] viewport-relative points of the user's drawn loop
+    let lassoLoopZone = null;     // { wds, kind }
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     }
@@ -686,8 +693,7 @@
 
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <button data-action="cycle-cat" data-scope="${scope}" data-key="${key}" data-id="${node.id}" title="카테고리 색상 변경"
-                          class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10" style="background:${cat.dot}"></button>
+
                   <span data-action="edit-title" data-scope="${scope}" data-key="${key}" data-id="${node.id}"
                         class="text-[15px] leading-snug break-words cursor-text font-medium ${node.done ? 'line-through text-[#999]' : 'text-[#111111]'}">${escapeHtml(node.title)}</span>
                   ${hasKids ? `
@@ -1095,49 +1101,267 @@
       }).join('');
 
       if (state.weeklySubMode === 'week') {
-        // 7-day weekly overview matching PDF spread!
+        state.quickTasks = state.quickTasks || {};
+
+        const renderWeekTopTasks = (list, wds) => {
+          const renderKids = (kids, depth) => {
+            return (kids || []).map(k => {
+              const hasGrand = k.children && k.children.length > 0;
+              const isExp = k.expanded !== false;
+              const subCount = hasGrand ? countSubtree(k).total : 0;
+              return `
+                <div class="flex items-start gap-1 py-[2px] min-h-[21px] ${k.done ? 'text-[#a8a8a8] line-through' : 'text-[#444444]'}" style="padding-left:${Math.min(depth * 9, 24)}px;">
+                  <span class="text-[#b0b0b0] text-[10.5px] leading-[1.35] shrink-0">└</span>
+                  <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${k.id}"
+                    class="text-left text-[11.5px] leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
+                    ${escapeHtml(k.title)}
+                  </button>
+                  ${hasGrand ? `
+                    <button data-wk-fold-date="${wds}" data-wk-fold-id="${k.id}"
+                      class="shrink-0 flex items-center justify-center gap-0.5 h-[18px] px-1 rounded-[4px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
+                      title="${isExp ? '하위 접기' : '하위 펼치기'}">
+                      ${!isExp ? `<span class="text-[9px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
+                      <svg class="w-2.5 h-2.5 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                    </button>
+                  ` : ''}
+                </div>
+                ${hasGrand && isExp ? renderKids(k.children, depth + 1) : ''}
+              `;
+            }).join('');
+          };
+
+          const allItems = list || [];
+          const rows = [];
+          const renderCount = Math.max(6, allItems.length);
+          for (let idx = 0; idx < renderCount; idx++) {
+            const t = allItems[idx];
+            if (t) {
+              const hasKids = t.children && t.children.length > 0;
+              const isExp = t.expanded !== false;
+              const isLassoSel = lassoMode && lassoSelectedDate === wds && lassoSelectedKind === 'top' && lassoSelectedIds.has(t.id);
+              const subCount = hasKids ? countSubtree(t).total : 0;
+              rows.push(`
+                <div data-wk-task-row="${t.id}" data-wk-task-date="${wds}" data-wk-task-kind="top" data-wk-task-idx="${idx}"
+                  class="wk-task-row py-[2px] px-[3px] rounded-[5px] border-b border-[#f5f5f5] ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[8px] bg-transparent cursor-grab' : ''}">
+                  <div class="flex items-start gap-0.5 min-h-[22px] ${t.done ? 'text-[#a8a8a8] line-through' : 'text-[#1f1f1f]'}">
+                    <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
+                      class="text-[11.5px] font-semibold tabular-nums text-[#656565] shrink-0 w-4 text-left leading-[1.35] hover:text-[#111111]"
+                      title="완료 체크">${idx + 1}.</button>
+                    <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
+                      class="text-left text-[12px] font-medium leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
+                      ${escapeHtml(t.title)}
+                    </button>
+                    ${hasKids ? `
+                      <button data-wk-fold-date="${wds}" data-wk-fold-id="${t.id}"
+                        class="shrink-0 flex items-center justify-center gap-0.5 h-[20px] px-1 rounded-[5px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
+                        title="${isExp ? '하위 접기' : '하위 펼치기'}">
+                        ${!isExp ? `<span class="text-[9.5px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
+                        <svg class="w-3 h-3 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                      </button>
+                    ` : ''}
+                  </div>
+                  ${hasKids && isExp ? renderKids(t.children, 1) : ''}
+                </div>
+              `);
+            } else {
+              rows.push(`
+                <div class="flex items-center gap-1 min-h-[26px] py-[2px] border-b border-[#f5f5f5] text-[#d0d0d0] select-none">
+                  <span class="text-[11.5px] font-medium tabular-nums w-4 shrink-0">${idx + 1}.</span>
+                </div>
+              `);
+            }
+          }
+          return rows.join('');
+        };
+
+        const renderWeekQuickTasks = (list, wds) => {
+          const renderQKids = (kids, depth) => {
+            return (kids || []).map(k => {
+              const hasGrand = k.children && k.children.length > 0;
+              const isExp = k.expanded !== false;
+              const subCount = hasGrand ? countSubtree(k).total : 0;
+              return `
+                <div class="flex items-start gap-1 py-[2px] min-h-[21px] ${k.done ? 'text-[#a8a8a8] line-through' : 'text-[#444444]'}" style="padding-left:${Math.min(depth * 9, 24)}px;">
+                  <span class="text-[#b0b0b0] text-[10.5px] leading-[1.35] shrink-0">└</span>
+                  <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${k.id}"
+                    class="text-left text-[11.5px] leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
+                    ${escapeHtml(k.title)}
+                  </button>
+                  ${hasGrand ? `
+                    <button data-wk-fold-date="${wds}" data-wk-fold-id="${k.id}"
+                      class="shrink-0 flex items-center justify-center gap-0.5 h-[18px] px-1 rounded-[4px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
+                      title="${isExp ? '하위 접기' : '하위 펼치기'}">
+                      ${!isExp ? `<span class="text-[9px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
+                      <svg class="w-2.5 h-2.5 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                    </button>
+                  ` : ''}
+                </div>
+                ${hasGrand && isExp ? renderQKids(k.children, depth + 1) : ''}
+              `;
+            }).join('');
+          };
+
+          return (list || []).map((q, idx) => {
+            const hasKids = q.children && q.children.length > 0;
+            const isExp = q.expanded !== false;
+            const subCount = hasKids ? countSubtree(q).total : 0;
+            const isLassoSel = lassoMode && lassoSelectedDate === wds && lassoSelectedKind === 'bottom' && lassoSelectedIds.has(q.id);
+            return `
+              <div data-wk-task-row="${q.id}" data-wk-task-date="${wds}" data-wk-task-kind="bottom" data-wk-task-idx="${idx}"
+                class="wk-task-row group py-[2.5px] px-[3px] min-h-[24px] rounded-[5px] border-b border-[#f7f7f7] ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[8px] bg-transparent cursor-grab' : ''}">
+                <div class="flex items-start gap-1 ${q.done ? 'text-[#a8a8a8] line-through' : 'text-[#333333]'}">
+                  <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
+                    class="text-[12px] font-semibold text-[#777777] shrink-0 w-3 text-left leading-[1.35] hover:text-[#111111]">-</button>
+                  <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
+                    class="text-left text-[11.5px] leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
+                    ${escapeHtml(q.title)}
+                  </button>
+                  ${hasKids ? `
+                    <button data-wk-fold-date="${wds}" data-wk-fold-id="${q.id}"
+                      class="shrink-0 flex items-center justify-center gap-0.5 h-[20px] px-1 rounded-[5px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
+                      title="${isExp ? '하위 접기' : '하위 펼치기'}">
+                      ${!isExp ? `<span class="text-[9.5px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
+                      <svg class="w-3 h-3 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                    </button>
+                  ` : ''}
+                  ${!lassoMode ? `<button data-wk-qdel-date="${wds}" data-wk-qdel-id="${q.id}"
+                    class="opacity-0 group-hover:opacity-100 text-[10px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.35]">×</button>` : ''}
+                </div>
+                ${hasKids && isExp ? renderQKids(q.children, 1) : ''}
+              </div>
+            `;
+          }).join('');
+        };
+
+        const renderMiniDayGrid = (blocks, wds, showHourLabels) => {
+          const rows = Array.from({ length: 24 }, (_, rowIdx) => {
+            const rowStart = rowIdx * 60;
+            const rowEnd = rowStart + 60;
+            const h12 = rowIdx % 12 === 0 ? 12 : rowIdx % 12;
+            const ampm = rowIdx < 12 ? 'a' : 'p';
+            const cells = Array.from({ length: 6 }, (_, colIdx) => {
+              const cStart = rowStart + colIdx * 10;
+              const cEnd = cStart + 10;
+              const hit = blocks.find(b => b.startMin < cEnd && b.endMin > cStart);
+              let style = '';
+              let titleAttr = `${minToLabel(cStart)}–${minToLabel(cEnd)}`;
+              let borderCls = colIdx < 5 ? 'border-r border-[#f2f2f2]' : '';
+              if (hit) {
+                const c = getCat(hit.cat);
+                style = `background:${c.bg};`;
+                titleAttr = `${minToLabel(hit.startMin)}–${minToLabel(hit.endMin)} ${hit.title}`;
+                const nextHit = colIdx < 5 ? blocks.find(b => b.startMin < cEnd + 10 && b.endMin > cEnd) : null;
+                if (nextHit && nextHit.id === hit.id) borderCls = '';
+              }
+              return `<div class="h-[14px] ${borderCls}" style="${style}" title="${escapeHtml(titleAttr)}"></div>`;
+            }).join('');
+
+            const segs = blocks
+              .filter(b => b.startMin < rowEnd && b.endMin > rowStart)
+              .map(b => {
+                const segStart = Math.max(b.startMin, rowStart) - rowStart;
+                const segEnd = Math.min(b.endMin, rowEnd) - rowStart;
+                const leftPct = (segStart / 60) * 100;
+                const widthPct = ((segEnd - segStart) / 60) * 100;
+                const c = getCat(b.cat);
+                const showTxt = (b.startMin >= rowStart && (segEnd - segStart) >= 20);
+                return `<div class="absolute top-0 bottom-0 flex items-center overflow-hidden px-0.5 pointer-events-none"
+                  style="left:${leftPct}%; width:${widthPct}%; color:${c.text};">
+                  ${showTxt ? `<span class="text-[8.5px] font-medium truncate leading-none">${escapeHtml(b.title)}</span>` : ''}
+                </div>`;
+              }).join('');
+
+            const hourLabelHtml = showHourLabels
+              ? `<span class="w-[22px] shrink-0 text-[9px] text-[#999999] tabular-nums text-right pr-1 leading-[14px] select-none">${h12}${ampm}</span>`
+              : '';
+
+            return `
+              <div class="flex items-center border-b border-[#efefef] last:border-b-0">
+                ${hourLabelHtml}
+                <div class="relative flex-1 grid grid-cols-6">
+                  ${cells}
+                  ${segs}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="block w-full text-left select-none">
+              ${rows}
+            </div>
+          `;
+        };
+
         const cols = weekDates.map((wds, i) => {
           const wd = parseDateStr(wds);
           const tasks = state.dailyTasks[wds] || [];
+          const qtasks = state.quickTasks[wds] || [];
           const blocks = (state.timeBlocks[wds] || []).slice().sort((a, b) => a.startMin - b.startMin);
           const totalMin = blocks.reduce((a, b) => a + Math.max(0, b.endMin - b.startMin), 0);
           const isSel = wds === ds;
+          const borderRight = i < 6 ? 'border-r border-[#e4e4e4]' : '';
+
           return `
-            <div class="bg-white border rounded-xl p-2.5 flex flex-col min-h-[420px] ${isSel ? 'border-[#111111]' : 'border-[#e2e2de]'}">
-              <button data-open-day-grid="${wds}" class="flex items-center justify-between pb-2 mb-2 border-b border-[#ecece6] text-left hover:opacity-75">
-                <span class="text-xs font-bold ${i===5?'sat-text':i===6?'sun-text':'text-[#222]'}">${wd.getDate()} ${DAYS_MON_EN[i]}</span>
-                <span class="text-[10px] text-[#777] tabular-nums">${(totalMin/60).toFixed(1)}h</span>
+            <div class="flex flex-col min-w-0 ${borderRight} ${isSel ? 'bg-[#fcfcfc]' : 'bg-white'}">
+              <button data-open-day-grid="${wds}" class="flex items-baseline justify-between px-2 h-[40px] border-b border-[#d4d4d4] hover:bg-[#f2f2f2] transition-colors text-left shrink-0">
+                <div class="flex items-baseline gap-1">
+                  <span class="text-[15px] font-semibold tracking-tight ${isSel ? 'text-[#111111]' : 'text-[#333333]'}">${wd.getDate()}</span>
+                  <span class="text-[11px] font-medium ${i >= 5 ? 'text-[#666666]' : 'text-[#888888]'}">${DAYS_MON_EN[i]}</span>
+                </div>
+                <span class="text-[10px] text-[#999999] tabular-nums">${totalMin > 0 ? (totalMin/60).toFixed(1)+'h' : ''}</span>
               </button>
-              <div class="text-[10px] font-semibold text-[#888] mb-1">할 일 (${countAllTasks(tasks).total})</div>
-              <div class="space-y-1 max-h-40 overflow-y-auto custom-scroll mb-3">
-                ${tasks.length ? tasks.map(t => `
-                  <div class="text-[13px] flex items-start gap-1.5 ${t.done ? 'line-through text-[#999]' : 'text-[#333]'}">
-                    <span class="mt-1 w-1.5 h-1.5 rounded-full shrink-0" style="background:${getCat(t.cat).dot}"></span>
-                    <span class="break-words">${escapeHtml(t.title)}</span>
-                  </div>
-                `).join('') : `<div class="text-[10px] text-[#bbb]">비어 있음</div>`}
+
+              <!-- TOP TASK ZONE: 1..6 Core Tasks -->
+              <div data-lasso-zone="${wds}" data-lasso-kind="top"
+                class="wk-lasso-zone relative px-1.5 py-0.5 h-[162px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : ''}">
+                ${renderWeekTopTasks(tasks, wds)}
               </div>
-              <div class="text-[10px] font-semibold text-[#888] mb-1">DayGrid 일정</div>
-              <div class="space-y-1 flex-1 overflow-y-auto custom-scroll">
-                ${blocks.length ? blocks.map(b => {
-                  const c = getCat(b.cat);
-                  return `<div class="text-[11.5px] px-2 py-1 rounded-md border" style="background:${c.bg};border-color:${c.border};color:${c.text}">
-                    <div class="font-semibold tabular-nums">${minToLabel(b.startMin)}–${minToLabel(b.endMin)}</div>
-                    <div class="truncate">${escapeHtml(b.title)}</div>
-                  </div>`;
-                }).join('') : `<div class="text-[10px] text-[#bbb]">일정 없음</div>`}
+
+              <!-- BOTTOM TASK ZONE: "-" Quick Tasks -->
+              <div data-lasso-zone="${wds}" data-lasso-kind="bottom"
+                class="wk-lasso-zone relative px-1.5 py-1 h-[150px] shrink-0 overflow-y-auto custom-scroll border-b-2 border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : ''}">
+                ${renderWeekQuickTasks(qtasks, wds)}
               </div>
-              <button data-open-day-grid="${wds}" class="mt-2 w-full py-1.5 rounded-lg border border-[#e0e0da] bg-[#fafaf8] text-[10px] font-semibold text-[#444] hover:bg-[#111111] hover:text-white transition-colors">
-                상세 편집 →
-              </button>
+
+              <div class="bg-white shrink-0">
+                ${renderMiniDayGrid(blocks, wds, i === 0)}
+              </div>
             </div>
           `;
         }).join('');
 
         return `
-          <div class="space-y-3">
+          <!-- GoodNotes-style Floating Tool Pill (follows scroll!) -->
+          <div id="wk-floating-pill" class="fixed top-[66px] left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-1.5 pointer-events-none">
+            <div class="pointer-events-auto flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/95 backdrop-blur border border-[#e3e3e3] shadow-[0_6px_22px_rgba(0,0,0,0.09)]">
+              <button id="wk-lasso-btn" class="h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium transition-colors ${lassoMode ? 'bg-[#656565] text-white' : 'text-[#444] hover:bg-[#f2f2f2]'}" title="올가미 선택 및 이동">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><path d="M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
+                ${lassoMode && lassoSelectedIds.size ? `<span class="text-[11px] tabular-nums">${lassoSelectedIds.size}</span>` : ''}
+              </button>
+              <span class="w-px h-4 bg-[#e8e8e8]"></span>
+              <button id="wk-add-task-btn" class="h-8 w-8 rounded-full flex items-center justify-center text-[#333] hover:bg-[#f2f2f2] transition-colors" title="새 Task 추가">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+            ${lassoMode ? `
+              <div class="pointer-events-auto flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 backdrop-blur border border-[#e3e3e3] shadow-[0_4px_14px_rgba(0,0,0,0.06)] text-[11px] text-[#333]">
+                <span>${lassoSelectedIds.size > 0 ? `${lassoSelectedIds.size}개 선택됨 — 점선 안을 잡고 원하는 칸으로 드래그하세요` : '할 일을 점선으로 둘러싸서 선택 (탭도 가능)'}</span>
+                ${lassoSelectedIds.size > 0 ? `<button id="wk-lasso-clear" class="text-[#888] hover:text-[#111] font-medium">해제</button>` : ''}
+                <button id="wk-lasso-done" class="px-2 py-0.5 rounded-full bg-[#656565] text-white font-medium">완료</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="space-y-3 pt-1">
             ${renderWeeklyHeader(rangeTitle, weekStart, ds)}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">${cols}</div>
+            <div class="bg-white border border-[#e2e2e2] rounded-2xl overflow-hidden">
+              <div class="overflow-x-auto custom-scroll">
+                <div class="grid grid-cols-[1.18fr_1fr_1fr_1fr_1fr_1fr_1fr] min-w-[1040px]">
+                  ${cols}
+                </div>
+              </div>
+            </div>
           </div>
         `;
       }
@@ -1446,6 +1670,89 @@
     }
 
     /* ---------------- Main Render ---------------- */
+    function openWeeklyTaskAddModal(defaultDate) {
+      const weekStart = getMondayOfWeek(parseDateStr(defaultDate || state.selectedDate));
+      const weekDates = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(weekStart);
+        d.setDate(d.getDate() + i);
+        return fmtDate(d);
+      });
+      let chosenDate = weekDates.includes(defaultDate) ? defaultDate : weekDates[0];
+      let chosenZone = 'top';
+
+      const overlay = document.createElement('div');
+      overlay.className = 'fixed inset-0 z-50 bg-black/25 flex items-center justify-center p-4';
+      const draw = () => {
+        overlay.innerHTML = `
+          <div class="bg-white w-full max-w-sm rounded-2xl border border-[#e5e5e5] p-5 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[15px] font-semibold text-[#111111]">새 Task 추가</h3>
+              <button id="wtm-close" class="w-7 h-7 rounded-full hover:bg-[#f2f2f2] text-[#777] text-lg leading-none">×</button>
+            </div>
+            <div>
+              <div class="text-[11px] font-medium text-[#888] mb-1.5">날짜 선택</div>
+              <div class="grid grid-cols-7 gap-1">
+                ${weekDates.map((wds, i) => {
+                  const wd = parseDateStr(wds);
+                  const active = wds === chosenDate;
+                  return `<button data-wtm-date="${wds}" class="py-1.5 rounded-lg text-[11px] font-medium border transition-colors ${active ? 'bg-[#656565] text-white border-[#656565]' : 'bg-white text-[#555] border-[#ebebeb] hover:bg-[#f5f5f5]'}">${wd.getDate()}<br><span class="text-[9px] opacity-80">${DAYS_MON_EN[i]}</span></button>`;
+                }).join('')}
+              </div>
+            </div>
+            <div>
+              <div class="text-[11px] font-medium text-[#888] mb-1.5">추가할 위치</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button data-wtm-zone="top" class="py-2 rounded-xl text-[12.5px] font-medium border transition-colors ${chosenZone === 'top' ? 'bg-[#111111] text-white border-[#111111]' : 'bg-[#fafafa] text-[#555] border-[#e5e5e5]'}">윗칸 (1~6 핵심)</button>
+                <button data-wtm-zone="bottom" class="py-2 rounded-xl text-[12.5px] font-medium border transition-colors ${chosenZone === 'bottom' ? 'bg-[#111111] text-white border-[#111111]' : 'bg-[#fafafa] text-[#555] border-[#e5e5e5]'}">아랫칸 (- 수시)</button>
+              </div>
+            </div>
+            <div>
+              <input id="wtm-input" type="text" autocomplete="off" placeholder="${chosenZone === 'top' ? '여기에 핵심 할 일 입력...' : '여기에 수시 할 일 입력...'}"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-[#999999] bg-white text-[16px] text-[#111] placeholder-[#b0b0b0] focus:outline-none focus:border-[#111111] focus:ring-1 focus:ring-[#111111]" />
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button id="wtm-cancel" class="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-[13px] font-medium text-[#666] hover:bg-[#f5f5f5]">취소</button>
+              <button id="wtm-save" class="flex-1 py-2.5 rounded-xl bg-[#111111] text-white text-[13px] font-medium hover:bg-[#333]">추가</button>
+            </div>
+          </div>
+        `;
+        overlay.querySelector('#wtm-close').onclick = () => overlay.remove();
+        overlay.querySelector('#wtm-cancel').onclick = () => overlay.remove();
+        overlay.querySelectorAll('[data-wtm-date]').forEach(b => {
+          b.onclick = () => { const val = overlay.querySelector('#wtm-input').value; chosenDate = b.dataset.wtmDate; draw(); overlay.querySelector('#wtm-input').value = val; };
+        });
+        overlay.querySelectorAll('[data-wtm-zone]').forEach(b => {
+          b.onclick = () => { const val = overlay.querySelector('#wtm-input').value; chosenZone = b.dataset.wtmZone; draw(); overlay.querySelector('#wtm-input').value = val; };
+        });
+        const submit = () => {
+          const title = overlay.querySelector('#wtm-input').value.trim();
+          if (!title) return;
+          if (chosenZone === 'top') {
+            const list = getTaskList('daily', chosenDate);
+            list.push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', children: [] });
+          } else {
+            state.quickTasks = state.quickTasks || {};
+            if (!state.quickTasks[chosenDate]) state.quickTasks[chosenDate] = [];
+            state.quickTasks[chosenDate].push({ id: uid(), title, done: false });
+          }
+          saveState();
+          overlay.remove();
+          render();
+        };
+        overlay.querySelector('#wtm-save').onclick = submit;
+        overlay.querySelector('#wtm-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); submit(); }
+        });
+      };
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+      document.body.appendChild(overlay);
+      draw();
+      setTimeout(() => {
+        const inp = overlay.querySelector('#wtm-input');
+        if (inp) inp.focus();
+      }, 30);
+    }
+
     function render(preserveScroll = false) {
       let gridScrollTop = 0, taskScrollTop = 0;
       if (preserveScroll) {
@@ -1492,6 +1799,450 @@
           state.selectedMonth = parseDateStr(state.selectedDate).getMonth();
           state.view = 'weekly';
           state.weeklySubMode = 'day';
+          saveState();
+          render();
+        });
+      });
+      const lassoBtn = document.getElementById('wk-lasso-btn');
+      if (lassoBtn) {
+        lassoBtn.addEventListener('click', () => {
+          lassoMode = !lassoMode;
+          if (!lassoMode) { lassoSelectedDate = null; lassoSelectedKind = null; lassoSelectedIds.clear(); lassoLoopPoints = null; }
+          render();
+        });
+      }
+      const lassoClearBtn = document.getElementById('wk-lasso-clear');
+      if (lassoClearBtn) {
+        lassoClearBtn.addEventListener('click', () => {
+          lassoSelectedDate = null; lassoSelectedKind = null; lassoSelectedIds.clear(); lassoLoopPoints = null;
+          render();
+        });
+      }
+      const lassoDoneBtn = document.getElementById('wk-lasso-done');
+      if (lassoDoneBtn) {
+        lassoDoneBtn.addEventListener('click', () => {
+          lassoMode = false; lassoSelectedDate = null; lassoSelectedKind = null; lassoSelectedIds.clear(); lassoLoopPoints = null;
+          render();
+        });
+      }
+
+      const wkAddModalBtn = document.getElementById('wk-add-task-btn');
+      if (wkAddModalBtn) {
+        wkAddModalBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (lassoMode) {
+            lassoMode = false; lassoSelectedDate = null; lassoSelectedKind = null;
+            lassoSelectedIds.clear(); lassoLoopPoints = null;
+            render();
+          }
+          openWeeklyTaskAddModal(state.selectedDate);
+        });
+      }
+
+      document.querySelectorAll('[data-wk-fold-id]').forEach(el => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const wds = el.dataset.wkFoldDate;
+          const tid = el.dataset.wkFoldId;
+          const topList = getTaskList('daily', wds);
+          const qList = (state.quickTasks && state.quickTasks[wds]) || [];
+          const found = findTaskNode(topList, tid) || findTaskNode(qList, tid);
+          if (found) {
+            found.node.expanded = (found.node.expanded === false) ? true : false;
+            saveState();
+            render();
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-wk-toggle-id]').forEach(el => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const wds = el.dataset.wkToggleDate;
+          const tid = el.dataset.wkToggleId;
+          if (lassoMode) {
+            const list = getTaskList('daily', wds);
+            if (!list.find(x => x.id === tid)) return;
+            if (lassoSelectedDate !== wds || lassoSelectedKind !== 'top') {
+              lassoSelectedDate = wds;
+              lassoSelectedKind = 'top';
+              lassoSelectedIds.clear();
+            }
+            if (lassoSelectedIds.has(tid)) lassoSelectedIds.delete(tid);
+            else lassoSelectedIds.add(tid);
+            render();
+            return;
+          }
+          const list = getTaskList('daily', wds);
+          const found = findTaskNode(list, tid);
+          if (found) {
+            found.node.done = !found.node.done;
+            saveState();
+            render();
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-wk-qtoggle-id]').forEach(el => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const wds = el.dataset.wkQtoggleDate;
+          const qid = el.dataset.wkQtoggleId;
+          state.quickTasks = state.quickTasks || {};
+          const list = state.quickTasks[wds] || [];
+          if (lassoMode) {
+            if (!list.find(x => x.id === qid)) return;
+            if (lassoSelectedDate !== wds || lassoSelectedKind !== 'bottom') {
+              lassoSelectedDate = wds;
+              lassoSelectedKind = 'bottom';
+              lassoSelectedIds.clear();
+            }
+            if (lassoSelectedIds.has(qid)) lassoSelectedIds.delete(qid);
+            else lassoSelectedIds.add(qid);
+            render();
+            return;
+          }
+          const found = findTaskNode(list, qid);
+          if (found) {
+            found.node.done = !found.node.done;
+            saveState();
+            render();
+          }
+        });
+      });
+
+      // Clean up any previous lasso window listeners & stray overlays BEFORE re-binding!
+      if (typeof window.__lassoCleanup === 'function') {
+        window.__lassoCleanup();
+        window.__lassoCleanup = null;
+      }
+      document.querySelectorAll('.wk-lasso-ghost, .wk-lasso-svg, .wk-drop-bar, .wk-persistent-lasso').forEach(el => el.remove());
+
+      // Helper to render the user's EXACT drawn dashed loop persistently over the screen
+      const renderPersistentLoop = (pts, offsetX = 0, offsetY = 0) => {
+        document.querySelectorAll('.wk-persistent-lasso').forEach(el => el.remove());
+        if (!lassoMode || !pts || pts.length < 3) return null;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'wk-persistent-lasso');
+        svg.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9996;';
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('fill', 'none');
+        p.setAttribute('stroke', '#7a7a7a');
+        p.setAttribute('stroke-width', '1.6');
+        p.setAttribute('stroke-dasharray', '4 3');
+        p.setAttribute('stroke-linecap', 'round');
+        const d = pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${(pt.x + offsetX).toFixed(1)} ${(pt.y + offsetY).toFixed(1)}`).join(' ') + ' Z';
+        p.setAttribute('d', d);
+        svg.appendChild(p);
+        document.body.appendChild(svg);
+        return svg;
+      };
+
+      // Viewport-wide Lasso Draw (generous hit test!) & Persistent Loop Drag + Soft Gray Bar Preview!
+      if (lassoMode) {
+        if (lassoLoopPoints && lassoSelectedIds.size > 0) {
+          renderPersistentLoop(lassoLoopPoints, 0, 0);
+        }
+
+        let mode = null; // 'draw' | 'drag'
+        let activeZone = null;
+        let activeWds = null;
+        let activeKind = null;
+        let svgOverlay = null;
+        let pathEl = null;
+        let points = [];
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dropBar = null;
+        let hoveredZone = null;
+        let pendingInsertIdx = 0;
+
+        const cleanupDragArtifacts = () => {
+          document.querySelectorAll('.wk-lasso-ghost, .wk-lasso-svg, .wk-drop-bar').forEach(el => el.remove());
+          dropBar = null;
+          svgOverlay = null;
+          pathEl = null;
+          hoveredZone = null;
+        };
+
+        const pointInsideLoop = (cx, cy) => {
+          if (!lassoLoopPoints || lassoLoopPoints.length < 3) return false;
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          lassoLoopPoints.forEach(p => {
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+          });
+          return cx >= minX - 10 && cx <= maxX + 10 && cy >= minY - 10 && cy <= maxY + 10;
+        };
+
+        const updateDropBar = (cx, cy) => {
+          const elUnder = document.elementFromPoint(cx, cy);
+          const targetZone = elUnder ? elUnder.closest('[data-lasso-zone]') : null;
+          hoveredZone = targetZone;
+
+          if (!targetZone) {
+            if (dropBar) dropBar.style.display = 'none';
+            return;
+          }
+          if (!dropBar) {
+            dropBar = document.createElement('div');
+            dropBar.className = 'wk-drop-bar';
+            dropBar.style.cssText = 'position:fixed;z-index:9995;pointer-events:none;height:24px;border-radius:7px;background:rgba(218,218,218,0.68);transition:top 0.08s ease,left 0.08s ease;';
+            document.body.appendChild(dropBar);
+          }
+
+          const dstWds = targetZone.dataset.lassoZone;
+          const dstKind = targetZone.dataset.lassoKind;
+          const zr = targetZone.getBoundingClientRect();
+          const dstRows = Array.from(targetZone.querySelectorAll('[data-wk-task-row]'))
+            .filter(r => !(dstWds === lassoSelectedDate && dstKind === lassoSelectedKind && lassoSelectedIds.has(r.dataset.wkTaskRow)));
+
+          let insIdx = dstRows.length;
+          let barY = zr.top + 4;
+
+          if (dstRows.length > 0) {
+            for (let i = 0; i < dstRows.length; i++) {
+              const rr = dstRows[i].getBoundingClientRect();
+              if (cy < rr.top + rr.height / 2) {
+                insIdx = i;
+                barY = rr.top;
+                break;
+              }
+            }
+            if (insIdx === dstRows.length) {
+              const lastR = dstRows[dstRows.length - 1].getBoundingClientRect();
+              barY = lastR.bottom + 2;
+            }
+          } else {
+            // Empty slot snapping (26px row grid for clean placement!)
+            const rowH = 26;
+            const relY = Math.max(0, cy - zr.top);
+            const slotIdx = Math.min(5, Math.floor(relY / rowH));
+            barY = zr.top + slotIdx * rowH + 2;
+          }
+
+          barY = Math.max(zr.top + 2, Math.min(zr.bottom - 26, barY));
+          pendingInsertIdx = insIdx;
+          dropBar.style.display = 'block';
+          dropBar.style.left = `${zr.left + 6}px`;
+          dropBar.style.width = `${Math.max(24, zr.width - 12)}px`;
+          dropBar.style.top = `${barY}px`;
+        };
+
+        const onStart = (ev) => {
+          if (ev.target.closest('button[data-wk-fold-id]')) return;
+          if (ev.target.closest('#wk-floating-pill')) return;
+          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          const zone = ev.currentTarget;
+          const wds = zone.dataset.lassoZone;
+          const kind = zone.dataset.lassoKind;
+          const rowEl = ev.target.closest('[data-wk-task-row]');
+          const rowId = rowEl ? rowEl.dataset.wkTaskRow : null;
+          const cx = ev.clientX;
+          const cy = ev.clientY;
+
+          cleanupDragArtifacts();
+
+          // Grab either the selected row OR anywhere inside the drawn dashed lasso loop -> DRAG THE WHOLE LOOP!
+          const hitSelectedRow = rowId && lassoSelectedDate === wds && lassoSelectedKind === kind && lassoSelectedIds.has(rowId);
+          if (lassoSelectedIds.size > 0 && (hitSelectedRow || pointInsideLoop(cx, cy))) {
+            mode = 'drag';
+            activeZone = zone;
+            dragStartX = cx;
+            dragStartY = cy;
+            ev.preventDefault();
+            updateDropBar(cx, cy);
+            return;
+          }
+
+          // Otherwise -> draw a NEW freehand dashed lasso loop (soft gray, never clipped!)
+          document.querySelectorAll('.wk-persistent-lasso').forEach(el => el.remove());
+          mode = 'draw';
+          activeZone = zone;
+          activeWds = wds;
+          activeKind = kind;
+          ev.preventDefault();
+          points = [{ x: cx, y: cy }];
+          svgOverlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svgOverlay.setAttribute('class', 'wk-lasso-svg');
+          svgOverlay.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9998;';
+          pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          pathEl.setAttribute('fill', 'none');
+          pathEl.setAttribute('stroke', '#7a7a7a');
+          pathEl.setAttribute('stroke-width', '1.6');
+          pathEl.setAttribute('stroke-dasharray', '4 3');
+          pathEl.setAttribute('stroke-linecap', 'round');
+          svgOverlay.appendChild(pathEl);
+          document.body.appendChild(svgOverlay);
+        };
+
+        const onMove = (ev) => {
+          if (!mode) return;
+          ev.preventDefault();
+          const cx = ev.clientX;
+          const cy = ev.clientY;
+          if (mode === 'draw' && pathEl) {
+            points.push({ x: cx, y: cy });
+            const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ') + ' Z';
+            pathEl.setAttribute('d', d);
+          } else if (mode === 'drag') {
+            // Move the user's EXACT drawn dashed lasso loop along with their finger!
+            if (lassoLoopPoints && lassoLoopPoints.length >= 3) {
+              renderPersistentLoop(lassoLoopPoints, cx - dragStartX, cy - dragStartY);
+            }
+            updateDropBar(cx, cy);
+          }
+        };
+
+        const onEnd = (ev) => {
+          if (!mode) return;
+          const finishedMode = mode;
+          const targetZone = hoveredZone;
+          const insIdx = pendingInsertIdx;
+          mode = null;
+          cleanupDragArtifacts();
+
+          if (finishedMode === 'draw') {
+            if (points.length >= 3) {
+              let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity;
+              points.forEach(p => {
+                if (p.y < minY) minY = p.y;
+                if (p.y > maxY) maxY = p.y;
+                if (p.x < minX) minX = p.x;
+                if (p.x > maxX) maxX = p.x;
+              });
+              const isTap = (maxY - minY < 10 && maxX - minX < 10);
+              if (!isTap && activeZone) {
+                // Generous rectangle OVERLAP check — even grazing the right/left edge of a task selects it!
+                const rows = Array.from(activeZone.querySelectorAll('[data-wk-task-row]'));
+                const hits = rows.filter(rEl => {
+                  const rr = rEl.getBoundingClientRect();
+                  const overlapX = maxX >= rr.left && minX <= rr.right;
+                  const overlapY = maxY >= rr.top && minY <= rr.bottom;
+                  return overlapX && overlapY;
+                });
+                if (hits.length > 0) {
+                  lassoSelectedDate = activeWds;
+                  lassoSelectedKind = activeKind;
+                  lassoSelectedIds = new Set(hits.map(r => r.dataset.wkTaskRow));
+                  lassoLoopPoints = points.slice(); // Keep the exact drawn loop!
+                  render();
+                } else {
+                  lassoLoopPoints = null;
+                  document.querySelectorAll('.wk-persistent-lasso').forEach(el => el.remove());
+                }
+              }
+            }
+          } else if (finishedMode === 'drag') {
+            if (targetZone && lassoSelectedDate && lassoSelectedKind && lassoSelectedIds.size > 0) {
+              const dstWds = targetZone.dataset.lassoZone;
+              const dstKind = targetZone.dataset.lassoKind;
+
+              const srcList = lassoSelectedKind === 'top'
+                ? getTaskList('daily', lassoSelectedDate)
+                : ((state.quickTasks = state.quickTasks || {}), state.quickTasks[lassoSelectedDate] || (state.quickTasks[lassoSelectedDate] = []));
+
+              const moving = srcList.filter(x => lassoSelectedIds.has(x.id));
+              const srcRemaining = srcList.filter(x => !lassoSelectedIds.has(x.id));
+
+              if (lassoSelectedKind === 'top') state.dailyTasks[lassoSelectedDate] = srcRemaining;
+              else state.quickTasks[lassoSelectedDate] = srcRemaining;
+
+              const converted = moving.map(item => ({
+                id: item.id,
+                title: item.title,
+                done: !!item.done,
+                expanded: item.expanded !== false,
+                cat: item.cat || state.activeCategory || 'work',
+                children: Array.isArray(item.children) ? item.children : []
+              }));
+
+              const dstList = dstKind === 'top'
+                ? getTaskList('daily', dstWds)
+                : ((state.quickTasks = state.quickTasks || {}), state.quickTasks[dstWds] || (state.quickTasks[dstWds] = []));
+
+              dstList.splice(Math.min(insIdx, dstList.length), 0, ...converted);
+              // Clear loop after successful drop so screen stays super crisp
+              lassoSelectedDate = null;
+              lassoSelectedKind = null;
+              lassoSelectedIds.clear();
+              lassoLoopPoints = null;
+              saveState();
+              render();
+            } else {
+              // Snap back if dropped outside any valid zone
+              if (lassoLoopPoints) renderPersistentLoop(lassoLoopPoints, 0, 0);
+            }
+          }
+          activeZone = null;
+        };
+
+        const onCancel = () => {
+          mode = null;
+          activeZone = null;
+          cleanupDragArtifacts();
+          if (lassoLoopPoints) renderPersistentLoop(lassoLoopPoints, 0, 0);
+        };
+
+        const zones = Array.from(document.querySelectorAll('[data-lasso-zone]'));
+        zones.forEach(zone => zone.addEventListener('pointerdown', onStart));
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onCancel);
+
+        window.__lassoCleanup = () => {
+          cleanupDragArtifacts();
+          document.querySelectorAll('.wk-persistent-lasso').forEach(el => el.remove());
+          zones.forEach(zone => zone.removeEventListener('pointerdown', onStart));
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onEnd);
+          window.removeEventListener('pointercancel', onCancel);
+        };
+      }
+
+      document.querySelectorAll('[data-wk-top-slot]').forEach(inp => {
+        inp.addEventListener('keydown', (ev) => {
+          if (ev.key !== 'Enter') return;
+          const title = inp.value.trim();
+          if (!title) return;
+          ev.preventDefault();
+          const wds = inp.dataset.wkAddDate;
+          const list = getTaskList('daily', wds);
+          list.push({
+            id: uid(),
+            title,
+            done: false,
+            expanded: true,
+            cat: state.activeCategory || 'work',
+            children: []
+          });
+          saveState();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-wk-qdel-id]').forEach(el => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const wds = el.dataset.wkQdelDate;
+          const qid = el.dataset.wkQdelId;
+          state.quickTasks = state.quickTasks || {};
+          state.quickTasks[wds] = (state.quickTasks[wds] || []).filter(x => x.id !== qid);
+          saveState();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-wk-qadd-input]').forEach(inp => {
+        inp.addEventListener('keydown', (ev) => {
+          if (ev.key !== 'Enter') return;
+          const title = inp.value.trim();
+          if (!title) return;
+          ev.preventDefault();
+          const wds = inp.dataset.wkQaddInput;
+          state.quickTasks = state.quickTasks || {};
+          if (!state.quickTasks[wds]) state.quickTasks[wds] = [];
+          state.quickTasks[wds].push({ id: uid(), title, done: false });
           saveState();
           render();
         });
