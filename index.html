@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>2027 Planner × DayGrid</title>
   <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -14,6 +14,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+
 
     :root {
       --bg: #ffffff;
@@ -191,10 +192,10 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="h-[100dvh] overflow-hidden flex flex-col bg-white">
 
   <!-- Top Navigation Bar (mirrors 2027_Planner PDF header) -->
-  <header class="sticky top-0 z-30 bg-[#fafafa]/95 backdrop-blur border-b border-[#f0f0f0]">
+  <header class="shrink-0 z-40 bg-[#fafafa]/95 backdrop-blur border-b border-[#f0f0f0]">
     <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-14 flex items-center gap-2 overflow-x-auto no-scrollbar">
       <!-- Left Navigation Icons (GoodNotes bold solid icons inside grouped pill) -->
       <div class="flex items-center gap-0.5 p-0.5 rounded-[12px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] border border-[#f2f2f2] shrink-0">
@@ -261,7 +262,11 @@
   </header>
 
   <!-- Main Workspace -->
-  <main id="app-root" class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-4"></main>
+  <div id="diary-zoom-viewport" class="flex-1 w-full overflow-auto custom-scroll relative" style="overscroll-behavior: contain;">
+    <div id="diary-zoom-sizer" style="transform-origin: top left;">
+      <main id="app-root" class="w-full px-0 py-0" style="transform-origin: top left;"></main>
+    </div>
+  </div>
 
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -563,6 +568,8 @@
     let lassoSelectedIds = new Set();
     let lassoLoopPoints = null;   // [{x, y}] viewport-relative points of the user's drawn loop
     let lassoLoopZone = null;     // { wds, kind }
+    let addTaskMode = false;
+    let activeInlineAdd = null;   // { wds, kind: 'top' | 'bottom' }
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     }
@@ -1163,13 +1170,32 @@
                   ${hasKids && isExp ? renderKids(t.children, 1) : ''}
                 </div>
               `);
+            } else if (addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && idx === allItems.length) {
+              rows.push(`
+                <div class="flex items-center gap-0.5 min-h-[26px] py-[2px] px-[3px] border-b border-[#d4d4d4] bg-[#fafafa]">
+                  <span class="text-[11.5px] font-semibold tabular-nums text-[#656565] shrink-0 w-4 text-left leading-[1.35]">${idx + 1}.</span>
+                  <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
+                    placeholder="할 일 입력..."
+                    class="w-full min-w-0 bg-transparent text-[12px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
+                </div>
+              `);
             } else {
               rows.push(`
-                <div class="flex items-center gap-1 min-h-[26px] py-[2px] border-b border-[#f5f5f5] text-[#d0d0d0] select-none">
+                <div class="flex items-center gap-1 min-h-[26px] py-[2px] border-b border-[#f5f5f5] text-[#d0d0d0] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
                   <span class="text-[11.5px] font-medium tabular-nums w-4 shrink-0">${idx + 1}.</span>
                 </div>
               `);
             }
+          }
+          if (addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && allItems.length >= 6) {
+            rows.push(`
+              <div class="flex items-center gap-0.5 min-h-[26px] py-[2px] px-[3px] border-b border-[#d4d4d4] bg-[#fafafa]">
+                <span class="text-[11.5px] font-semibold tabular-nums text-[#656565] shrink-0 w-4 text-left leading-[1.35]">${allItems.length + 1}.</span>
+                <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
+                  placeholder="할 일 입력..."
+                  class="w-full min-w-0 bg-transparent text-[12px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
+              </div>
+            `);
           }
           return rows.join('');
         };
@@ -1230,7 +1256,14 @@
                 ${hasKids && isExp ? renderQKids(q.children, 1) : ''}
               </div>
             `;
-          }).join('');
+          }).join('') + (addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'bottom' ? `
+            <div class="flex items-center gap-1 py-[2.5px] px-[3px] min-h-[24px] border-b border-[#d4d4d4] bg-[#fafafa]">
+              <span class="text-[12px] font-semibold text-[#656565] shrink-0 w-3 text-left leading-[1.35]">-</span>
+              <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="bottom" type="text"
+                placeholder="일반 할 일 입력..."
+                class="w-full min-w-0 bg-transparent text-[11.5px] text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
+            </div>
+          ` : '');
         };
 
         const renderMiniDayGrid = (blocks, wds, showHourLabels) => {
@@ -1314,13 +1347,13 @@
 
               <!-- TOP TASK ZONE: 1..6 Core Tasks -->
               <div data-lasso-zone="${wds}" data-lasso-kind="top"
-                class="wk-lasso-zone relative px-1.5 py-0.5 h-[162px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : ''}">
+                class="wk-lasso-zone relative px-1.5 py-0.5 h-[162px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
                 ${renderWeekTopTasks(tasks, wds)}
               </div>
 
               <!-- BOTTOM TASK ZONE: "-" Quick Tasks -->
               <div data-lasso-zone="${wds}" data-lasso-kind="bottom"
-                class="wk-lasso-zone relative px-1.5 py-1 h-[150px] shrink-0 overflow-y-auto custom-scroll border-b-2 border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : ''}">
+                class="wk-lasso-zone relative px-1.5 py-1 h-[150px] shrink-0 overflow-y-auto custom-scroll border-b-2 border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
                 ${renderWeekQuickTasks(qtasks, wds)}
               </div>
 
@@ -1333,29 +1366,37 @@
 
         return `
           <!-- GoodNotes-style Floating Tool Pill (follows scroll!) -->
-          <div id="wk-floating-pill" class="fixed top-[66px] left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-1.5 pointer-events-none">
+          <div id="wk-floating-pill" class="fixed top-[66px] left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 pointer-events-none origin-top will-change-transform">
             <div class="pointer-events-auto flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/95 backdrop-blur border border-[#e3e3e3] shadow-[0_6px_22px_rgba(0,0,0,0.09)]">
               <button id="wk-lasso-btn" class="h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium transition-colors ${lassoMode ? 'bg-[#656565] text-white' : 'text-[#444] hover:bg-[#f2f2f2]'}" title="올가미 선택 및 이동">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><path d="M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
                 ${lassoMode && lassoSelectedIds.size ? `<span class="text-[11px] tabular-nums">${lassoSelectedIds.size}</span>` : ''}
               </button>
               <span class="w-px h-4 bg-[#e8e8e8]"></span>
-              <button id="wk-add-task-btn" class="h-8 w-8 rounded-full flex items-center justify-center text-[#333] hover:bg-[#f2f2f2] transition-colors" title="새 Task 추가">
+              <button id="wk-add-task-btn" class="h-8 w-8 rounded-full flex items-center justify-center transition-colors ${addTaskMode ? 'bg-[#656565] text-white' : 'text-[#333] hover:bg-[#f2f2f2]'}" title="Task 추가 모드 (칸 탭해서 입력)">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
+              <button id="wk-zoom-reset-btn" class="hidden h-8 px-2 rounded-full text-[11px] font-medium tabular-nums text-[#555] hover:bg-[#f2f2f2] border-l border-[#e8e8e8] ml-0.5 pl-2.5" title="확대 초기화 (100%)">100%</button>
             </div>
             ${lassoMode ? `
               <div class="pointer-events-auto flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 backdrop-blur border border-[#e3e3e3] shadow-[0_4px_14px_rgba(0,0,0,0.06)] text-[11px] text-[#333]">
-                <span>${lassoSelectedIds.size > 0 ? `${lassoSelectedIds.size}개 선택됨 — 점선 안을 잡고 원하는 칸으로 드래그하세요` : '할 일을 점선으로 둘러싸서 선택 (탭도 가능)'}</span>
+                <span class="whitespace-nowrap">${lassoSelectedIds.size > 0 ? `${lassoSelectedIds.size}개 선택 — 점선 안을 드래그하세요` : '할 일을 점선으로 둘러싸 선택 (탭 가능)'}</span>
                 ${lassoSelectedIds.size > 0 ? `<button id="wk-lasso-clear" class="text-[#888] hover:text-[#111] font-medium">해제</button>` : ''}
                 <button id="wk-lasso-done" class="px-2 py-0.5 rounded-full bg-[#656565] text-white font-medium">완료</button>
               </div>
-            ` : ''}
+            ` : (addTaskMode ? `
+              <div class="pointer-events-auto flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 backdrop-blur border border-[#e3e3e3] shadow-[0_4px_14px_rgba(0,0,0,0.06)] text-[11px] text-[#333]">
+                <span class="whitespace-nowrap">추가할 칸(1~6 또는 아래 칸)을 탭하세요</span>
+                <button id="wk-add-done" class="px-2 py-0.5 rounded-full bg-[#656565] text-white font-medium">완료</button>
+              </div>
+            ` : '')}
           </div>
 
-          <div class="space-y-3 pt-1">
-            ${renderWeeklyHeader(rangeTitle, weekStart, ds)}
-            <div class="bg-white border border-[#e2e2e2] rounded-2xl overflow-hidden">
+          <div class="space-y-2 pt-2">
+            <div class="px-3 sm:px-4">
+              ${renderWeeklyHeader(rangeTitle, weekStart, ds)}
+            </div>
+            <div class="bg-white border-t border-b border-[#e2e2e2] overflow-hidden">
               <div class="overflow-x-auto custom-scroll">
                 <div class="grid grid-cols-[1.18fr_1fr_1fr_1fr_1fr_1fr_1fr] min-w-[1040px]">
                   ${cols}
@@ -1763,6 +1804,7 @@
       }
 
       renderHeader();
+      document.body.querySelectorAll('#wk-floating-pill').forEach(el => el.remove());
       const root = document.getElementById('app-root');
       let html = '';
       switch (state.view) {
@@ -1788,6 +1830,189 @@
       if (ts && preserveScroll) ts.scrollTop = taskScrollTop;
 
       bindDynamicEvents();
+      syncFloatingPillToViewport();
+      if (diaryZoom > 1.005) updateZoomLayout();
+    }
+
+    /* ---------------- GoodNotes-style Inner Canvas Pinch-to-Zoom (Header & Pill stay 100% fixed!) ---------------- */
+    let diaryZoom = 1;
+    let diaryBaseW = 0;
+    let diaryBaseH = 0;
+    let __zoomRaf = null;
+    let __pendingZoom = null;
+
+    function updateZoomLayout() {
+      const vp = document.getElementById('diary-zoom-viewport');
+      const sizer = document.getElementById('diary-zoom-sizer');
+      const root = document.getElementById('app-root');
+      if (!vp || !sizer || !root) return;
+
+      if (diaryZoom <= 1.005) {
+        diaryZoom = 1;
+        root.style.transform = '';
+        root.style.marginLeft = '';
+        root.style.marginRight = '';
+        root.style.width = '';
+        sizer.style.width = '';
+        sizer.style.height = '';
+        diaryBaseW = 0;
+        diaryBaseH = 0;
+      } else {
+        if (!diaryBaseW) diaryBaseW = root.offsetWidth;
+        if (!diaryBaseH) diaryBaseH = root.offsetHeight;
+        // Pin <main> to left:0 inside sizer (NO mx-auto giant blank left void!)
+        root.style.marginLeft = '0px';
+        root.style.marginRight = '0px';
+        root.style.width = `${diaryBaseW}px`;
+        root.style.transformOrigin = 'top left';
+        root.style.transform = `scale(${diaryZoom})`;
+        sizer.style.width = `${Math.ceil(diaryBaseW * diaryZoom)}px`;
+        sizer.style.height = `${Math.ceil(diaryBaseH * diaryZoom)}px`;
+      }
+
+      const resetBtn = document.getElementById('wk-zoom-reset-btn');
+      if (resetBtn) {
+        if (diaryZoom > 1.02) {
+          resetBtn.textContent = `${Math.round(diaryZoom * 100)}%`;
+          resetBtn.classList.remove('hidden');
+        } else {
+          resetBtn.classList.add('hidden');
+        }
+      }
+    }
+
+    function applyDiaryZoom(nextZoom, focusClientX, focusClientY) {
+      __pendingZoom = { nextZoom, focusClientX, focusClientY };
+      if (__zoomRaf) return;
+      __zoomRaf = requestAnimationFrame(() => {
+        __zoomRaf = null;
+        const job = __pendingZoom;
+        __pendingZoom = null;
+        if (!job) return;
+
+        const vp = document.getElementById('diary-zoom-viewport');
+        const sizer = document.getElementById('diary-zoom-sizer');
+        const root = document.getElementById('app-root');
+        if (!vp || !sizer || !root) return;
+
+        const prevZoom = diaryZoom;
+        if (prevZoom <= 1.005) {
+          diaryBaseW = root.offsetWidth;
+          diaryBaseH = root.offsetHeight;
+        }
+        const clamped = Math.max(1, Math.min(2.4, job.nextZoom));
+        if (Math.abs(clamped - prevZoom) < 0.002 && clamped !== 1) return;
+
+        const vpRect = vp.getBoundingClientRect();
+        const fx = job.focusClientX != null ? job.focusClientX - vpRect.left : vpRect.width / 2;
+        const fy = job.focusClientY != null ? job.focusClientY - vpRect.top : vpRect.height / 2;
+
+        // Calculate exact focal point relative to the diary sheet (accounting for centered margin at 1x)
+        const prevOffsetLeft = prevZoom <= 1.005 ? Math.max(0, root.offsetLeft) : 0;
+        const contentX = (vp.scrollLeft + fx - prevOffsetLeft) / prevZoom;
+        const contentY = (vp.scrollTop + fy) / prevZoom;
+
+        diaryZoom = clamped <= 1.008 ? 1 : clamped;
+        updateZoomLayout();
+
+        if (diaryZoom === 1) {
+          vp.scrollLeft = 0;
+          vp.scrollTop = 0;
+        } else {
+          const maxScrollX = Math.max(0, Math.ceil(diaryBaseW * diaryZoom) - vpRect.width);
+          const maxScrollY = Math.max(0, Math.ceil(diaryBaseH * diaryZoom) - vpRect.height);
+          const targetX = contentX * diaryZoom - fx;
+          const targetY = contentY * diaryZoom - fy;
+          vp.scrollLeft = Math.max(0, Math.min(maxScrollX, targetX));
+          vp.scrollTop = Math.max(0, Math.min(maxScrollY, targetY));
+        }
+      });
+    }
+
+    function syncFloatingPillToViewport() {
+      const pill = document.getElementById('wk-floating-pill');
+      if (!pill) return;
+      if (pill.parentElement !== document.body) {
+        document.body.querySelectorAll('#wk-floating-pill').forEach(el => { if (el !== pill) el.remove(); });
+        document.body.appendChild(pill);
+      }
+      const hdr = document.querySelector('header');
+      const topOffset = hdr ? hdr.getBoundingClientRect().bottom + 8 : 66;
+      pill.style.position = 'fixed';
+      pill.style.left = '50%';
+      pill.style.top = `${topOffset}px`;
+      pill.style.transform = 'translateX(-50%)';
+      pill.style.transformOrigin = 'top center';
+
+      const resetBtn = document.getElementById('wk-zoom-reset-btn');
+      if (resetBtn) {
+        if (diaryZoom > 1.02) {
+          resetBtn.textContent = `${Math.round(diaryZoom * 100)}%`;
+          resetBtn.classList.remove('hidden');
+        } else {
+          resetBtn.classList.add('hidden');
+        }
+        if (!resetBtn.dataset.bound) {
+          resetBtn.dataset.bound = '1';
+          resetBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            applyDiaryZoom(1);
+          });
+        }
+      }
+    }
+
+    if (!window.__diaryPinchBound) {
+      window.__diaryPinchBound = true;
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1;
+      let isPinching = false;
+
+      const touchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+      document.addEventListener('touchstart', (ev) => {
+        if (ev.touches.length === 2 && ev.target.closest('#diary-zoom-viewport')) {
+          isPinching = true;
+          pinchStartDist = touchDist(ev.touches[0], ev.touches[1]);
+          pinchStartZoom = diaryZoom;
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (ev) => {
+        if (isPinching && ev.touches.length === 2) {
+          ev.preventDefault();
+          const dist = touchDist(ev.touches[0], ev.touches[1]);
+          if (pinchStartDist > 0) {
+            // Smooth gentle damping so pinch feels buttery and never jumps!
+            const rawRatio = dist / pinchStartDist;
+            const dampedRatio = 1 + (rawRatio - 1) * 0.62;
+            const midX = (ev.touches[0].clientX + ev.touches[1].clientX) / 2;
+            const midY = (ev.touches[0].clientY + ev.touches[1].clientY) / 2;
+            applyDiaryZoom(pinchStartZoom * dampedRatio, midX, midY);
+          }
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchend', (ev) => {
+        if (ev.touches.length < 2) {
+          isPinching = false;
+          pinchStartDist = 0;
+        }
+      }, { passive: true });
+
+      // Smooth damped trackpad pinch / Ctrl+wheel on diary area only
+      document.addEventListener('wheel', (ev) => {
+        if (ev.ctrlKey && ev.target.closest('#diary-zoom-viewport')) {
+          ev.preventDefault();
+          const step = Math.max(-0.08, Math.min(0.08, -ev.deltaY * 0.0028));
+          applyDiaryZoom(diaryZoom * (1 + step), ev.clientX, ev.clientY);
+        }
+      }, { passive: false });
+
+      window.addEventListener('resize', () => {
+        syncFloatingPillToViewport();
+        if (diaryZoom > 1.005) updateZoomLayout();
+      }, { passive: true });
     }
 
     /* ---------------- Dynamic Events ---------------- */
@@ -1807,6 +2032,7 @@
       if (lassoBtn) {
         lassoBtn.addEventListener('click', () => {
           lassoMode = !lassoMode;
+          if (lassoMode) { addTaskMode = false; activeInlineAdd = null; }
           if (!lassoMode) { lassoSelectedDate = null; lassoSelectedKind = null; lassoSelectedIds.clear(); lassoLoopPoints = null; }
           render();
         });
@@ -1830,13 +2056,88 @@
       if (wkAddModalBtn) {
         wkAddModalBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          if (lassoMode) {
+          addTaskMode = !addTaskMode;
+          if (addTaskMode) {
             lassoMode = false; lassoSelectedDate = null; lassoSelectedKind = null;
             lassoSelectedIds.clear(); lassoLoopPoints = null;
-            render();
+          } else {
+            activeInlineAdd = null;
           }
-          openWeeklyTaskAddModal(state.selectedDate);
+          render();
         });
+      }
+      const wkAddDoneBtn = document.getElementById('wk-add-done');
+      if (wkAddDoneBtn) {
+        wkAddDoneBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          addTaskMode = false;
+          activeInlineAdd = null;
+          render();
+        });
+      }
+
+      if (addTaskMode) {
+        document.querySelectorAll('[data-lasso-zone]').forEach(zone => {
+          zone.addEventListener('click', (ev) => {
+            if (ev.target.closest('button[data-wk-fold-id]')) return;
+            if (ev.target.closest('button[data-wk-toggle-id]')) return;
+            if (ev.target.closest('button[data-wk-qtoggle-id]')) return;
+            if (ev.target.closest('button[data-wk-qdel-id]')) return;
+            if (ev.target.closest('#wk-inline-add-input')) return;
+            const wds = zone.dataset.lassoZone;
+            const kind = zone.dataset.lassoKind;
+            activeInlineAdd = { wds, kind };
+            render();
+          });
+        });
+
+        const inlineInp = document.getElementById('wk-inline-add-input');
+        if (inlineInp) {
+          setTimeout(() => { inlineInp.focus(); }, 20);
+          let composing = false;
+          let submitted = false;
+          inlineInp.addEventListener('compositionstart', () => { composing = true; });
+          inlineInp.addEventListener('compositionend', () => { composing = false; });
+          const commitInlineTask = (keepOpen) => {
+            if (submitted) return;
+            const title = inlineInp.value.trim();
+            if (!title) {
+              if (!keepOpen) { activeInlineAdd = null; render(); }
+              return;
+            }
+            submitted = true;
+            const wds = inlineInp.dataset.inlineWds;
+            const kind = inlineInp.dataset.inlineKind;
+            if (kind === 'top') {
+              const list = getTaskList('daily', wds);
+              list.push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', children: [] });
+            } else {
+              state.quickTasks = state.quickTasks || {};
+              if (!state.quickTasks[wds]) state.quickTasks[wds] = [];
+              state.quickTasks[wds].push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', children: [] });
+            }
+            saveState();
+            activeInlineAdd = keepOpen ? { wds, kind } : null;
+            render();
+          };
+          inlineInp.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' && !composing && !ev.isComposing) {
+              ev.preventDefault();
+              commitInlineTask(true);
+            } else if (ev.key === 'Escape') {
+              ev.preventDefault();
+              submitted = true;
+              activeInlineAdd = null;
+              render();
+            }
+          });
+          inlineInp.addEventListener('blur', () => {
+            setTimeout(() => {
+              if (submitted) return;
+              if (inlineInp.value.trim()) commitInlineTask(false);
+            }, 80);
+          });
+        }
       }
 
       document.querySelectorAll('[data-wk-fold-id]').forEach(el => {
