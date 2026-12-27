@@ -1823,14 +1823,22 @@
         weekRowsHtml.push(`<div class="grid grid-cols-7 flex-1">${rowDays.join('')}</div>`);
 
         const wgKey = `${mIdx}-${w}`;
-        const wgVal = (state.monthlyWeekGoals && state.monthlyWeekGoals[wgKey]) || '';
+        const wgWeekStart = getWeekStart(firstValidDs || `2027-${pad2(mIdx+1)}-01`);
+        const wfObj = state.weeklyFocus && state.weeklyFocus[wgWeekStart];
+        const legacyWgVal = (state.monthlyWeekGoals && state.monthlyWeekGoals[wgKey]) || '';
+        const wgVal = (wfObj && typeof wfObj.focus === 'string' && wfObj.focus.length > 0) ? wfObj.focus : legacyWgVal;
+        if (legacyWgVal && (!wfObj || !wfObj.focus)) {
+          if (!state.weeklyFocus) state.weeklyFocus = {};
+          if (!state.weeklyFocus[wgWeekStart]) state.weeklyFocus[wgWeekStart] = { must:'', should:'', could:'', focus:'', nextWeek:'' };
+          state.weeklyFocus[wgWeekStart].focus = legacyWgVal;
+        }
         const borderB = w < numWeeks - 1 ? 'border-b border-[#e5e5e5]' : '';
         weekGoalsHtml.push(`
           <div class="flex-1 min-h-[104px] p-1.5 flex flex-col gap-1 bg-white ${borderB}">
             <button type="button" data-jump-week-date="${firstValidDs || `2027-${pad2(mIdx+1)}-01`}"
               class="self-start px-2 py-0.5 rounded bg-[#f7f7f6] hover:bg-[#eeeeec] text-[9px] font-medium text-[#8a8a85] transition-colors leading-tight"
               title="탭하여 Week ${w + 1} 주간 페이지로 이동">Week ${w + 1}</button>
-            <textarea data-week-goal-key="${wgKey}" placeholder=""
+            <textarea data-week-goal-key="${wgKey}" data-week-goal-ws="${wgWeekStart}" placeholder=""
               class="font-wish flex-1 w-full bg-transparent text-[10.5px] leading-[1.4] text-[#444] focus:outline-none resize-none px-0.5">${escapeHtml(wgVal)}</textarea>
           </div>
         `);
@@ -1973,6 +1981,10 @@
       if (state.weeklySubMode === 'week') {
         state.quickTasks = state.quickTasks || {};
 
+        const wkCheckSvg = (done) => done
+          ? `<svg class="w-3 h-3 shrink-0" viewBox="0 0 16 16" fill="none" stroke="#8a8a85" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.3 6.5-7"/></svg>`
+          : `<svg class="w-3 h-3 shrink-0 opacity-0 group-hover/row:opacity-40 transition-opacity" viewBox="0 0 16 16" fill="none" stroke="#bdbdb7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.3 6.5-7"/></svg>`;
+
         const renderWeekTopTasks = (list, wds) => {
           const renderKids = (kids, depth) => {
             return (kids || []).map(k => {
@@ -1980,20 +1992,25 @@
               const isExp = k.expanded !== false;
               const subCount = hasGrand ? countSubtree(k).total : 0;
               return `
-                <div class="flex items-start gap-1 py-[2px] min-h-[21px] ${k.done ? 'text-[#a8a8a8] line-through' : 'text-[#444444]'}" style="padding-left:${Math.min(depth * 9, 24)}px;">
-                  <span class="text-[#b0b0b0] text-[10.5px] leading-[1.35] shrink-0">└</span>
+                <div class="group/row flex items-stretch border-t border-[#f3f3f0] min-h-[21px] ${k.done ? 'text-[#a8a8a8] line-through' : 'text-[#444444]'}">
                   <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${k.id}"
-                    class="text-left text-[11.5px] leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
-                    ${escapeHtml(k.title)}
-                  </button>
-                  ${hasGrand ? `
-                    <button data-wk-fold-date="${wds}" data-wk-fold-id="${k.id}"
-                      class="shrink-0 flex items-center justify-center gap-0.5 h-[18px] px-1 rounded-[4px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
-                      title="${isExp ? '하위 접기' : '하위 펼치기'}">
-                      ${!isExp ? `<span class="text-[9px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
-                      <svg class="w-2.5 h-2.5 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                    class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
+                    title="완료 체크">${wkCheckSvg(k.done)}</button>
+                  <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[2px]" style="padding-left:${6 + Math.min(depth * 8, 20)}px;">
+                    <span class="text-[#b0b0b0] text-[10px] leading-[1.35] shrink-0">└</span>
+                    <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${k.id}"
+                      class="font-wish text-left text-[11px] leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
+                      ${escapeHtml(k.title)}
                     </button>
-                  ` : ''}
+                    ${hasGrand ? `
+                      <button data-wk-fold-date="${wds}" data-wk-fold-id="${k.id}"
+                        class="shrink-0 flex items-center justify-center gap-0.5 h-[18px] px-1 rounded-[4px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
+                        title="${isExp ? '하위 접기' : '하위 펼치기'}">
+                        ${!isExp ? `<span class="text-[9px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
+                        <svg class="w-2.5 h-2.5 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                      </button>
+                    ` : ''}
+                  </div>
                 </div>
                 ${hasGrand && isExp ? renderKids(k.children, depth + 1) : ''}
               `;
@@ -2012,51 +2029,65 @@
               const subCount = hasKids ? countSubtree(t).total : 0;
               rows.push(`
                 <div data-wk-task-row="${t.id}" data-wk-task-date="${wds}" data-wk-task-kind="top" data-wk-task-idx="${idx}"
-                  class="wk-task-row py-[2px] px-[3px] rounded-[5px] border-b border-[#f5f5f5] ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[8px] bg-transparent cursor-grab' : ''}">
-                  <div class="flex items-start gap-0.5 min-h-[22px] ${t.done ? 'text-[#a8a8a8] line-through' : 'text-[#1f1f1f]'}">
+                  class="wk-task-row border-b border-[#ecece8] ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
+                  <div class="group/row flex items-stretch min-h-[26px] ${t.done ? 'text-[#a8a8a8] line-through' : 'text-[#222222]'}">
                     <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
-                      class="text-[11.5px] font-semibold tabular-nums text-[#656565] shrink-0 w-4 text-left leading-[1.35] hover:text-[#111111]"
-                      title="완료 체크">${idx + 1}.</button>
-                    <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
-                      class="text-left text-[12px] font-medium leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
-                      ${escapeHtml(t.title)}
-                    </button>
-                    ${hasKids ? `
-                      <button data-wk-fold-date="${wds}" data-wk-fold-id="${t.id}"
-                        class="shrink-0 flex items-center justify-center gap-0.5 h-[20px] px-1 rounded-[5px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
-                        title="${isExp ? '하위 접기' : '하위 펼치기'}">
-                        ${!isExp ? `<span class="text-[9.5px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
-                        <svg class="w-3 h-3 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                      class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
+                      title="완료 체크">${wkCheckSvg(t.done)}</button>
+                    <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[3px]">
+                      <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
+                        class="text-[10.5px] font-medium tabular-nums text-[#8a8a85] shrink-0 w-3.5 text-left leading-[1.4] hover:text-[#111111]"
+                        title="완료 체크">${idx + 1}.</button>
+                      <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
+                        class="font-wish text-left text-[11.5px] font-medium leading-[1.4] break-words min-w-0 flex-1 hover:text-[#111111]">
+                        ${escapeHtml(t.title)}
                       </button>
-                    ` : ''}
+                      ${hasKids ? `
+                        <button data-wk-fold-date="${wds}" data-wk-fold-id="${t.id}"
+                          class="shrink-0 flex items-center justify-center gap-0.5 h-[19px] px-1 rounded-[5px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
+                          title="${isExp ? '하위 접기' : '하위 펼치기'}">
+                          ${!isExp ? `<span class="text-[9.5px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
+                          <svg class="w-3 h-3 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                        </button>
+                      ` : ''}
+                    </div>
                   </div>
                   ${hasKids && isExp ? renderKids(t.children, 1) : ''}
                 </div>
               `);
             } else if (addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && idx === allItems.length) {
               rows.push(`
-                <div class="flex items-center gap-0.5 min-h-[26px] py-[2px] px-[3px] border-b border-[#d4d4d4] bg-[#fafafa]">
-                  <span class="text-[11.5px] font-semibold tabular-nums text-[#656565] shrink-0 w-4 text-left leading-[1.35]">${idx + 1}.</span>
-                  <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
-                    placeholder="할 일 입력..."
-                    class="w-full min-w-0 bg-transparent text-[12px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
+                <div class="flex items-stretch min-h-[27px] border-b border-[#d4d4d4] bg-[#fafafa]">
+                  <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
+                  <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 py-[2px]">
+                    <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-[1.35]">${idx + 1}.</span>
+                    <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
+                      placeholder="할 일 입력..."
+                      class="font-wish w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
+                  </div>
                 </div>
               `);
             } else {
               rows.push(`
-                <div class="flex items-center gap-1 min-h-[26px] py-[2px] border-b border-[#f5f5f5] text-[#d0d0d0] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
-                  <span class="text-[11.5px] font-medium tabular-nums w-4 shrink-0">${idx + 1}.</span>
+                <div class="flex items-stretch min-h-[27px] border-b border-[#ecece8] text-[#d0d0cb] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
+                  <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
+                  <div class="flex items-center flex-1 min-w-0 px-1.5">
+                    <span class="text-[10.5px] font-medium tabular-nums w-3.5 shrink-0">${idx + 1}.</span>
+                  </div>
                 </div>
               `);
             }
           }
           if (addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && allItems.length >= 6) {
             rows.push(`
-              <div class="flex items-center gap-0.5 min-h-[26px] py-[2px] px-[3px] border-b border-[#d4d4d4] bg-[#fafafa]">
-                <span class="text-[11.5px] font-semibold tabular-nums text-[#656565] shrink-0 w-4 text-left leading-[1.35]">${allItems.length + 1}.</span>
-                <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
-                  placeholder="할 일 입력..."
-                  class="w-full min-w-0 bg-transparent text-[12px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
+              <div class="flex items-stretch min-h-[27px] border-b border-[#d4d4d4] bg-[#fafafa]">
+                <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
+                <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 py-[2px]">
+                  <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-[1.35]">${allItems.length + 1}.</span>
+                  <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
+                    placeholder="할 일 입력..."
+                    class="font-wish w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
+                </div>
               </div>
             `);
           }
@@ -2070,63 +2101,88 @@
               const isExp = k.expanded !== false;
               const subCount = hasGrand ? countSubtree(k).total : 0;
               return `
-                <div class="flex items-start gap-1 py-[2px] min-h-[21px] ${k.done ? 'text-[#a8a8a8] line-through' : 'text-[#444444]'}" style="padding-left:${Math.min(depth * 9, 24)}px;">
-                  <span class="text-[#b0b0b0] text-[10.5px] leading-[1.35] shrink-0">└</span>
+                <div class="group/row flex items-stretch border-t border-[#f3f3f0] min-h-[21px] ${k.done ? 'text-[#a8a8a8] line-through' : 'text-[#444444]'}">
                   <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${k.id}"
-                    class="text-left text-[11.5px] leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
-                    ${escapeHtml(k.title)}
-                  </button>
-                  ${hasGrand ? `
-                    <button data-wk-fold-date="${wds}" data-wk-fold-id="${k.id}"
-                      class="shrink-0 flex items-center justify-center gap-0.5 h-[18px] px-1 rounded-[4px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
-                      title="${isExp ? '하위 접기' : '하위 펼치기'}">
-                      ${!isExp ? `<span class="text-[9px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
-                      <svg class="w-2.5 h-2.5 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                    class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
+                    title="완료 체크">${wkCheckSvg(k.done)}</button>
+                  <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[2px]" style="padding-left:${6 + Math.min(depth * 8, 20)}px;">
+                    <span class="text-[#b0b0b0] text-[10px] leading-[1.35] shrink-0">└</span>
+                    <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${k.id}"
+                      class="font-wish text-left text-[11px] leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
+                      ${escapeHtml(k.title)}
                     </button>
-                  ` : ''}
+                    ${hasGrand ? `
+                      <button data-wk-fold-date="${wds}" data-wk-fold-id="${k.id}"
+                        class="shrink-0 flex items-center justify-center gap-0.5 h-[18px] px-1 rounded-[4px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
+                        title="${isExp ? '하위 접기' : '하위 펼치기'}">
+                        ${!isExp ? `<span class="text-[9px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
+                        <svg class="w-2.5 h-2.5 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                      </button>
+                    ` : ''}
+                  </div>
                 </div>
                 ${hasGrand && isExp ? renderQKids(k.children, depth + 1) : ''}
               `;
             }).join('');
           };
 
-          return (list || []).map((q, idx) => {
+          const allQ = list || [];
+          const hasInlineQ = addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'bottom';
+          const qRows = allQ.map((q, idx) => {
             const hasKids = q.children && q.children.length > 0;
             const isExp = q.expanded !== false;
             const subCount = hasKids ? countSubtree(q).total : 0;
             const isLassoSel = lassoMode && lassoSelectedDate === wds && lassoSelectedKind === 'bottom' && lassoSelectedIds.has(q.id);
             return `
               <div data-wk-task-row="${q.id}" data-wk-task-date="${wds}" data-wk-task-kind="bottom" data-wk-task-idx="${idx}"
-                class="wk-task-row group py-[2.5px] px-[3px] min-h-[24px] rounded-[5px] border-b border-[#f7f7f7] ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[8px] bg-transparent cursor-grab' : ''}">
-                <div class="flex items-start gap-1 ${q.done ? 'text-[#a8a8a8] line-through' : 'text-[#333333]'}">
+                class="wk-task-row group border-b border-[#ecece8] ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
+                <div class="group/row flex items-stretch min-h-[25px] ${q.done ? 'text-[#a8a8a8] line-through' : 'text-[#333333]'}">
                   <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
-                    class="text-[12px] font-semibold text-[#777777] shrink-0 w-3 text-left leading-[1.35] hover:text-[#111111]">-</button>
-                  <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
-                    class="text-left text-[11.5px] leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
-                    ${escapeHtml(q.title)}
-                  </button>
-                  ${hasKids ? `
-                    <button data-wk-fold-date="${wds}" data-wk-fold-id="${q.id}"
-                      class="shrink-0 flex items-center justify-center gap-0.5 h-[20px] px-1 rounded-[5px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
-                      title="${isExp ? '하위 접기' : '하위 펼치기'}">
-                      ${!isExp ? `<span class="text-[9.5px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
-                      <svg class="w-3 h-3 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                    class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
+                    title="완료 체크">${wkCheckSvg(q.done)}</button>
+                  <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[2.5px]">
+                    <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
+                      class="font-wish text-left text-[11px] leading-[1.35] break-words min-w-0 flex-1 hover:text-[#111111]">
+                      ${escapeHtml(q.title)}
                     </button>
-                  ` : ''}
-                  ${!lassoMode ? `<button data-wk-qdel-date="${wds}" data-wk-qdel-id="${q.id}"
-                    class="opacity-0 group-hover:opacity-100 text-[10px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.35]">×</button>` : ''}
+                    ${hasKids ? `
+                      <button data-wk-fold-date="${wds}" data-wk-fold-id="${q.id}"
+                        class="shrink-0 flex items-center justify-center gap-0.5 h-[19px] px-1 rounded-[5px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
+                        title="${isExp ? '하위 접기' : '하위 펼치기'}">
+                        ${!isExp ? `<span class="text-[9.5px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
+                        <svg class="w-3 h-3 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                      </button>
+                    ` : ''}
+                    ${!lassoMode ? `<button data-wk-qdel-date="${wds}" data-wk-qdel-id="${q.id}"
+                      class="opacity-0 group-hover:opacity-100 text-[10px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.35]">×</button>` : ''}
+                  </div>
                 </div>
                 ${hasKids && isExp ? renderQKids(q.children, 1) : ''}
               </div>
             `;
-          }).join('') + (addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'bottom' ? `
-            <div class="flex items-center gap-1 py-[2.5px] px-[3px] min-h-[24px] border-b border-[#d4d4d4] bg-[#fafafa]">
-              <span class="text-[12px] font-semibold text-[#656565] shrink-0 w-3 text-left leading-[1.35]">-</span>
-              <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="bottom" type="text"
-                placeholder="일반 할 일 입력..."
-                class="w-full min-w-0 bg-transparent text-[11.5px] text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
-            </div>
-          ` : '');
+          });
+          if (hasInlineQ) {
+            qRows.push(`
+              <div class="flex items-stretch min-h-[25px] border-b border-[#d4d4d4] bg-[#fafafa]">
+                <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
+                <div class="flex items-center flex-1 min-w-0 px-1.5 py-[2px]">
+                  <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="bottom" type="text"
+                    placeholder="일반 할 일 입력..."
+                    class="font-wish w-full min-w-0 bg-transparent text-[11px] text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
+                </div>
+              </div>
+            `);
+          }
+          const emptyCount = Math.max(0, 6 - allQ.length - (hasInlineQ ? 1 : 0));
+          for (let e = 0; e < emptyCount; e++) {
+            qRows.push(`
+              <div class="flex items-stretch min-h-[25px] border-b border-[#ecece8] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
+                <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
+                <div class="flex-1 min-w-0"></div>
+              </div>
+            `);
+          }
+          return qRows.join('');
         };
 
         const renderMiniDayGrid = (blocks, wds, showHourLabels) => {
@@ -2134,14 +2190,13 @@
             const rowStart = rowIdx * 60;
             const rowEnd = rowStart + 60;
             const h12 = rowIdx % 12 === 0 ? 12 : rowIdx % 12;
-            const ampm = rowIdx < 12 ? 'a' : 'p';
             const cells = Array.from({ length: 6 }, (_, colIdx) => {
               const cStart = rowStart + colIdx * 10;
               const cEnd = cStart + 10;
               const hit = blocks.find(b => b.startMin < cEnd && b.endMin > cStart);
               let style = '';
               let titleAttr = `${minToLabel(cStart)}–${minToLabel(cEnd)}`;
-              let borderCls = colIdx < 5 ? 'border-r border-[#f2f2f2]' : '';
+              let borderCls = colIdx < 5 ? 'border-r border-dotted border-[#dfdfd9]' : '';
               if (hit) {
                 const c = getCat(hit.cat);
                 style = `background:${c.bg};`;
@@ -2149,7 +2204,7 @@
                 const nextHit = colIdx < 5 ? blocks.find(b => b.startMin < cEnd + 10 && b.endMin > cEnd) : null;
                 if (nextHit && nextHit.id === hit.id) borderCls = '';
               }
-              return `<div class="h-[14px] ${borderCls}" style="${style}" title="${escapeHtml(titleAttr)}"></div>`;
+              return `<div class="h-[21px] ${borderCls}" style="${style}" title="${escapeHtml(titleAttr)}"></div>`;
             }).join('');
 
             const segs = blocks
@@ -2168,11 +2223,11 @@
               }).join('');
 
             const hourLabelHtml = showHourLabels
-              ? `<span class="w-[22px] shrink-0 text-[9px] text-[#999999] tabular-nums text-right pr-1 leading-[14px] select-none">${h12}${ampm}</span>`
+              ? `<span class="w-[22px] shrink-0 text-[8.5px] font-medium text-[#b5b5b0] tabular-nums text-right pr-1 leading-[21px] select-none border-r border-dotted border-[#dfdfd9]">${h12}</span>`
               : '';
 
             return `
-              <div class="flex items-center border-b border-[#efefef] last:border-b-0">
+              <div class="flex items-center border-b border-[#e8e8e4] last:border-b-0">
                 ${hourLabelHtml}
                 <div class="relative flex-1 grid grid-cols-6">
                   ${cells}
@@ -2212,13 +2267,13 @@
 
               <!-- TOP TASK ZONE: 1..6 Core Tasks -->
               <div data-lasso-zone="${wds}" data-lasso-kind="top"
-                class="wk-lasso-zone relative px-1.5 py-0.5 h-[162px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
+                class="wk-lasso-zone relative px-0 py-0 h-[162px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
                 ${renderWeekTopTasks(tasks, wds)}
               </div>
 
               <!-- BOTTOM TASK ZONE: "-" Quick Tasks -->
               <div data-lasso-zone="${wds}" data-lasso-kind="bottom"
-                class="wk-lasso-zone relative px-1.5 py-1 h-[150px] shrink-0 overflow-y-auto custom-scroll border-b-2 border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
+                class="wk-lasso-zone relative px-0 py-0 h-[150px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d8d8d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
                 ${renderWeekQuickTasks(qtasks, wds)}
               </div>
 
@@ -2227,7 +2282,7 @@
               </div>
 
               <!-- Compact Daily Review (KPT) right below Mini DayGrid -->
-              <div class="bg-[#fcfcfa] border-t-2 border-[#d4d4d4] px-1.5 py-2 space-y-1 shrink-0">
+              <div class="bg-white border-t border-[#d8d8d4] px-1.5 py-2 space-y-1 shrink-0">
                 <div class="text-[9px] font-bold tracking-wider uppercase text-[#888] px-0.5">KPT Review</div>
                 ${[
                   { k: 'k', label: 'K', ph: '잘한 점' },
@@ -3684,7 +3739,13 @@
       document.querySelectorAll('[data-week-goal-key]').forEach(ta => {
         ta.addEventListener('input', () => {
           ensureExtraState();
-          state.monthlyWeekGoals[ta.dataset.weekGoalKey] = ta.value;
+          const wgKey = ta.dataset.weekGoalKey;
+          const ws = ta.dataset.weekGoalWs;
+          state.monthlyWeekGoals[wgKey] = ta.value;
+          if (ws) {
+            if (!state.weeklyFocus[ws]) state.weeklyFocus[ws] = { must:'', should:'', could:'', focus:'', nextWeek:'' };
+            state.weeklyFocus[ws].focus = ta.value;
+          }
           saveState();
         });
       });
@@ -4590,6 +4651,21 @@
           const [ws, field] = ta.dataset.wfSimple.split(':');
           if (!state.weeklyFocus[ws]) state.weeklyFocus[ws] = { must:'', should:'', could:'', focus:'', nextWeek:'' };
           state.weeklyFocus[ws][field] = ta.value;
+          if (field === 'focus') {
+            if (!state.monthlyWeekGoals) state.monthlyWeekGoals = {};
+            const wsDate = parseDateStr(ws);
+            for (let off = 0; off < 7; off++) {
+              const d = new Date(wsDate);
+              d.setDate(wsDate.getDate() + off);
+              if (d.getFullYear() === 2027) {
+                const mi = d.getMonth();
+                const firstDow = new Date(2027, mi, 1).getDay();
+                const mOffset = firstDow === 0 ? 6 : firstDow - 1;
+                const wkIdx = Math.floor((d.getDate() - 1 + mOffset) / 7);
+                state.monthlyWeekGoals[`${mi}-${wkIdx}`] = ta.value;
+              }
+            }
+          }
           saveState();
         });
       });
