@@ -771,7 +771,7 @@
         const daysHtml = Array.from({ length: 31 }, (_, dIdx) => {
           const day = dIdx + 1;
           if (day > dim) {
-            return `<div class="h-8"></div>`;
+            return `<div class="h-7"></div>`;
           }
           const dateObj = new Date(2027, mIdx, day);
           const dow = dateObj.getDay();
@@ -783,14 +783,14 @@
               : 'text-[#3f3f3f] font-light italic';
           const weekDivider = (dow === 0 && day < dim) ? 'border-r border-[#d4d4d4]' : '';
           return `
-            <div class="flex items-center justify-center h-8 ${weekDivider}">
+            <div class="flex items-center justify-center h-7 ${weekDivider}">
               <button data-jump-date="${ds}" class="w-7 h-7 flex items-center justify-center rounded-md text-[13px] hover:bg-[#111111] hover:text-white transition-colors ${cls}">${day}</button>
             </div>
           `;
         }).join('');
 
         return `
-          <div class="grid grid-cols-[100px_1fr_100px] items-center border-b border-[#e5e5e5] hover:bg-[#fafafa] transition-colors py-2.5">
+          <div class="grid grid-cols-[96px_1fr_96px] items-center border-b border-[#ececec] hover:bg-[#fafafa] transition-colors py-[5px]">
             <div class="text-left pr-2">
               <button data-month="${mIdx}" class="text-[13px] font-light text-[#b5b5b5] tracking-wide hover:text-[#111111] transition-colors">${mName}</button>
             </div>
@@ -805,12 +805,12 @@
       }).join('');
 
       return `
-        <div class="bg-white rounded-2xl px-4 sm:px-8 py-6 sm:py-9">
-          <div class="text-center mb-8">
-            <h1 class="text-[30px] font-medium tracking-[0.06em] text-[#111111]">INDEX</h1>
+        <div class="bg-white rounded-2xl px-4 sm:px-7 py-4 sm:py-5">
+          <div class="text-center mb-4">
+            <h1 class="text-[26px] font-medium tracking-[0.06em] text-[#111111]">INDEX</h1>
           </div>
 
-          <div class="flex items-center justify-around sm:justify-between sm:px-[16%] pb-3 mb-5 border-b border-[#e5e5e5] text-[14px]">
+          <div class="flex items-center justify-around sm:justify-between sm:px-[16%] pb-2 mb-3 border-b border-[#e5e5e5] text-[13.5px]">
             <button data-nav="yearly" class="font-semibold text-[#222222] hover:text-[#111111] tracking-wide">2027</button>
             <button data-nav="habit" class="font-semibold text-[#222222] hover:text-[#111111] flex items-center gap-2">
               Habit
@@ -820,7 +820,7 @@
 
           <div class="overflow-x-auto custom-scroll">
             <div class="min-w-[820px]">
-              <div class="grid grid-cols-[100px_1fr_100px] items-center pb-2.5 border-b border-[#d4d4d4] text-[13px] font-semibold text-[#222222]">
+              <div class="grid grid-cols-[96px_1fr_96px] items-center pb-2 border-b border-[#d4d4d4] text-[12.5px] font-semibold text-[#222222]">
                 <div class="text-left">Monthly</div>
                 <div class="text-center">Weekly</div>
                 <div class="text-right">Diary</div>
@@ -829,7 +829,7 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-center gap-8 sm:gap-16 mt-8 pt-6 border-t border-[#e5e5e5]">
+          <div class="flex flex-wrap items-center justify-center gap-8 sm:gap-16 mt-4 pt-3.5 border-t border-[#e5e5e5]">
             ${[
               { nav: 'book', icon: 'book-open', label: 'Book' },
               { nav: 'movie', icon: 'clapperboard', label: 'Movie' },
@@ -3986,12 +3986,12 @@
     });
 
     /* ---------------- Top Navigation & Backup Modal ---------------- */
-    document.querySelectorAll('[data-nav]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.view = btn.dataset.nav;
-        saveState();
-        render();
-      });
+    document.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-nav]');
+      if (!btn) return;
+      state.view = btn.dataset.nav;
+      saveState();
+      render();
     });
 
     const bModal = document.getElementById('backup-modal');
