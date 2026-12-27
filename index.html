@@ -14,6 +14,42 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+    @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap');
+    .font-wish { font-family: 'Gowun Dodum', 'Pretendard', -apple-system, sans-serif; letter-spacing: -0.01em; }
+    .stamp-frame {
+      padding: 6px;
+      background:
+        radial-gradient(circle 3.5px at 0 6px, transparent 96%, #ffffff 100%) 0 0 / 100% 12px repeat-y,
+        radial-gradient(circle 3.5px at 100% 6px, transparent 96%, #ffffff 100%) 100% 0 / 100% 12px repeat-y;
+      background-color: transparent;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.11));
+    }
+    .stamp-outer {
+      position: relative;
+      display: inline-block;
+      padding: 5px;
+      background: #ffffff;
+      -webkit-mask:
+        radial-gradient(3px at 0 6px, transparent 97%, #000 100%) 0 0 / 51% 12px repeat-y,
+        radial-gradient(3px at 100% 6px, transparent 97%, #000 100%) 100% 0 / 51% 12px repeat-y;
+      mask:
+        radial-gradient(3px at 0 6px, transparent 97%, #000 100%) 0 0 / 51% 12px repeat-y,
+        radial-gradient(3px at 100% 6px, transparent 97%, #000 100%) 100% 0 / 51% 12px repeat-y;
+      filter: drop-shadow(0 1.5px 4px rgba(0,0,0,0.12));
+    }
+    .stamp-card {
+      position: relative;
+      padding: 5px;
+      background:
+        radial-gradient(circle 2.8px, transparent 0, transparent 2.6px, #ffffff 2.8px) -4.5px -4.5px / 9px 9px;
+      filter: drop-shadow(0 1.5px 4px rgba(0, 0, 0, 0.14));
+    }
+    .stamp-card-inner {
+      position: relative;
+      background: #ffffff;
+      padding: 4px;
+      border: 1px solid #f0f0ec;
+    }
 
 
     :root {
@@ -888,6 +924,45 @@
       if (!state.dailyMeta) state.dailyMeta = {};
       if (!state.kpt) state.kpt = {};
       if (!state.kptRangeMode) state.kptRangeMode = 'week';
+      if (!state.yearlyRoutineCats) state.yearlyRoutineCats = {};
+      if (!state.monthlyRoutineCats) state.monthlyRoutineCats = {};
+      if (!state.monthlyWeekGoals) state.monthlyWeekGoals = {};
+      if (!Array.isArray(state.wishCategories) || !state.wishCategories.length) {
+        state.wishCategories = [
+          { id: 'wc_work', name: '일/학위/커리어', color: '#f4a3a3' },
+          { id: 'wc_health', name: '운동/신체건강', color: '#f7c59f' },
+          { id: 'wc_art', name: '그림/창작', color: '#f8df8b' },
+          { id: 'wc_money', name: '재테크(공부/가계부)', color: '#b7e4b6' },
+          { id: 'wc_mental', name: '정신건강', color: '#a9d4f5' },
+          { id: 'wc_rel', name: '인간관계', color: '#d6b8f5' },
+          { id: 'wc_style', name: '스타일/여행', color: '#f6b8d8' }
+        ];
+      } else if (!state.wishPastelMigrated) {
+        const pastelMap = {
+          wc_work: ['#ef4444', '#f4a3a3'],
+          wc_health: ['#f97316', '#f7c59f'],
+          wc_art: ['#eab308', '#f8df8b'],
+          wc_money: ['#22c55e', '#b7e4b6'],
+          wc_mental: ['#3b82f6', '#a9d4f5'],
+          wc_rel: ['#a855f7', '#d6b8f5'],
+          wc_style: ['#ec4899', '#f6b8d8']
+        };
+        state.wishCategories.forEach(c => {
+          const m = pastelMap[c.id];
+          if (m && c.color && c.color.toLowerCase() === m[0]) {
+            c.color = m[1];
+          }
+        });
+        state.wishPastelMigrated = true;
+      }
+      if (!Array.isArray(state.yearlyGoals)) {
+        state.yearlyGoals = [
+          { id: 'yg1', title: '건강한 루틴 꾸준히 지키기', done: true, catId: 'wc_health' },
+          { id: 'yg2', title: '새해 계획 세우고 매달 회고하기', done: false, catId: 'wc_work' },
+          { id: 'yg3', title: '가족·친구들과 좋은 시간 보내기', done: false, catId: 'wc_rel' }
+        ];
+      }
+      if (!state.yearlyRoutineChecks) state.yearlyRoutineChecks = {};
     }
     function getMonthGoal(mIdx) {
       ensureExtraState();
@@ -1062,35 +1137,46 @@
       return weeks;
     }
 
+    function renderYearlyCalendarCompact(year, mIdx) {
+      const dim = daysInMonth(year, mIdx);
+      const firstDow = new Date(year, mIdx, 1).getDay();
+      const monOffset = firstDow === 0 ? 6 : firstDow - 1;
+      const cells = [];
+      for (let i = 0; i < monOffset; i++) cells.push('<div></div>');
+      for (let day = 1; day <= dim; day++) {
+        const ds = `${year}-${pad2(mIdx + 1)}-${pad2(day)}`;
+        const dow = new Date(year, mIdx, day).getDay();
+        const isToday = ds === getTodayStr();
+        const cls = isToday
+          ? 'bg-[#111111] text-white font-bold rounded-full'
+          : dow === 6
+            ? 'text-[#4b6cb7]'
+            : dow === 0
+              ? 'text-[#c95c55]'
+              : 'text-[#444]';
+        cells.push(`<div class="h-[18px] flex items-center justify-center text-[9.5px] tabular-nums leading-none ${cls}">${day}</div>`);
+      }
+      // Pad to exactly 6 week rows (42 cells) so all 12 monthly goal divider lines align razor-straight!
+      while (cells.length < 42) {
+        cells.push('<div class="h-[18px]"></div>');
+      }
+      return `
+        <div>
+          <div class="grid grid-cols-7 text-center text-[8.5px] font-semibold text-[#999] mb-1">
+            <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="text-[#4b6cb7]">S</span><span class="text-[#c95c55]">S</span>
+          </div>
+          <div class="grid grid-cols-7 gap-y-[1px]">${cells.join('')}</div>
+        </div>
+      `;
+    }
+
     function renderYearlyView() {
-      const mCals = MONTHS_EN.map((name, i) => `
-        <button data-month="${i}" class="text-left p-3 rounded-xl border border-[#e5e5e0] bg-[#fcfcfa] hover:border-[#111111] transition-colors">
-          <div class="text-xs font-bold text-[#333] mb-2">${name}</div>
-          ${renderMiniCalendar(2027, i, false)}
-        </button>
-      `).join('');
-
-      const mrRows = state.monthlyRoutines.map((r, rIdx) => `
-        <tr class="border-b border-[#ecece6]">
-          <td class="py-1.5 pr-2 text-xs text-[#333] min-w-[140px]">${escapeHtml(r)}</td>
-          ${Array.from({length:12}, (_, mIdx) => {
-            const k = `${rIdx}-${mIdx}`;
-            const on = !!state.monthlyRoutineChecks[k];
-            return `<td class="p-0.5 text-center">
-              <button data-action="toggle-mr" data-key="${k}" class="w-5 h-5 rounded border ${on ? 'bg-[#111111] border-[#111111] text-white' : 'bg-white border-[#d8d8d3] hover:border-[#111111]'} text-[10px] inline-flex items-center justify-center">
-                ${on ? '✓' : ''}
-              </button>
-            </td>`;
-          }).join('')}
-        </tr>
-      `).join('');
-
       ensureExtraState();
       const yrSwitch = `
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div class="flex items-baseline gap-2.5">
-            <h1 class="text-xl sm:text-2xl font-bold text-[#111111] tracking-tight">2027</h1>
-            <span class="text-xs text-[#888]">${state.yearlySubMode === 'plan' ? 'Annual Plan · 칸을 눌러 한 줄 일정 입력' : 'Year at a glance'}</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-baseline gap-2">
+            <span class="text-xs font-semibold text-[#777]">2027 Roadmap</span>
+            <span class="text-[11px] text-[#aaa]">${state.yearlySubMode === 'plan' ? '12개월 × 31일 한 줄 일정표' : '왼쪽 새해 목표 · 위 루틴 · 가운데 달력 · 아래 월별 목표'}</span>
           </div>
           <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
             <button data-yearly-mode="cal" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${state.yearlySubMode === 'cal' ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">연간 달력</button>
@@ -1118,7 +1204,7 @@
             return `
               <td class="border-b border-r border-[#ececec] px-1 py-0.5 align-top ${isWknd ? 'bg-[#f8f8f7]' : 'bg-white'}">
                 <div class="flex items-center gap-1">
-                  <span class="text-[9.5px] tabular-nums shrink-0 w-4 ${dow === 0 ? 'font-bold text-[#111]' : 'text-[#999]'}">${day}</span>
+                  <span class="text-[9.5px] tabular-nums shrink-0 w-4 ${dow === 0 ? 'font-bold text-[#c95c55]' : dow === 6 ? 'text-[#4b6cb7]' : 'text-[#999]'}">${day}</span>
                   <span class="text-[8.5px] text-[#bbb] shrink-0 w-2.5">${DOW_1[dow]}</span>
                   <input data-annual-plan-date="${ds}" type="text" value="${escapeHtml(val)}" placeholder=""
                     class="w-full min-w-0 bg-transparent text-[10.5px] text-[#111] focus:outline-none focus:bg-[#f2f2f2] rounded px-0.5 py-0.5" />
@@ -1142,51 +1228,292 @@
         `;
       }
 
-      return `
-        <div class="space-y-4">
-          <div class="bg-white border border-[#e8e8e4] rounded-2xl p-5">
-            ${yrSwitch}
-            <div class="flex flex-col lg:flex-row gap-5">
-              <div class="lg:w-48 shrink-0">
-                <div class="text-3xl font-bold text-[#4a4a46] tracking-tight mb-3">2027</div>
-                <div class="text-[11px] font-bold text-[#666] mb-1.5">Annual Routines</div>
-                <ul class="space-y-1 text-xs text-[#444]">
-                  ${state.yearlyRoutines.map((r, idx) => `
-                    <li class="flex items-center justify-between gap-1 py-1 border-b border-[#efefe9]">
-                      <span>${escapeHtml(r)}</span>
-                      <button data-action="del-yr" data-idx="${idx}" class="text-[#aaa] hover:text-[#b35a5a]">×</button>
-                    </li>
-                  `).join('')}
-                </ul>
-                <form id="form-yr" class="mt-2 flex gap-1">
-                  <input id="input-yr" type="text" placeholder="루틴 추가..." class="flex-1 min-w-0 px-2 py-1 text-xs border border-[#d8d8d3] rounded-lg" />
-                  <button class="px-2 py-1 rounded-lg bg-[#111111] text-white text-xs">+</button>
-                </form>
+      const getWishCat = (catId) => {
+        if (!catId || catId === 'wc_none') return { id: 'wc_none', name: '미분류', color: '#d0d0c9', isNone: true };
+        const list = state.wishCategories || [];
+        return list.find(c => c.id === catId) || { id: 'wc_none', name: '미분류', color: '#d0d0c9', isNone: true };
+      };
+      const goalItems = (state.yearlyGoals || []).map((g, idx) => {
+        const cat = getWishCat(g.catId);
+        const col = cat.color || '#d0d0c9';
+        const isDashed = (cat.isNone && !g.done);
+        const dashAttr = isDashed ? 'stroke-dasharray="2.2 4.6"' : '';
+        const sw = isDashed ? '1.65' : '2';
+        const isEditing = (window.__editingYgIdx === idx);
+        const subs = Array.isArray(g.subtasks) ? g.subtasks : [];
+        const isAddingSub = (window.__addingYgSubIdx === idx);
+        const subHtml = (subs.length || isAddingSub) ? `
+          <div class="pl-6 pr-1 pb-1.5 pt-0.5 space-y-1">
+            ${subs.map((st, sIdx) => `
+              <div class="group/sub flex items-center gap-1.5 text-[10.5px] leading-[1.35]">
+                <span class="text-[#c8c8c2] text-[10px] select-none leading-none">└</span>
+                <button type="button" data-yg-sub-toggle="${idx}:${sIdx}"
+                  style="${st.done ? `background:${col};border-color:${col};color:#fff;` : `border-color:${cat.isNone ? '#d4d4ce' : col};background:#fff;`}"
+                  class="shrink-0 w-3 h-3 rounded-[3px] border flex items-center justify-center text-[8px] leading-none transition-colors">
+                  ${st.done ? '✓' : ''}
+                </button>
+                <input data-yg-sub-edit="${idx}:${sIdx}" type="text" value="${escapeHtml(st.title)}"
+                  class="font-wish flex-1 min-w-0 bg-transparent focus:outline-none text-[11px] ${st.done ? 'line-through decoration-[#a8a29c]/60 text-[#a59f99]' : 'text-[#555]'}" />
+                <button type="button" data-yg-sub-del="${idx}:${sIdx}"
+                  class="opacity-0 group-hover/sub:opacity-100 text-[10px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0">×</button>
               </div>
-              <div class="flex-1 overflow-x-auto custom-scroll">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-bold text-[#444]">Monthly Routines (1~12월 체크)</span>
-                  <form id="form-mr" class="flex gap-1">
-                    <input id="input-mr" type="text" placeholder="월간 루틴 추가..." class="px-2 py-1 text-xs border border-[#d8d8d3] rounded-lg w-36" />
-                    <button class="px-2.5 py-1 rounded-lg bg-[#111111] text-white text-xs font-medium">추가</button>
-                  </form>
-                </div>
-                <table class="w-full min-w-[520px]">
-                  <thead>
-                    <tr class="border-b border-[#d8d8d3] text-[10px] text-[#777]">
-                      <th class="text-left pb-1">루틴</th>
-                      ${Array.from({length:12}, (_,i)=>`<th class="pb-1 w-7">${i+1}</th>`).join('')}
-                    </tr>
-                  </thead>
-                  <tbody>${mrRows}</tbody>
-                </table>
+            `).join('')}
+            ${isAddingSub ? `
+              <div class="flex items-center gap-1.5 text-[10.5px] leading-[1.35]">
+                <span class="text-[#c8c8c2] text-[10px] select-none leading-none">└</span>
+                <input id="input-yg-sub-${idx}" data-yg-sub-input="${idx}" type="text" placeholder="하위 할일 입력..."
+                  class="flex-1 min-w-0 bg-transparent focus:outline-none text-[10.5px] text-[#333] placeholder:text-[#c7c7c0]" />
               </div>
-            </div>
+            ` : ''}
           </div>
+        ` : '';
+        return `
+        <div data-yg-row="${idx}" class="border-b border-[#ecece6] bg-white transition-opacity">
+          <div class="group flex items-center gap-1 py-2">
+            <button data-yg-heart="${idx}" class="shrink-0 w-5 h-5 rounded-full flex items-center justify-center hover:bg-[#f2f2ef] transition-colors select-none" title="${escapeHtml(cat.name)} · 탭: 완료 토글 / 길게 누르기: 색 변경">
+              <svg class="w-[14px] h-[14px] transition-transform active:scale-90" viewBox="0 0 24 24" fill="${g.done ? col : 'none'}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" ${dashAttr}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+            <div class="flex-1 min-w-0 h-[24px] flex items-center">
+              ${g.done && !isEditing ? `
+                <button type="button" data-yg-done-text="${idx}" class="relative inline-flex items-center max-w-full h-[24px] text-left px-1.5 cursor-text focus:outline-none">
+                  <svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 180 28"
+                    style="filter:url(#rough-marker-filter)"
+                    class="pointer-events-none absolute -left-1 -right-1 top-[2px] w-[calc(100%+8px)] h-[20px] z-0 overflow-visible">
+                    <path d="M10,5 C38,2 84,4 128,2 C148,1 162,3 176,5 L169,8 L178,11 L167,15 L175,20 L163,24 C128,26 86,25 46,27 C24,27 12,25 4,24 L9,20 L1,16 L8,11 L3,7 Z"
+                      fill="${col}" fill-opacity="0.62"/>
+                    <path d="M14,9 C52,7 104,8 164,7 L170,12 L158,17 C112,18 62,19 12,21 L6,15 Z"
+                      fill="${col}" fill-opacity="0.28"/>
+                  </svg>
+                  <span class="font-wish relative z-10 inline-block truncate max-w-full text-[12px] font-normal text-[#8d857e] line-through decoration-[#9a928b]/55 decoration-[1px] leading-none">${escapeHtml(g.title)}</span>
+                </button>
+              ` : `
+                <input data-yg-edit="${idx}" type="text" value="${escapeHtml(g.title)}"
+                  class="font-wish w-full min-w-0 h-[24px] text-[12px] leading-none bg-transparent focus:outline-none text-[#3a3a37] px-1.5" />
+              `}
+            </div>
+            <button data-yg-sub-add="${idx}" type="button"
+              class="opacity-25 group-hover:opacity-80 active:opacity-100 text-[#9a9a94] hover:text-[#111] text-[13px] font-light leading-none px-0.5 shrink-0 transition-opacity"
+              title="하위 할일 추가">+</button>
+            <button data-yg-drag="${idx}" type="button" style="touch-action:none"
+              class="opacity-35 group-hover:opacity-90 active:opacity-100 text-[#b8b8b2] hover:text-[#555] cursor-grab active:cursor-grabbing px-0.5 shrink-0 select-none"
+              title="끌어서 순서 변경">
+              <svg class="w-3 h-3" viewBox="0 0 12 12" fill="currentColor"><circle cx="4" cy="2.5" r="1"/><circle cx="8" cy="2.5" r="1"/><circle cx="4" cy="6" r="1"/><circle cx="8" cy="6" r="1"/><circle cx="4" cy="9.5" r="1"/><circle cx="8" cy="9.5" r="1"/></svg>
+            </button>
+            <button data-yg-del="${idx}" class="opacity-0 group-hover:opacity-100 text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0">×</button>
+          </div>
+          ${subHtml}
+        </div>`;
+      }).join('');
 
-          <div class="bg-white border border-[#e8e8e4] rounded-2xl p-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-              ${mCals}
+      const getMrState = (k) => {
+        const v = state.monthlyRoutineChecks[k];
+        if (v === 2) return 2;
+        if (v === 1 || v === true) return 1;
+        return 0;
+      };
+      const getRoutineCatColor = (catId) => {
+        if (!catId || catId === 'default') return '#c5c5bf';
+        const c = (state.wishCategories || []).find(x => x.id === catId);
+        return c ? c.color : '#c5c5bf';
+      };
+      const mrMinRows = 5;
+      const mrInputSlot = window.__addingMrInline ? state.monthlyRoutines.length : -1;
+      const mrRowCount = Math.max(mrMinRows, state.monthlyRoutines.length + (window.__addingMrInline ? 1 : 0));
+      const mrRows = Array.from({ length: mrRowCount }, (_, rIdx) => {
+        const hasItem = rIdx < state.monthlyRoutines.length;
+        const isInputRow = rIdx === mrInputSlot;
+        const label = hasItem ? state.monthlyRoutines[rIdx] : '';
+        const catId = hasItem ? (state.monthlyRoutineCats && state.monthlyRoutineCats[rIdx]) : null;
+        const rColor = getRoutineCatColor(catId);
+        return `
+        <tr class="group h-[28px] border-b border-[#ececec] last:border-b-0 bg-white">
+          <td class="px-2.5 text-[11px] text-[#333] border-r border-[#ececec] align-middle" ${hasItem ? `data-mr-row-cat="${rIdx}" title="길게 누르기 또는 우클릭: 카테고리 색 변경"` : ''}>
+            ${hasItem ? `
+              <div class="flex items-center gap-1.5 min-w-0">
+                ${catId ? `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${rColor}"></span>` : ''}
+                <input data-mr-edit="${rIdx}" type="text" value="${escapeHtml(label)}"
+                  class="font-wish flex-1 min-w-0 bg-transparent text-[11.5px] text-[#333] focus:outline-none truncate" />
+                <button type="button" data-action="del-mr" data-idx="${rIdx}"
+                  class="opacity-0 group-hover:opacity-100 text-[10px] text-[#ccc] hover:text-[#111] px-0.5 shrink-0">×</button>
+              </div>
+            ` : isInputRow ? `
+              <input id="input-mr-inline" type="text" placeholder="루틴 입력 후 Enter..."
+                class="font-wish w-full bg-transparent text-[11.5px] text-[#333] placeholder:text-[#c5c5c5] focus:outline-none" />
+            ` : ''}
+          </td>
+          ${Array.from({length:12}, (_, mIdx) => {
+            if (!hasItem) {
+              return `<td class="w-[28px] h-[28px] p-0 border-r border-[#ececec] last:border-r-0"></td>`;
+            }
+            const k = `${rIdx}-${mIdx}`;
+            const st = getMrState(k);
+            const icon = st === 1
+              ? `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${rColor}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
+              : st === 2
+              ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#d68c84" stroke-width="4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`
+              : '';
+            return `<td class="w-[28px] h-[28px] p-0 text-center border-r border-[#ececec] last:border-r-0 align-middle">
+              <button type="button" data-action="toggle-mr" data-key="${k}"
+                class="w-full h-[28px] inline-flex items-center justify-center hover:bg-[#f7f7f7] transition-colors"
+                title="탭: ♥ 완료 → ✕ 패스 → 비움">${icon}</button>
+            </td>`;
+          }).join('')}
+        </tr>`;
+      }).join('');
+
+      const monthCards = MONTHS_EN.map((name, i) => {
+        const ov = getMonthOverview(i);
+        const mt = getTaskList('monthly', String(i)) || [];
+        const syncedGoalsHtml = mt.length ? `
+          <div class="space-y-0.5 mb-1.5">
+            ${mt.map(t => {
+              const tc = t.catId ? (state.wishCategories || []).find(c => c.id === t.catId) : null;
+              const col = tc ? tc.color : '#c5c5bf';
+              return `
+                <button type="button" data-month="${i}" class="w-full text-left flex items-start gap-1 text-[9.5px] leading-[1.35] hover:opacity-80 transition-opacity">
+                  <span class="mt-[3.5px] w-1.5 h-1.5 rounded-full shrink-0" style="background:${col};opacity:${t.done ? '0.45' : '0.9'}"></span>
+                  <span class="font-wish flex-1 min-w-0 break-keep ${t.done ? 'line-through text-[#aaa]' : 'text-[#444]'}">${escapeHtml(t.title)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        ` : '';
+        return `
+          <div class="flex flex-col border-b border-r border-[#e4e4e4] bg-white p-2.5 min-w-0">
+            <button data-month="${i}" class="text-center text-[11.5px] font-bold text-[#222] hover:underline mb-1.5 shrink-0">${name}</button>
+            <div class="mb-2 pb-2 border-b border-[#f0f0ea] shrink-0">
+              ${renderYearlyCalendarCompact(2027, i)}
+            </div>
+            ${syncedGoalsHtml}
+            <textarea data-mo-ov-month="${i}" data-mo-ov-field="goal" rows="2" placeholder="${mt.length ? '메모 (먼슬리 연동)...' : '월별 목표·메모...'}"
+              class="font-wish w-full flex-1 bg-transparent text-[10px] leading-[1.4] text-[#555] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(ov.goal || '')}</textarea>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-white border border-[#e5e5e0] rounded-2xl p-3 sm:p-5">
+          ${yrSwitch}
+          <div class="flex flex-col lg:flex-row gap-4 items-stretch">
+            <!-- LEFT: 2027 + New Year Goals List -->
+            <aside class="lg:w-[225px] shrink-0 flex flex-col">
+              <div class="text-center py-3 sm:py-5">
+                <div class="text-[36px] sm:text-[42px] font-bold tracking-tight text-[#3f3f3d] leading-none">2027</div>
+                <div class="text-[10.5px] text-[#999] mt-1.5">새해에 이루고 싶은 목표들</div>
+                <div class="flex items-center justify-center gap-0.5 mt-2 px-1">
+                  <button id="wc-strip-prev" type="button" class="hidden shrink-0 w-4 h-4 items-center justify-center text-[#b0b0a8] hover:text-[#333] text-[12px] leading-none" title="이전 카테고리">‹</button>
+                  <div id="wc-heart-strip" class="flex items-center gap-1 overflow-x-auto no-scrollbar scroll-smooth max-w-[148px] px-0.5">
+                    ${(state.wishCategories || []).map(c => `<svg title="${escapeHtml(c.name)}" class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="${c.color}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`).join('')}
+                  </div>
+                  <button id="wc-strip-next" type="button" class="hidden shrink-0 w-4 h-4 items-center justify-center text-[#b0b0a8] hover:text-[#333] text-[12px] leading-none" title="다음 카테고리">›</button>
+                  <button id="btn-wish-cat-mgr" class="ml-1 shrink-0 bg-transparent border-0 p-0 text-[14px] font-light text-[#9a9a94] hover:text-[#111] leading-none transition-colors" title="소원 카테고리 추가/수정">+</button>
+                </div>
+              </div>
+              <div class="border-t border-[#d8d8d3] flex-1 flex flex-col">
+                <div class="flex-1 max-h-[460px] overflow-y-auto custom-scroll pr-0.5">
+                  ${goalItems}
+                  ${window.__addingYgInline ? `
+                    <div class="flex items-center gap-1.5 py-2 border-b border-[#ecece6]">
+                      <span class="shrink-0 w-5 h-5 flex items-center justify-center">
+                        <svg class="w-[14px] h-[14px]" viewBox="0 0 24 24" fill="none" stroke="#d0d0c9" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 4.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                      </span>
+                      <input id="input-yg-inline" type="text" placeholder="새해 목표 입력..."
+                        class="font-wish flex-1 min-w-0 text-[12px] bg-transparent text-[#3a3a37] placeholder:text-[#c7c7c0] focus:outline-none py-0.5 px-1.5" />
+                    </div>
+                  ` : `
+                    <button id="btn-yg-add-inline" type="button"
+                      class="w-full flex items-center gap-1.5 py-2 text-left text-[#c0c0b8] hover:text-[#666] transition-colors">
+                      <span class="shrink-0 w-6 h-6 flex items-center justify-center text-[15px] font-light leading-none">+</span>
+                      <span class="text-[11px] font-light">목표 추가</span>
+                    </button>
+                  `}
+                </div>
+              </div>
+            </aside>
+
+            <!-- RIGHT: Top Routines + 6x2 Month Calendar & Goals Grid -->
+            <div class="flex-1 min-w-0 flex flex-col gap-3">
+              <!-- TOP ROW: Seamless Pure-White Fixed-Height Scrollable Annual & Monthly Routines -->
+              <div class="bg-white border border-[#d6d6d6] rounded-xl overflow-hidden grid grid-cols-1 xl:grid-cols-[1fr_1.48fr]">
+                <!-- Annual Routines -->
+                <div class="flex flex-col border-b xl:border-b-0 xl:border-r border-[#d6d6d6] bg-white">
+                  <div class="relative h-[26px] shrink-0 border-b border-[#d6d6d6] flex items-center justify-center bg-white">
+                    <span class="text-[10.5px] font-medium text-[#333] tracking-tight">Annual Routines</span>
+                    <button id="btn-yr-add-inline" type="button"
+                      class="absolute right-2 text-[#aaa] hover:text-[#111] text-[13px] font-light leading-none"
+                      title="연례 루틴 추가">+</button>
+                  </div>
+                  <div id="yr-scroll-body" class="h-[140px] overflow-y-auto custom-scroll bg-white">
+                    <div class="grid grid-cols-2 auto-rows-[28px] min-h-[140px] bg-white">
+                      ${(() => {
+                        const yrInputSlot = window.__addingYrInline ? state.yearlyRoutines.length : -1;
+                        const minSlots = 10;
+                        const totalNeeded = state.yearlyRoutines.length + (window.__addingYrInline ? 1 : 0);
+                        const total = Math.max(minSlots, Math.ceil(totalNeeded / 2) * 2);
+                        return Array.from({ length: total }, (_, idx) => {
+                          const hasItem = idx < state.yearlyRoutines.length;
+                          const isInputSlot = idx === yrInputSlot;
+                          const r = hasItem ? state.yearlyRoutines[idx] : '';
+                          const done = hasItem ? !!state.yearlyRoutineChecks[idx] : false;
+                          const catId = hasItem ? (state.yearlyRoutineCats && state.yearlyRoutineCats[idx]) : null;
+                          const rColor = getRoutineCatColor(catId);
+                          const isLeftCol = idx % 2 === 0;
+                          const isLastRow = idx >= total - 2;
+                          return `
+                            <div ${hasItem ? `data-yr-row-cat="${idx}"` : ''}
+                              class="group h-[28px] px-2 flex items-center gap-1.5 bg-white ${isLeftCol ? 'border-r border-[#ececec]' : ''} ${!isLastRow ? 'border-b border-[#ececec]' : ''}">
+                              ${hasItem ? `
+                                <button type="button" data-action="toggle-yr" data-idx="${idx}" data-yr-chk="${idx}"
+                                  style="${done ? `background:${rColor};border-color:${rColor};color:#fff;` : `border-color:${catId ? rColor : '#d6d6d6'};background:#fff;`}"
+                                  class="w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center text-[8.5px] leading-none transition-colors"
+                                  title="탭: 완료 체크 / 길게 누르기: 카테고리 색 변경">
+                                  ${done ? '✓' : ''}
+                                </button>
+                                <input data-yr-edit="${idx}" type="text" value="${escapeHtml(r)}"
+                                  class="font-wish flex-1 min-w-0 bg-transparent text-[11.5px] focus:outline-none truncate ${done ? 'line-through text-[#aaa]' : 'text-[#333]'}" />
+                                <button type="button" data-action="del-yr" data-idx="${idx}"
+                                  class="opacity-0 group-hover:opacity-100 text-[10px] text-[#ccc] hover:text-[#111] px-0.5 shrink-0">×</button>
+                              ` : isInputSlot ? `
+                                <input id="input-yr-inline" type="text" placeholder="루틴 입력..."
+                                  class="font-wish w-full bg-transparent text-[11.5px] text-[#333] placeholder:text-[#c5c5c5] focus:outline-none" />
+                              ` : ''}
+                            </div>
+                          `;
+                        }).join('');
+                      })()}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Monthly Routines -->
+                <div class="flex flex-col bg-white min-w-0">
+                  <div class="overflow-x-auto no-scrollbar bg-white flex flex-col">
+                    <table class="w-full min-w-[476px] border-collapse table-fixed">
+                      <thead>
+                        <tr class="h-[26px] border-b border-[#d6d6d6] bg-white">
+                          <th class="relative text-center font-medium text-[10.5px] text-[#333] border-r border-[#ececec] px-2">
+                            <span>Monthly Routines</span>
+                            <button id="btn-mr-add-inline" type="button"
+                              class="absolute right-2 top-1/2 -translate-y-1/2 text-[#aaa] hover:text-[#111] text-[13px] font-light leading-none"
+                              title="월간 루틴 추가">+</button>
+                          </th>
+                          ${Array.from({length:12}, (_,i)=>`<th class="w-[28px] p-0 text-center text-[9.5px] font-normal text-[#555] tabular-nums border-r border-[#ececec] last:border-r-0">${i+1}</th>`).join('')}
+                        </tr>
+                      </thead>
+                    </table>
+                    <div id="mr-scroll-body" class="h-[140px] overflow-y-auto custom-scroll bg-white">
+                      <table class="w-full min-w-[476px] border-collapse table-fixed">
+                        <tbody>${mrRows}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- BOTTOM: 6 x 2 Month Calendars + Monthly Goal Box -->
+              <div class="border-t border-l border-[#e4e4e4] rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
+                ${monthCards}
+              </div>
             </div>
           </div>
         </div>
@@ -1194,105 +1521,177 @@
     }
 
     function renderHabitView() {
+      ensureExtraState();
+      if (!Array.isArray(state.habits) || !state.habits.length) {
+        state.habits = [{ name: '새 습관', note: '', checks: {}, monthNotes: {}, record: '', catId: '' }];
+      }
+      if (state.selectedHabitIdx >= state.habits.length) state.selectedHabitIdx = 0;
       const idx = state.selectedHabitIdx;
       const habit = state.habits[idx] || state.habits[0];
-      const totalChecks = Object.values(habit.checks || {}).filter(Boolean).length;
+      if (!habit.checks) habit.checks = {};
+      if (!habit.monthNotes) habit.monthNotes = {};
+      const getHabitColor = (h) => {
+        if (!h || !h.catId) return '#c5c5bf';
+        const c = (state.wishCategories || []).find(x => x.id === h.catId);
+        return c ? c.color : '#c5c5bf';
+      };
+      const hColor = getHabitColor(habit);
+      const getHbState = (v) => (v === 2 ? 2 : (v === 1 || v === true ? 1 : 0));
+      const totalChecks = Object.values(habit.checks || {}).filter(v => getHbState(v) === 1).length;
 
-      const pills = state.habits.map((h, i) => `
-        <button data-habit-idx="${i}" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${i === idx ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white border-[#d8d8d3] text-[#555] hover:bg-[#f0f0ec]'}">
-          ${i + 1}. ${escapeHtml(h.name || '새 습관')}
-        </button>
-      `).join('');
-
-      const mGrids = MONTHS_EN.map((mName, mIdx) => {
-        const dim = daysInMonth(2027, mIdx);
-        const firstDow = new Date(2027, mIdx, 1).getDay();
-        const offset = firstDow === 0 ? 6 : firstDow - 1;
-        const cells = [];
-        for (let i = 0; i < offset; i++) cells.push('<div></div>');
-        for (let d = 1; d <= dim; d++) {
-          const ds = `2027-${pad2(mIdx + 1)}-${pad2(d)}`;
-          const done = !!(habit.checks && habit.checks[ds]);
-          cells.push(`
-            <button data-action="toggle-habit" data-date="${ds}" class="h-6 w-full rounded border text-[10px] transition-colors ${done ? 'bg-[#111111] border-[#111111] text-white font-semibold' : 'bg-[#fcfcfa] border-[#e6e6e0] text-[#777] hover:border-[#111111]'}">
-              ${d}
-            </button>
-          `);
-        }
+      const dotBtns = state.habits.map((h, i) => {
+        const active = i === idx;
+        const c = getHabitColor(h);
         return `
-          <div class="p-3 rounded-xl border border-[#e5e5e0] bg-white">
-            <div class="text-[11px] font-bold text-[#444] mb-2 flex justify-between">
-              <span>${mName.toUpperCase()}</span>
-              <span class="text-[#888] font-normal">${Object.keys(habit.checks || {}).filter(k => k.startsWith(`2027-${pad2(mIdx+1)}`) && habit.checks[k]).length}/${dim}</span>
-            </div>
-            <div class="grid grid-cols-7 gap-0.5 text-center text-[9px] text-[#999] mb-1">
-              <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="sat-text">S</span><span class="sun-text">S</span>
-            </div>
-            <div class="grid grid-cols-7 gap-0.5">${cells.join('')}</div>
-          </div>
+          <button type="button" data-habit-idx="${i}"
+            class="transition-transform active:scale-90 flex items-center justify-center"
+            title="${escapeHtml(h.name || `습관 ${i + 1}`)}">
+            ${active
+              ? `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${h.catId ? c : '#666'}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
+              : `<span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${h.catId ? c + '88' : '#e2e2e0'}"></span>`
+            }
+          </button>
         `;
       }).join('');
 
-      return `
-        <div class="space-y-4">
-          <div class="bg-white border border-[#e8e8e4] rounded-2xl p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h1 class="text-xl font-bold text-[#111111]">Habit Chart</h1>
-                <p class="text-xs text-[#777] mt-0.5">날짜를 클릭해 습관 달성 여부를 기록하세요 · 연간 달성 <strong>${totalChecks}일</strong></p>
+      const quarterRows = [[0,1,2],[3,4,5],[6,7,8],[9,10,11]].map((qMonths, qIdx) => {
+        const mCells = qMonths.map((mIdx, pos) => {
+          const mName = MONTHS_EN[mIdx].toUpperCase();
+          const dim = daysInMonth(2027, mIdx);
+          const firstDow = new Date(2027, mIdx, 1).getDay();
+          const offset = firstDow === 0 ? 6 : firstDow - 1;
+          const totalSlots = 42;
+          const calCells = [];
+          for (let s = 0; s < totalSlots; s++) {
+            const d = s - offset + 1;
+            const colInWeek = s % 7;
+            const isRightEdge = colInWeek === 6;
+            const borderCls = `border-b border-[#efefef] ${!isRightEdge ? 'border-r border-[#efefef]' : 'border-r border-[#e4e4e4]'}`;
+            if (d < 1 || d > dim) {
+              calCells.push(`<div class="h-[22px] ${borderCls}"></div>`);
+            } else {
+              const ds = `2027-${pad2(mIdx + 1)}-${pad2(d)}`;
+              const hbSt = getHbState(habit.checks && habit.checks[ds]);
+              calCells.push(`
+                <button type="button" data-action="toggle-habit" data-date="${ds}"
+                  class="h-[22px] w-full flex items-center justify-center ${borderCls} hover:bg-[#f7f7f5] transition-colors"
+                  title="${ds} · 탭: ♥ 완료 → ✕ 패스 → 비움">
+                  ${hbSt === 1
+                    ? `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${hColor}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
+                    : hbSt === 2
+                    ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#d68c84" stroke-width="4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`
+                    : `<span class="text-[8.5px] leading-none tabular-nums ${colInWeek === 5 ? 'text-[#8ea5d4]' : colInWeek === 6 ? 'text-[#db9590]' : 'text-[#c4c4bf]'}">${d}</span>`
+                  }
+                </button>
+              `);
+            }
+          }
+          const mNote = (habit.monthNotes && habit.monthNotes[mIdx]) || '';
+          const mPhoto = (habit.monthPhotos && habit.monthPhotos[mIdx]) || '';
+          return `
+            <div class="flex flex-col min-w-0 ${pos < 2 ? 'border-r border-[#cfcfcf]' : ''}">
+              <div class="h-[20px] bg-[#eaeaea] border-b border-[#d6d6d6] flex items-center justify-center">
+                <span class="text-[9.5px] font-semibold tracking-wide text-[#444]">${mName}</span>
               </div>
-              <div class="flex flex-wrap gap-1.5">${pills}</div>
+              <div class="grid grid-cols-[1.08fr_0.92fr] bg-white">
+                <div class="min-w-0">
+                  <div class="grid grid-cols-7 h-[18px] border-b border-[#e4e4e4] border-r border-[#e4e4e4] text-center text-[8px] font-medium items-center text-[#555]">
+                    <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span style="color:#4b6cb7">S</span><span style="color:#c95c55">S</span>
+                  </div>
+                  <div class="grid grid-cols-7">${calCells.join('')}</div>
+                </div>
+                <div class="relative group/mp min-h-[150px] bg-white flex flex-col p-1.5">
+                  ${mPhoto ? `
+                    <div class="relative flex justify-center pt-0.5 pb-1 shrink-0">
+                      <div class="stamp-card max-w-full cursor-zoom-in transition-transform hover:scale-[1.03]" data-habit-photo-zoom="${mIdx}" title="탭하여 사진 크게 보기">
+                        <div class="stamp-card-inner">
+                          <img src="${mPhoto}" alt="${mName}" class="block w-[78px] h-[72px] object-cover" />
+                        </div>
+                      </div>
+                      <button type="button" data-habit-photo-del="${mIdx}"
+                        class="opacity-65 group-hover/mp:opacity-100 absolute top-0 right-0.5 w-4 h-4 rounded-full bg-black/55 text-white text-[10px] leading-none flex items-center justify-center hover:bg-black/80 z-10"
+                        title="사진 삭제">×</button>
+                    </div>
+                    <textarea data-habit-month-note="${mIdx}" placeholder="습관 월별 회고"
+                      class="font-wish flex-1 w-full min-h-[48px] px-1 pt-0.5 pb-1 bg-white text-[10px] leading-[1.38] text-[#444] placeholder:text-[#d0d0cb] focus:outline-none resize-none">${escapeHtml(mNote)}</textarea>
+                  ` : `
+                    <textarea data-habit-month-note="${mIdx}" placeholder="습관 월별 회고"
+                      class="font-wish w-full h-full min-h-[138px] p-0.5 pb-6 bg-white text-[10.5px] leading-[1.45] text-[#444] placeholder:text-[#d0d0cb] focus:outline-none resize-none">${escapeHtml(mNote)}</textarea>
+                    <label data-habit-photo-label="${mIdx}" class="opacity-40 group-hover/mp:opacity-90 hover:opacity-100 cursor-pointer absolute bottom-1 right-1.5 w-5 h-5 flex items-center justify-center text-[15px] font-light text-[#9a9a94] hover:text-[#111] leading-none transition-colors" title="우표 사진 추가">
+                      +
+                      <input type="file" accept="image/*" data-habit-photo-input="${mIdx}" class="hidden" />
+                    </label>
+                  `}
+                </div>
+              </div>
             </div>
-            <div class="flex flex-col sm:flex-row gap-3 mb-5">
-              <input id="habit-name-input" type="text" value="${escapeHtml(habit.name)}" placeholder="습관 이름 입력..." class="flex-1 px-3 py-2 text-sm border border-[#d8d8d3] rounded-xl focus:outline-none focus:border-[#111111]" />
-              <input id="habit-note-input" type="text" value="${escapeHtml(habit.note || '')}" placeholder="습관 메모 / 실천 조건" class="flex-1 px-3 py-2 text-sm border border-[#d8d8d3] rounded-xl focus:outline-none focus:border-[#111111]" />
+          `;
+        }).join('');
+        return `<div class="grid grid-cols-1 lg:grid-cols-3 ${qIdx < 3 ? 'border-b border-[#cfcfcf]' : ''}">${mCells}</div>`;
+      }).join('');
+
+      return `
+        <div id="habit-swipe-zone" class="bg-white border border-[#e5e5e0] rounded-2xl p-4 sm:p-5">
+          <!-- Header row: Habit Chart + pastel dot/heart switcher + '+' -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="text-[20px] font-bold tracking-tight text-[#3d3d3b] leading-none">Habit Chart</h1>
+              <div class="flex items-center gap-1.5">${dotBtns}</div>
+              <button id="btn-habit-add" type="button"
+                class="bg-transparent border-0 p-0 text-[16px] font-light text-[#9a9a94] hover:text-[#111] leading-none transition-colors"
+                title="새 습관 차트 추가">+</button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">${mGrids}</div>
+            <div class="flex items-center gap-2.5 text-[11px] text-[#888]">
+              <span>연간 <strong class="text-[#333] tabular-nums">${totalChecks}</strong>일</span>
+              ${state.habits.length > 1 ? `
+                <button id="btn-habit-del" type="button" class="text-[11px] text-[#bbb] hover:text-[#c95c55]" title="현재 습관 삭제">삭제</button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Soft gray habit title & condition strip (matching reference screenshot) -->
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 px-3 py-2 rounded-lg bg-[#f3f3f1] mb-3.5">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <button id="btn-habit-cat" type="button"
+                class="shrink-0 w-5 h-5 rounded-full flex items-center justify-center hover:bg-white/70 transition-colors"
+                title="습관 카테고리 색 변경">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${hColor}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </button>
+              <input id="habit-name-input" type="text" value="${escapeHtml(habit.name || '')}" placeholder="습관 이름"
+                class="font-wish flex-1 min-w-0 bg-transparent text-[13px] font-medium text-[#333] placeholder:text-[#b5b5b0] focus:outline-none" />
+            </div>
+            <input id="habit-note-input" type="text" value="${escapeHtml(habit.note || '')}" placeholder="최소 달성 기준"
+              class="font-wish sm:w-[46%] min-w-0 bg-transparent text-[11.5px] text-[#666] placeholder:text-[#b8b8b2] focus:outline-none sm:border-l sm:border-[#deded9] sm:pl-3" />
+          </div>
+
+          <!-- Main 3x4 Calendar Grid + Right Habit Record Lined Panel -->
+          <div class="flex flex-col xl:flex-row gap-4 items-stretch">
+            <div class="flex-1 min-w-0 border border-[#cfcfcf] rounded-lg overflow-hidden bg-white">
+              ${quarterRows}
+            </div>
+            <aside class="xl:w-[235px] shrink-0 flex flex-col">
+              <div class="text-[11px] font-semibold text-[#444] pb-1.5 border-b border-[#777]">Habit Record</div>
+              <textarea id="habit-record-input" placeholder="월별 목표·회고·컨디션 기록..."
+                style="background-image:repeating-linear-gradient(to bottom, transparent, transparent 23px, #dcdcd6 23px, #dcdcd6 24px); line-height:24px;"
+                class="font-wish flex-1 w-full min-h-[260px] pt-[1px] bg-transparent text-[11.5px] text-[#444] placeholder:text-[#c7c7c0] focus:outline-none resize-none">${escapeHtml(habit.record || '')}</textarea>
+            </aside>
           </div>
         </div>
       `;
     }
 
     function renderMonthlyView() {
+      ensureExtraState();
       const mIdx = state.selectedMonth;
       const dim = daysInMonth(2027, mIdx);
       const firstDow = new Date(2027, mIdx, 1).getDay();
       const offset = firstDow === 0 ? 6 : firstDow - 1;
-
-      const dayCells = [];
-      for (let i = 0; i < offset; i++) dayCells.push(`<div class="min-h-[96px] bg-[#fafaf8] border-b border-r border-[#e5e5e0]"></div>`);
-      for (let day = 1; day <= dim; day++) {
-        const ds = `2027-${pad2(mIdx + 1)}-${pad2(day)}`;
-        const dow = new Date(2027, mIdx, day).getDay();
-        const tasks = state.dailyTasks[ds] || [];
-        const tCount = countAllTasks(tasks);
-        const blocks = state.timeBlocks[ds] || [];
-        const totalMin = blocks.reduce((acc, b) => acc + Math.max(0, b.endMin - b.startMin), 0);
-        const isSel = state.selectedDate === ds;
-        const previewBlocks = blocks.slice(0, 2);
-
-        dayCells.push(`
-          <button data-jump-date="${ds}" class="text-left min-h-[96px] p-1.5 border-b border-r border-[#e5e5e0] transition-colors flex flex-col gap-1 ${isSel ? 'bg-[#f7f7f7] ring-1 ring-inset ring-[#111111]' : 'bg-white hover:bg-[#fafaf7]'}">
-            <div class="flex items-center justify-between w-full">
-              <span class="text-xs font-semibold ${dow === 6 ? 'sat-text' : dow === 0 ? 'sun-text' : 'text-[#333]'}">${day}</span>
-              ${totalMin > 0 ? `<span class="text-[9px] px-1 rounded bg-[#efefef] text-[#111111] font-medium">${(totalMin/60).toFixed(1)}h</span>` : ''}
-            </div>
-            <div class="space-y-0.5 w-full">
-              ${previewBlocks.map(b => {
-                const c = getCat(b.cat);
-                return `<div class="text-[10px] truncate px-1.5 py-0.5 rounded" style="background:${c.bg};color:${c.text}">${escapeHtml(b.title)}</div>`;
-              }).join('')}
-              ${tCount.total > 0 ? `<div class="text-[10px] text-[#777] px-0.5">할 일 ${tCount.done}/${tCount.total}</div>` : ''}
-            </div>
-          </button>
-        `);
-      }
+      const numWeeks = Math.ceil((offset + dim) / 7);
+      const todayStr = getTodayStr();
 
       const mTasks = getTaskList('monthly', String(mIdx));
       const mStats = countAllTasks(mTasks);
 
-      ensureExtraState();
-      const mg = getMonthGoal(mIdx);
       const moSwitch = `
         <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
           <button data-monthly-mode="cal" class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${state.monthlySubMode === 'cal' ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">달력</button>
@@ -1331,7 +1730,7 @@
         }).join('');
 
         return `
-          <div class="bg-white border border-[#e8e8e4] rounded-2xl p-4 sm:p-5">
+          <div class="bg-white border border-[#e5e5e4] rounded-2xl p-4 sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h1 class="text-xl font-bold text-[#111] tracking-tight">MONTHLY OVERVIEW</h1>
@@ -1344,55 +1743,188 @@
         `;
       }
 
+      // Build mini-calendar helper for Prev / Next month at bottom-right
+      const renderSmallMiniCal = (yr, mi, clickMonthIdx) => {
+        const md = daysInMonth(yr, mi);
+        const fd = new Date(yr, mi, 1).getDay();
+        const off = fd === 0 ? 6 : fd - 1;
+        const cells = [];
+        for (let i = 0; i < off; i++) cells.push('<div></div>');
+        for (let d = 1; d <= md; d++) {
+          const dow = new Date(yr, mi, d).getDay();
+          const clr = dow === 6 ? 'text-[#4b6cb7]' : dow === 0 ? 'text-[#c95c55]' : 'text-[#555]';
+          cells.push(`<div class="text-[8.5px] leading-[13px] text-center tabular-nums ${clr}">${d}</div>`);
+        }
+        const label = yr === 2027 ? MONTHS_EN[mi] : `${MONTHS_EN[mi]} ${yr}`;
+        const inner = `
+          <div class="text-[8.5px] font-bold text-center text-[#333] mb-1">${label}</div>
+          <div class="grid grid-cols-7 text-[7px] text-center text-[#999] mb-0.5 font-medium">
+            <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="text-[#4b6cb7]">S</span><span class="text-[#c95c55]">S</span>
+          </div>
+          <div class="grid grid-cols-7 gap-y-[1px]">${cells.join('')}</div>
+        `;
+        if (clickMonthIdx !== null) {
+          return `<button type="button" data-month="${clickMonthIdx}" class="w-full p-1.5 rounded-lg hover:bg-[#f5f5f3] transition-colors text-left">${inner}</button>`;
+        }
+        return `<div class="w-full p-1.5">${inner}</div>`;
+      };
+
+      const prevMiniHtml = mIdx === 0
+        ? renderSmallMiniCal(2026, 11, null)
+        : renderSmallMiniCal(2027, mIdx - 1, mIdx - 1);
+      const nextMiniHtml = mIdx === 11
+        ? renderSmallMiniCal(2028, 0, null)
+        : renderSmallMiniCal(2027, mIdx + 1, mIdx + 1);
+
+      // Build calendar week rows + Week 1..N sidebar aligned row-for-row!
+      const weekRowsHtml = [];
+      const weekGoalsHtml = [];
+      for (let w = 0; w < numWeeks; w++) {
+        const rowDays = [];
+        let firstValidDs = null;
+        for (let c = 0; c < 7; c++) {
+          const dayNum = w * 7 + c - offset + 1;
+          const borderR = c < 6 ? 'border-r border-[#d8d8d8]' : '';
+          const borderB = w < numWeeks - 1 ? 'border-b border-[#d8d8d8]' : '';
+          if (dayNum < 1 || dayNum > dim) {
+            rowDays.push(`<div class="min-h-[104px] bg-white ${borderR} ${borderB}"></div>`);
+          } else {
+            const ds = `2027-${pad2(mIdx + 1)}-${pad2(dayNum)}`;
+            if (!firstValidDs) firstValidDs = ds;
+            const dow = new Date(2027, mIdx, dayNum).getDay();
+            const isToday = ds === todayStr;
+            const isSel = state.selectedDate === ds;
+            const tasks = state.dailyTasks[ds] || [];
+            const tCount = countAllTasks(tasks);
+            const blocks = state.timeBlocks[ds] || [];
+            const previewBlocks = blocks.slice(0, 2);
+            const numColor = dow === 6 ? 'text-[#4b6cb7]' : dow === 0 ? 'text-[#c95c55]' : 'text-[#333]';
+
+            rowDays.push(`
+              <button type="button" data-jump-date="${ds}"
+                class="group text-left min-h-[104px] p-1.5 ${borderR} ${borderB} transition-colors flex flex-col gap-1 ${isSel ? 'bg-[#f8f8f6]' : 'bg-white hover:bg-[#fafaf8]'}">
+                <div class="flex items-center justify-end w-full">
+                  ${isToday
+                    ? `<span class="w-4 h-4 rounded-full bg-[#111] text-white text-[9.5px] font-semibold inline-flex items-center justify-center leading-none">${dayNum}</span>`
+                    : `<span class="text-[10.5px] font-normal tabular-nums leading-none ${numColor}">${dayNum}</span>`
+                  }
+                </div>
+                <div class="space-y-0.5 w-full mt-0.5">
+                  ${previewBlocks.map(b => {
+                    const cat = getCat(b.cat);
+                    return `<div class="text-[9.5px] truncate px-1.5 py-0.5 rounded" style="background:${cat.bg};color:${cat.text}">${escapeHtml(b.title)}</div>`;
+                  }).join('')}
+                  ${tCount.total > 0 ? `<div class="text-[9.5px] text-[#888] px-0.5">할 일 ${tCount.done}/${tCount.total}</div>` : ''}
+                </div>
+              </button>
+            `);
+          }
+        }
+        weekRowsHtml.push(`<div class="grid grid-cols-7 flex-1">${rowDays.join('')}</div>`);
+
+        const wgKey = `${mIdx}-${w}`;
+        const wgVal = (state.monthlyWeekGoals && state.monthlyWeekGoals[wgKey]) || '';
+        const borderB = w < numWeeks - 1 ? 'border-b border-[#e5e5e5]' : '';
+        weekGoalsHtml.push(`
+          <div class="flex-1 min-h-[104px] p-1.5 flex flex-col gap-1 bg-white ${borderB}">
+            <button type="button" data-jump-week-date="${firstValidDs || `2027-${pad2(mIdx+1)}-01`}"
+              class="self-start px-2 py-0.5 rounded bg-[#f7f7f6] hover:bg-[#eeeeec] text-[9px] font-medium text-[#8a8a85] transition-colors leading-tight"
+              title="탭하여 Week ${w + 1} 주간 페이지로 이동">Week ${w + 1}</button>
+            <textarea data-week-goal-key="${wgKey}" placeholder=""
+              class="font-wish flex-1 w-full bg-transparent text-[10.5px] leading-[1.4] text-[#444] focus:outline-none resize-none px-0.5">${escapeHtml(wgVal)}</textarea>
+          </div>
+        `);
+      }
+
       return `
-        <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4">
-          <div class="bg-white border border-[#e8e8e4] rounded-2xl p-4 sm:p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-3">
-                <h1 class="text-xl sm:text-2xl font-bold text-[#111111]">${MONTHS_EN[mIdx]}</h1>
-                <span class="text-xs text-[#888]">2027 · ${MONTHS_KO[mIdx]}</span>
+        <div class="bg-white border border-[#e5e5e0] rounded-2xl p-3 sm:p-5">
+          <div class="grid grid-cols-1 xl:grid-cols-[1fr_132px_192px] gap-2.5 items-stretch">
+            <!-- LEFT: Main Calendar Grid -->
+            <div class="flex flex-col min-w-0">
+              <div class="grid grid-cols-7 text-center text-[10.5px] font-medium pb-1.5">
+                ${DAYS_MON_EN.map((d, i) => `<div class="${i === 5 ? 'text-[#4b6cb7]' : i === 6 ? 'text-[#c95c55]' : 'text-[#444]'}">${d}</div>`).join('')}
               </div>
-              <div class="flex items-center gap-2">
-                ${moSwitch}
-                <div class="flex items-center gap-1">
-                  <button data-month="${(mIdx + 11) % 12}" class="h-8 w-8 rounded-lg border border-[#deded9] hover:bg-[#f2f2ee] flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-                  <button data-month="${(mIdx + 1) % 12}" class="h-8 w-8 rounded-lg border border-[#deded9] hover:bg-[#f2f2ee] flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
-                </div>
+              <div class="flex-1 flex flex-col border border-[#cfcfcf] rounded-xl overflow-hidden bg-white">
+                ${weekRowsHtml.join('')}
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
-              ${['work','health','life'].map(k => `
-                <div class="px-2.5 py-1.5 rounded-lg border border-[#e8e8e4] bg-[#fafaf8]">
-                  <div class="text-[9px] font-bold tracking-wider text-[#888] uppercase">${k}</div>
-                  <input data-mg-month="${mIdx}" data-mg-field="${k}" type="text" value="${escapeHtml(mg[k] || '')}" placeholder="${k === 'work' ? '이번 달 일/공부 목표' : k === 'health' ? '운동/건강 목표' : '일상/마음 목표'}"
-                    class="w-full bg-transparent text-[11.5px] text-[#111] placeholder:text-[#bbb] focus:outline-none mt-0.5" />
-                </div>
-              `).join('')}
-            </div>
-            <div class="border-t border-l border-[#e5e5e0] rounded-xl overflow-hidden">
-              <div class="grid grid-cols-7 bg-[#fafaf8] border-b border-[#e5e5e0] text-center text-[11px] font-bold py-2">
-                ${DAYS_MON_EN.map((d, i) => `<div class="${i === 5 ? 'sat-text' : i === 6 ? 'sun-text' : 'text-[#555]'}">${d}</div>`).join('')}
+
+            <!-- MIDDLE: Week 1..N Goals Strip + Prev Month Mini Calendar -->
+            <div class="flex flex-col min-w-0">
+              <div class="hidden xl:block h-[22px]"></div>
+              <div class="flex-1 flex flex-col border border-[#cfcfcf] rounded-xl overflow-hidden bg-white">
+                ${weekGoalsHtml.join('')}
               </div>
-              <div class="grid grid-cols-7">${dayCells.join('')}</div>
+              <div class="hidden xl:block mt-2">${prevMiniHtml}</div>
+            </div>
+
+            <!-- RIGHT: Month Title + 2027/Calendar Tabs + Monthly Goals Checklist + Next Month Mini Calendar -->
+            <div class="flex flex-col min-w-0">
+              <div class="text-center pb-1.5">
+                <div class="flex items-center justify-center gap-1.5">
+                  <button type="button" data-month="${(mIdx + 11) % 12}" class="text-[#bbb] hover:text-[#333] text-[13px] leading-none px-0.5" title="이전 달">‹</button>
+                  <h1 class="text-[20px] font-bold tracking-tight text-[#222] leading-none">${MONTHS_EN[mIdx]}</h1>
+                  <button type="button" data-month="${(mIdx + 1) % 12}" class="text-[#bbb] hover:text-[#333] text-[13px] leading-none px-0.5" title="다음 달">›</button>
+                </div>
+              </div>
+              <!-- Pill Tabs: 2027 | Calendar -->
+              <div class="flex items-center justify-center gap-1 px-2">
+                <button type="button" data-nav="yearly"
+                  class="flex-1 py-0.5 rounded-t-md bg-[#dcdcd9] hover:bg-[#cfcfcb] text-[9px] font-medium text-[#555] transition-colors">2027</button>
+                <button type="button" data-monthly-mode="overview"
+                  class="flex-1 py-0.5 rounded-t-md bg-[#ebebea] hover:bg-[#dededb] text-[9px] font-medium text-[#666] transition-colors">Calendar</button>
+              </div>
+              <!-- Right Monthly Goals Card -->
+              <div class="flex-1 border border-[#cfcfcf] rounded-xl bg-white p-2.5 flex flex-col min-h-[260px] max-h-[560px]">
+                <div class="flex items-center justify-between border-b border-[#efefef] pb-1.5 mb-1.5">
+                  <span class="text-[10px] font-medium text-[#777]">Monthly Goals</span>
+                  <span class="text-[9.5px] text-[#aaa] tabular-nums">${mStats.done}/${mStats.total}</span>
+                </div>
+                <div class="flex-1 overflow-y-auto custom-scroll pr-0.5">
+                  ${mTasks.map((t) => {
+                    const tCat = t.catId ? (state.wishCategories || []).find(c => c.id === t.catId) : null;
+                    const tCol = tCat ? tCat.color : '#c5c5bf';
+                    return `
+                    <div data-mo-row-cat="${t.id}" class="group flex items-start gap-1.5 py-1 border-b border-[#f5f5f3]">
+                      <button type="button" data-mo-task-toggle="${t.id}" data-mo-chk-cat="${t.id}"
+                        style="${t.done ? `background:${tCol};border-color:${tCol};color:#fff;` : `border-color:${tCat ? tCol : '#c8c8c4'};background:#fff;`}"
+                        class="mt-[3px] shrink-0 w-3 h-3 rounded-[2px] border flex items-center justify-center text-[8px] leading-none transition-colors"
+                        title="탭: 완료 체크 / 길게 누르기: 카테고리 색 변경">
+                        ${t.done ? '✓' : ''}
+                      </button>
+                      <textarea data-mo-task-edit="${t.id}" rows="1"
+                        class="font-wish flex-1 min-w-0 bg-transparent text-[11px] leading-[1.38] focus:outline-none resize-none overflow-hidden ${t.done ? 'line-through text-[#a6a29c]' : 'text-[#333]'}">${escapeHtml(t.title)}</textarea>
+                      <button type="button" data-mo-task-del="${t.id}"
+                        class="opacity-0 group-hover:opacity-100 text-[10px] text-[#ccc] hover:text-[#111] px-0.5 shrink-0 mt-[1px]">×</button>
+                    </div>`;
+                  }).join('')}
+                  ${window.__addingMoGoalInline ? `
+                    <div class="flex items-center gap-1.5 py-1 border-b border-[#f5f5f3]">
+                      <span class="shrink-0 w-3 h-3 rounded-[2px] border border-dashed border-[#cfcfc9]"></span>
+                      <input id="input-mo-goal-inline" type="text" placeholder="월간 목표 입력..."
+                        class="font-wish flex-1 min-w-0 bg-transparent text-[11px] text-[#333] placeholder:text-[#c7c7c0] focus:outline-none" />
+                    </div>
+                  ` : `
+                    <button id="btn-mo-goal-add" type="button"
+                      class="w-full flex items-center gap-1.5 py-1.5 text-left text-[#c0c0b8] hover:text-[#555] transition-colors">
+                      <span class="text-[13px] font-light leading-none">+</span>
+                      <span class="font-wish text-[10.5px]">목표 추가</span>
+                    </button>
+                  `}
+                </div>
+                <div class="mt-2 pt-2 border-t border-[#efefef]">
+                  <div class="text-[9px] font-medium text-[#aaa] mb-0.5">연간 메모 연동</div>
+                  <textarea data-mo-ov-month="${mIdx}" data-mo-ov-field="goal" rows="2" placeholder="연간 페이지와 실시간 연동..."
+                    class="font-wish w-full bg-transparent text-[10.5px] leading-[1.4] text-[#555] placeholder:text-[#cfcfca] focus:outline-none resize-none">${escapeHtml(getMonthOverview(mIdx).goal || '')}</textarea>
+                </div>
+              </div>
+              <div class="hidden xl:block mt-2">${nextMiniHtml}</div>
             </div>
           </div>
-
-          <!-- Monthly Infinite Task Sidebar (replaces fixed 10 checkboxes in PDF!) -->
-          <div class="bg-white border border-[#e8e8e4] rounded-2xl p-4 flex flex-col max-h-[760px]">
-            <div class="flex items-center justify-between mb-2">
-              <div>
-                <h2 class="text-sm font-bold text-[#111111]">${MONTHS_KO[mIdx]} 무한 할 일</h2>
-                <p class="text-[11px] text-[#888]">기존 10칸 제한 대신 무한 스크롤 + 하위 분할</p>
-              </div>
-              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#f2f2f2] text-[#111111]">${mStats.done}/${mStats.total}</span>
-            </div>
-            <form id="form-add-monthly-task" class="flex gap-1.5 mb-3">
-              <input id="input-monthly-task" type="text" placeholder="월간 할 일 추가 (Enter)" class="flex-1 min-w-0 px-3 py-2 text-xs border border-[#d8d8d3] rounded-xl focus:outline-none focus:border-[#111111]" />
-              <button type="submit" class="px-3 py-2 rounded-xl bg-[#111111] text-white text-xs font-semibold hover:bg-[#1f1f1e]">추가</button>
-            </form>
-            <div class="flex-1 overflow-y-auto custom-scroll pr-1">
-              ${renderTaskNodes(mTasks, 'monthly', String(mIdx), 0, false)}
-            </div>
+          <!-- Mobile/tablet Prev/Next Mini Calendars -->
+          <div class="grid grid-cols-2 gap-3 mt-3 xl:hidden">
+            ${prevMiniHtml}
+            ${nextMiniHtml}
           </div>
         </div>
       `;
@@ -1746,14 +2278,117 @@
 
           <div class="space-y-3 pt-1">
             ${renderWeeklyHeader(rangeTitle, weekStart, ds)}
-            <div class="bg-white border border-[#e2e2e2] rounded-2xl overflow-hidden">
-              <div class="overflow-x-auto custom-scroll">
-                <div class="grid grid-cols-[1.18fr_1fr_1fr_1fr_1fr_1fr_1fr] min-w-[1040px]">
-                  ${cols}
+            <div class="grid grid-cols-1 xl:grid-cols-[1fr_268px] gap-3 items-start">
+              <!-- LEFT: 7-Column Weekly Table (Today highlight + 1~6/general split + DayGrid + KPT) -->
+              <div class="bg-white border border-[#cfcfcf] rounded-2xl overflow-hidden min-w-0">
+                <div class="overflow-x-auto custom-scroll">
+                  <div class="grid grid-cols-[1.18fr_1fr_1fr_1fr_1fr_1fr_1fr] min-w-[940px]">
+                    ${cols}
+                  </div>
                 </div>
               </div>
-            </div>
 
+              <!-- RIGHT: Soram Weekly Sidebar (Month + Weekly goals / Next week + Mini Calendar + Live Habit Tracker) -->
+              <aside class="flex flex-col gap-3 min-w-0">
+                ${(() => {
+                  ensureExtraState();
+                  const curMo = weObj.getMonth();
+                  const wf = (state.weeklyFocus && state.weeklyFocus[weekStart]) || { must:'', should:'', could:'', focus:'', nextWeek:'' };
+                  const todayDs = getTodayStr();
+                  const md = daysInMonth(2027, curMo);
+                  const fd = new Date(2027, curMo, 1).getDay();
+                  const off = fd === 0 ? 6 : fd - 1;
+                  const mcCells = [];
+                  for (let i = 0; i < off; i++) mcCells.push('<div></div>');
+                  for (let d = 1; d <= md; d++) {
+                    const cds = `2027-${pad2(curMo + 1)}-${pad2(d)}`;
+                    const dow = new Date(2027, curMo, d).getDay();
+                    const isTd = cds === todayDs;
+                    const isInWk = weekDates.includes(cds);
+                    mcCells.push(`<button type="button" data-jump-date="${cds}" class="text-[8.5px] leading-[15px] h-[15px] rounded-full tabular-nums flex items-center justify-center ${isTd ? 'bg-[#111] text-white font-semibold' : isInWk ? 'bg-[#f0f0ee] text-[#222] font-medium' : dow === 6 ? 'text-[#4b6cb7]' : dow === 0 ? 'text-[#c95c55]' : 'text-[#555]'}">${d}</button>`);
+                  }
+                  const getHbCol = (h) => {
+                    if (!h || !h.catId) return '#c5c5bf';
+                    const c = (state.wishCategories || []).find(x => x.id === h.catId);
+                    return c ? c.color : '#c5c5bf';
+                  };
+                  const getHbSt = (v) => (v === 2 ? 2 : (v === 1 || v === true ? 1 : 0));
+                  const hbRowsHtml = (state.habits || []).map((h, hIdx) => {
+                    const hc = getHbCol(h);
+                    const wkBtns = weekDates.map((wds, di) => {
+                      const st = getHbSt(h.checks && h.checks[wds]);
+                      const dayL = DAYS_MON_EN[di][0];
+                      return `<button type="button" data-action="toggle-habit-week-3" data-habit="${hIdx}" data-date="${wds}"
+                        class="flex-1 h-[22px] rounded-[5px] border border-[#e6e6e2] bg-white hover:bg-[#f7f7f5] flex items-center justify-center transition-colors"
+                        title="${wds} · 탭: ♥ 완료 → ✕ 패스 → 비움">
+                        ${st === 1
+                          ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="${hc}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
+                          : st === 2
+                          ? `<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="#d68c84" stroke-width="4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`
+                          : `<span class="text-[8.5px] text-[#bbb] font-medium">${dayL}</span>`
+                        }
+                      </button>`;
+                    }).join('');
+                    return `
+                      <div class="py-2 border-b border-[#efefef] last:border-b-0">
+                        <div class="flex items-center gap-1.5 mb-1.5 px-0.5">
+                          <span class="w-4 h-4 rounded-full bg-[#f5f5f3] flex items-center justify-center shrink-0">
+                            <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="${hc}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                          </span>
+                          <span class="font-wish text-[11px] text-[#333] flex-1 min-w-0 truncate">${escapeHtml(h.name || `습관 ${hIdx+1}`)}</span>
+                          <button type="button" data-jump-habit="${hIdx}" class="text-[#999] hover:text-[#111] text-[10px] leading-none px-0.5 shrink-0" title="해빗 차트로 이동">▸</button>
+                        </div>
+                        <div class="flex items-center gap-1">${wkBtns}</div>
+                      </div>
+                    `;
+                  }).join('');
+
+                  return `
+                    <!-- Centered Month Title (click to return to Monthly) -->
+                    <div class="text-center pt-1">
+                      <button type="button" data-month="${curMo}" class="text-[19px] font-bold tracking-tight text-[#222] hover:opacity-70 transition-opacity leading-none" title="월간 페이지로 돌아가기">${MONTHS_EN[curMo]}</button>
+                    </div>
+
+                    <!-- Side-by-side: Weekly goals / Next week  +  Mini Calendar -->
+                    <div class="grid grid-cols-2 gap-2 items-stretch">
+                      <div class="bg-white border border-[#cfcfcf] rounded-xl p-2 flex flex-col min-h-[168px]">
+                        <div class="text-[9.5px] font-medium text-[#666] mb-1">Weekly goals</div>
+                        <textarea data-wf-simple="${weekStart}:focus" rows="3" placeholder="이번 주 목표..."
+                          class="font-wish w-full flex-1 bg-transparent text-[10px] leading-[1.35] text-[#444] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(wf.focus || '')}</textarea>
+                        <div class="border-t border-dashed border-[#dcdcd8] my-1.5"></div>
+                        <div class="text-[9.5px] font-medium text-[#777] mb-1">▸ Next week</div>
+                        <textarea data-wf-simple="${weekStart}:nextWeek" rows="2" placeholder="다음 주 미리보기..."
+                          class="font-wish w-full bg-transparent text-[10px] leading-[1.35] text-[#444] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(wf.nextWeek || '')}</textarea>
+                      </div>
+
+                      <div class="flex flex-col">
+                        <div class="flex items-center gap-0.5 px-1">
+                          <button type="button" data-nav="yearly" class="flex-1 py-0.5 rounded-t-md bg-[#dcdcd9] hover:bg-[#cfcfcb] text-[8.5px] font-medium text-[#555]">2027</button>
+                          <button type="button" data-month="${curMo}" class="flex-1 py-0.5 rounded-t-md bg-[#ebebea] hover:bg-[#dededb] text-[8.5px] font-medium text-[#666]">Calendar</button>
+                        </div>
+                        <div class="flex-1 bg-white border border-[#cfcfcf] rounded-xl p-1.5">
+                          <div class="grid grid-cols-7 text-[7px] text-center text-[#999] font-medium mb-1">
+                            <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="text-[#4b6cb7]">S</span><span class="text-[#c95c55]">S</span>
+                          </div>
+                          <div class="grid grid-cols-7 gap-y-[2px]">${mcCells.join('')}</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Habit Tracker Card (Live synced with Habit Chart, infinite scroll) -->
+                    <div class="bg-white border border-[#cfcfcf] rounded-xl p-2.5 flex flex-col">
+                      <div class="flex items-center justify-between border-b border-[#ececec] pb-1.5 mb-0.5">
+                        <span class="text-[11px] font-semibold text-[#333] flex-1 text-center pl-4">Habit Tracker</span>
+                        <button type="button" id="btn-wk-habit-add" class="text-[#aaa] hover:text-[#111] text-[14px] font-light leading-none" title="새 습관 추가">+</button>
+                      </div>
+                      <div class="max-h-[340px] overflow-y-auto custom-scroll pr-0.5">
+                        ${hbRowsHtml}
+                      </div>
+                    </div>
+                  `;
+                })()}
+              </aside>
+            </div>
           </div>
         `;
       }
@@ -2597,6 +3232,422 @@
         });
       });
 
+      // --- New Year Goals & Annual Routine Check Bindings ---
+      const btnYgAddInline = document.getElementById('btn-yg-add-inline');
+      if (btnYgAddInline) {
+        btnYgAddInline.addEventListener('click', () => {
+          window.__addingYgInline = true;
+          render();
+          setTimeout(() => {
+            const inp = document.getElementById('input-yg-inline');
+            if (inp) inp.focus();
+          }, 0);
+        });
+      }
+      const inpYgInline = document.getElementById('input-yg-inline');
+      if (inpYgInline) {
+        inpYgInline.focus();
+        let ygCommitted = false;
+        const commitYg = () => {
+          if (ygCommitted) return;
+          const v = inpYgInline.value.trim();
+          window.__addingYgInline = false;
+          if (v) {
+            ygCommitted = true;
+            ensureExtraState();
+            state.yearlyGoals.push({ id: uid(), title: v, done: false, catId: 'wc_none' });
+            saveState();
+          }
+          render();
+        };
+        inpYgInline.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' && !ev.isComposing) {
+            ev.preventDefault();
+            commitYg();
+          } else if (ev.key === 'Escape') {
+            window.__addingYgInline = false;
+            render();
+          }
+        });
+        inpYgInline.addEventListener('blur', () => {
+          setTimeout(() => { if (window.__addingYgInline) commitYg(); }, 50);
+        });
+      }
+
+      // Pointer-based drag-to-reorder for New Year Goals (works on iPad touch + mouse)
+      document.querySelectorAll('[data-yg-drag]').forEach(handle => {
+        handle.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const fromIdx = Number(handle.dataset.ygDrag);
+          const rows = Array.from(document.querySelectorAll('[data-yg-row]'));
+          const srcRow = rows[fromIdx];
+          if (!srcRow) return;
+          srcRow.style.opacity = '0.45';
+          let targetIdx = fromIdx;
+          let placeAfter = false;
+
+          const clearLines = () => {
+            rows.forEach(r => {
+              r.style.borderTop = '';
+              r.style.borderBottom = '';
+            });
+          };
+
+          const onMove = (me) => {
+            clearLines();
+            const y = me.clientY;
+            let bestIdx = fromIdx;
+            let bestAfter = false;
+            for (let i = 0; i < rows.length; i++) {
+              const rect = rows[i].getBoundingClientRect();
+              const mid = rect.top + rect.height / 2;
+              if (y >= rect.top && y <= rect.bottom) {
+                bestIdx = i;
+                bestAfter = y > mid;
+                break;
+              }
+              if (i === 0 && y < rect.top) {
+                bestIdx = 0; bestAfter = false; break;
+              }
+              if (i === rows.length - 1 && y > rect.bottom) {
+                bestIdx = rows.length - 1; bestAfter = true; break;
+              }
+            }
+            targetIdx = bestIdx;
+            placeAfter = bestAfter;
+            const tRow = rows[targetIdx];
+            if (tRow && tRow !== srcRow) {
+              if (placeAfter) tRow.style.borderBottom = '2px solid #555';
+              else tRow.style.borderTop = '2px solid #555';
+            }
+          };
+
+          const onUp = () => {
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+            document.removeEventListener('pointercancel', onUp);
+            clearLines();
+            srcRow.style.opacity = '';
+            let insertAt = targetIdx + (placeAfter ? 1 : 0);
+            if (insertAt > fromIdx) insertAt -= 1;
+            if (insertAt !== fromIdx && insertAt >= 0 && insertAt < state.yearlyGoals.length) {
+              const [moved] = state.yearlyGoals.splice(fromIdx, 1);
+              state.yearlyGoals.splice(insertAt, 0, moved);
+              saveState();
+              render();
+            }
+          };
+
+          document.addEventListener('pointermove', onMove);
+          document.addEventListener('pointerup', onUp);
+          document.addEventListener('pointercancel', onUp);
+        });
+      });
+      const openWishCatManager = () => {
+        document.querySelectorAll('.yg-pop, .yg-cat-modal').forEach(el => el.remove());
+        const overlay = document.createElement('div');
+        overlay.className = 'yg-cat-modal fixed inset-0 z-[10001] bg-black/25 backdrop-blur-[1px] flex items-center justify-center p-4';
+        const palette = ['#f4a3a3','#f7c59f','#f8df8b','#b7e4b6','#a9d4f5','#d6b8f5','#f6b8d8','#a8e0d8','#cbd5e1','#94a3b8'];
+        const drawBody = () => {
+          const rows = (state.wishCategories || []).map((c, i) => `
+            <div class="flex items-center gap-2 py-1.5 border-b border-[#f0f0ea]">
+              <input data-wc-color="${i}" type="color" value="${c.color}" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" />
+              <input data-wc-name="${i}" type="text" value="${escapeHtml(c.name)}" class="flex-1 min-w-0 text-xs px-2 py-1 border border-[#e5e5e0] rounded-lg focus:outline-none focus:border-[#111]" />
+              <button data-wc-del="${i}" class="text-xs text-[#bbb] hover:text-[#111] px-1">×</button>
+            </div>
+          `).join('');
+          overlay.innerHTML = `
+            <div class="bg-white rounded-2xl border border-[#e2e2dd] shadow-[0_12px_40px_rgba(0,0,0,0.14)] w-full max-w-[340px] p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-[#111]">소원 카테고리 관리</span>
+                <button id="wc-close" class="text-[#888] hover:text-[#111] text-sm px-1">닫기</button>
+              </div>
+              <div class="max-h-[260px] overflow-y-auto custom-scroll pr-0.5">${rows}</div>
+              <form id="wc-add-form" class="flex items-center gap-1.5 pt-2 border-t border-[#ecece6]">
+                <input id="wc-new-color" type="color" value="${palette[(state.wishCategories.length) % palette.length]}" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0" />
+                <input id="wc-new-name" type="text" placeholder="새 카테고리 이름..." class="flex-1 min-w-0 text-xs px-2.5 py-1.5 border border-[#d8d8d3] rounded-lg focus:outline-none focus:border-[#111]" />
+                <button class="px-2.5 py-1.5 rounded-lg bg-[#111] text-white text-xs font-medium shrink-0">추가</button>
+              </form>
+            </div>
+          `;
+          overlay.querySelector('#wc-close').addEventListener('click', () => { overlay.remove(); render(); });
+          overlay.querySelectorAll('[data-wc-color]').forEach(inp => {
+            inp.addEventListener('input', () => {
+              state.wishCategories[Number(inp.dataset.wcColor)].color = inp.value;
+              saveState();
+            });
+          });
+          overlay.querySelectorAll('[data-wc-name]').forEach(inp => {
+            inp.addEventListener('input', () => {
+              state.wishCategories[Number(inp.dataset.wcName)].name = inp.value;
+              saveState();
+            });
+          });
+          overlay.querySelectorAll('[data-wc-del]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (state.wishCategories.length <= 1) return;
+              state.wishCategories.splice(Number(btn.dataset.wcDel), 1);
+              saveState();
+              drawBody();
+            });
+          });
+          overlay.querySelector('#wc-add-form').addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            const nm = overlay.querySelector('#wc-new-name').value.trim();
+            const cl = overlay.querySelector('#wc-new-color').value;
+            if (!nm) return;
+            state.wishCategories.push({ id: uid(), name: nm, color: cl });
+            saveState();
+            drawBody();
+          });
+        };
+        overlay.addEventListener('click', (ev) => { if (ev.target === overlay) { overlay.remove(); render(); } });
+        drawBody();
+        document.body.appendChild(overlay);
+      };
+
+      const wcMgrBtn = document.getElementById('btn-wish-cat-mgr');
+      if (wcMgrBtn) wcMgrBtn.addEventListener('click', (ev) => { ev.stopPropagation(); openWishCatManager(); });
+
+      const wcStrip = document.getElementById('wc-heart-strip');
+      const wcPrev = document.getElementById('wc-strip-prev');
+      const wcNext = document.getElementById('wc-strip-next');
+      if (wcStrip && wcPrev && wcNext) {
+        const syncWcArrows = () => {
+          const overflows = wcStrip.scrollWidth > wcStrip.clientWidth + 1;
+          wcPrev.classList.toggle('hidden', !overflows);
+          wcPrev.classList.toggle('inline-flex', overflows);
+          wcNext.classList.toggle('hidden', !overflows);
+          wcNext.classList.toggle('inline-flex', overflows);
+          wcPrev.style.opacity = wcStrip.scrollLeft <= 1 ? '0.35' : '1';
+          wcNext.style.opacity = (wcStrip.scrollLeft + wcStrip.clientWidth >= wcStrip.scrollWidth - 1) ? '0.35' : '1';
+        };
+        setTimeout(syncWcArrows, 0);
+        wcStrip.addEventListener('scroll', syncWcArrows);
+        wcPrev.addEventListener('click', () => { wcStrip.scrollBy({ left: -64, behavior: 'smooth' }); });
+        wcNext.addEventListener('click', () => { wcStrip.scrollBy({ left: 64, behavior: 'smooth' }); });
+      }
+
+      document.querySelectorAll('[data-yg-done-text]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.ygDoneText);
+          window.__editingYgIdx = idx;
+          render();
+          setTimeout(() => {
+            const inp = document.querySelector(`[data-yg-edit="${idx}"]`);
+            if (inp) {
+              inp.focus();
+              inp.setSelectionRange(inp.value.length, inp.value.length);
+              inp.addEventListener('blur', () => {
+                window.__editingYgIdx = null;
+                render();
+              }, { once: true });
+            }
+          }, 0);
+        });
+      });
+
+      // Subtask bindings for New Year Goals
+      document.querySelectorAll('[data-yg-sub-add]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const idx = Number(btn.dataset.ygSubAdd);
+          window.__addingYgSubIdx = idx;
+          render();
+          setTimeout(() => {
+            const inp = document.getElementById(`input-yg-sub-${idx}`);
+            if (inp) inp.focus();
+          }, 0);
+        });
+      });
+      document.querySelectorAll('[data-yg-sub-input]').forEach(inp => {
+        const idx = Number(inp.dataset.ygSubInput);
+        let committed = false;
+        const commitSub = () => {
+          if (committed) return;
+          const v = inp.value.trim();
+          window.__addingYgSubIdx = null;
+          if (v && state.yearlyGoals[idx]) {
+            committed = true;
+            if (!Array.isArray(state.yearlyGoals[idx].subtasks)) state.yearlyGoals[idx].subtasks = [];
+            state.yearlyGoals[idx].subtasks.push({ id: uid(), title: v, done: false });
+            saveState();
+          }
+          render();
+        };
+        inp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); commitSub(); }
+          else if (ev.key === 'Escape') { window.__addingYgSubIdx = null; render(); }
+        });
+        inp.addEventListener('blur', () => {
+          setTimeout(() => { if (window.__addingYgSubIdx === idx) commitSub(); }, 50);
+        });
+      });
+      document.querySelectorAll('[data-yg-sub-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [gi, si] = btn.dataset.ygSubToggle.split(':').map(Number);
+          const g = state.yearlyGoals[gi];
+          if (!g || !Array.isArray(g.subtasks) || !g.subtasks[si]) return;
+          g.subtasks[si].done = !g.subtasks[si].done;
+          saveState();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-yg-sub-edit]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const [gi, si] = inp.dataset.ygSubEdit.split(':').map(Number);
+          const g = state.yearlyGoals[gi];
+          if (!g || !Array.isArray(g.subtasks) || !g.subtasks[si]) return;
+          g.subtasks[si].title = inp.value;
+          saveState();
+        });
+      });
+      document.querySelectorAll('[data-yg-sub-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [gi, si] = btn.dataset.ygSubDel.split(':').map(Number);
+          const g = state.yearlyGoals[gi];
+          if (!g || !Array.isArray(g.subtasks)) return;
+          g.subtasks.splice(si, 1);
+          saveState();
+          render();
+        });
+      });
+
+      const openYgCatPopover = (el, idx) => {
+          ensureExtraState();
+          const g = state.yearlyGoals[idx];
+          if (!g) return;
+          document.querySelectorAll('.yg-pop').forEach(p => p.remove());
+          const r = el.getBoundingClientRect();
+          const pop = document.createElement('div');
+          pop.className = 'yg-pop fixed z-[10000] bg-white rounded-2xl border border-[#e2e2dd] shadow-[0_10px_30px_rgba(0,0,0,0.12)] p-2.5 w-[210px] space-y-2';
+          const left = Math.min(window.innerWidth - 224, Math.max(8, r.left));
+          const top = Math.min(window.innerHeight - 280, Math.max(8, r.bottom + 6));
+          pop.style.left = `${left}px`;
+          pop.style.top = `${top}px`;
+
+          const curCat = (state.wishCategories || []).find(c => c.id === g.catId) || state.wishCategories[0];
+          const curColor = curCat ? curCat.color : '#888';
+
+          pop.innerHTML = `
+            <button data-pop-done="1" class="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors"
+              style="${g.done ? `background:${curColor}55;border-color:${curColor};color:#222;` : 'background:#111;border-color:#111;color:#fff;'}">
+              <span>${g.done ? '✓ 완료 해제하기' : '♥ 소원 완수 체크!'}</span>
+            </button>
+            <div class="border-t border-[#f0f0ea] pt-1.5 space-y-0.5 max-h-[180px] overflow-y-auto custom-scroll">
+              ${(state.wishCategories || []).map(c => `
+                <button data-pop-cat="${c.id}" class="w-full flex items-center gap-2 px-2 py-1 rounded-lg text-[11.5px] text-left hover:bg-[#f5f5f2] ${g.catId === c.id ? 'bg-[#f5f5f2] font-semibold' : 'text-[#444]'}">
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="${g.catId === c.id ? c.color : 'none'}" stroke="${c.color}" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  <span class="truncate flex-1">${escapeHtml(c.name)}</span>
+                </button>
+              `).join('')}
+            </div>
+            <button data-pop-mgr="1" class="w-full text-center py-1 rounded-lg border border-dashed border-[#d8d8d3] text-[10.5px] text-[#777] hover:border-[#111] hover:text-[#111]">+ 카테고리 추가/수정</button>
+          `;
+          pop.querySelector('[data-pop-done]').addEventListener('click', () => {
+            g.done = !g.done;
+            saveState();
+            pop.remove();
+            render();
+          });
+          pop.querySelectorAll('[data-pop-cat]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              g.catId = btn.dataset.popCat;
+              saveState();
+              pop.remove();
+              render();
+            });
+          });
+          pop.querySelector('[data-pop-mgr]').addEventListener('click', () => {
+            pop.remove();
+            openWishCatManager();
+          });
+          document.body.appendChild(pop);
+          setTimeout(() => {
+            const onOut = (e) => {
+              if (!pop.contains(e.target)) {
+                pop.remove();
+                document.removeEventListener('pointerdown', onOut);
+              }
+            };
+            document.addEventListener('pointerdown', onOut);
+          }, 0);
+      };
+
+      document.querySelectorAll('[data-yg-heart]').forEach(el => {
+        let lpTimer = null;
+        let lpFired = false;
+        const idx = Number(el.dataset.ygHeart);
+        const clearLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+        el.addEventListener('pointerdown', (ev) => {
+          if (ev.button === 2) return;
+          lpFired = false;
+          clearLp();
+          lpTimer = setTimeout(() => {
+            lpFired = true;
+            openYgCatPopover(el, idx);
+          }, 420);
+        });
+        el.addEventListener('pointerup', clearLp);
+        el.addEventListener('pointerleave', clearLp);
+        el.addEventListener('pointercancel', clearLp);
+        el.addEventListener('contextmenu', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          clearLp();
+          lpFired = true;
+          openYgCatPopover(el, idx);
+        });
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (lpFired) { lpFired = false; return; }
+          ensureExtraState();
+          const g = state.yearlyGoals[idx];
+          if (!g) return;
+          g.done = !g.done;
+          saveState();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-yg-edit], [data-yg-sub-edit]').forEach(el => {
+        el.addEventListener('focus', () => {
+          setTimeout(() => {
+            const len = el.value.length;
+            try { el.setSelectionRange(len, len); } catch(_) {}
+            el.scrollLeft = el.scrollWidth;
+          }, 0);
+        });
+      });
+      document.querySelectorAll('[data-yg-edit]').forEach(el => {
+        el.addEventListener('input', () => {
+          ensureExtraState();
+          const idx = Number(el.dataset.ygEdit);
+          if (state.yearlyGoals[idx]) {
+            state.yearlyGoals[idx].title = el.value;
+            saveState();
+          }
+        });
+      });
+      document.querySelectorAll('[data-yg-del]').forEach(el => {
+        el.addEventListener('click', () => {
+          ensureExtraState();
+          const idx = Number(el.dataset.ygDel);
+          state.yearlyGoals.splice(idx, 1);
+          saveState();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-action="toggle-yr"]').forEach(el => {
+        el.addEventListener('click', () => {
+          ensureExtraState();
+          const idx = Number(el.dataset.idx);
+          state.yearlyRoutineChecks[idx] = !state.yearlyRoutineChecks[idx];
+          saveState();
+          render();
+        });
+      });
+
       // --- New Integrated Feature Bindings ---
       document.querySelectorAll('[data-yearly-mode]').forEach(el => {
         el.addEventListener('click', () => {
@@ -2621,7 +3672,138 @@
           render();
         });
       });
-      document.querySelectorAll('[data-jump-monthly-cal]').forEach(el => {
+      document.querySelectorAll('[data-jump-week-date]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.selectedDate = el.dataset.jumpWeekDate;
+          state.view = 'weekly';
+          state.weeklySubMode = 'week';
+          saveState();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-week-goal-key]').forEach(ta => {
+        ta.addEventListener('input', () => {
+          ensureExtraState();
+          state.monthlyWeekGoals[ta.dataset.weekGoalKey] = ta.value;
+          saveState();
+        });
+      });
+      document.querySelectorAll('[data-mo-task-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const list = getTaskList('monthly', String(state.selectedMonth));
+          const item = list.find(t => t.id === btn.dataset.moTaskToggle);
+          if (item) { item.done = !item.done; saveState(); render(); }
+        });
+      });
+      document.querySelectorAll('[data-mo-task-edit]').forEach(inp => {
+        const autoFit = () => {
+          inp.style.height = 'auto';
+          inp.style.height = `${inp.scrollHeight}px`;
+        };
+        autoFit();
+        inp.addEventListener('input', () => {
+          autoFit();
+          const list = getTaskList('monthly', String(state.selectedMonth));
+          const item = list.find(t => t.id === inp.dataset.moTaskEdit);
+          if (item) { item.title = inp.value; saveState(); }
+        });
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); }
+        });
+      });
+      const openMoTaskCatPopover = (anchorEl, taskId) => {
+        ensureExtraState();
+        const list = getTaskList('monthly', String(state.selectedMonth));
+        const item = list.find(t => t.id === taskId);
+        if (!item) return;
+        document.querySelectorAll('.yg-pop').forEach(p => p.remove());
+        const r = anchorEl.getBoundingClientRect();
+        const pop = document.createElement('div');
+        pop.className = 'yg-pop fixed z-[10000] bg-white rounded-2xl border border-[#e2e2dd] shadow-[0_10px_30px_rgba(0,0,0,0.12)] p-2 w-[195px] space-y-1';
+        pop.style.left = `${Math.min(window.innerWidth - 208, Math.max(8, r.left))}px`;
+        pop.style.top = `${Math.min(window.innerHeight - 250, Math.max(8, r.bottom + 6))}px`;
+        const curCatId = item.catId || '';
+        const items = [{ id: '', name: '기본 (연한 회색)', color: '#c5c5bf' }, ...(state.wishCategories || [])];
+        pop.innerHTML = `
+          <div class="text-[10px] text-[#888] px-2 pt-0.5 pb-1 font-medium border-b border-[#f0f0ea]">카테고리 색 선택</div>
+          <div class="max-h-[190px] overflow-y-auto custom-scroll space-y-0.5">
+            ${items.map(c => `
+              <button data-mt-cat="${c.id}" class="w-full flex items-center gap-2 px-2 py-1 rounded-lg text-[11px] text-left hover:bg-[#f5f5f2] ${curCatId === c.id ? 'bg-[#f5f5f2] font-medium' : 'text-[#444]'}">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="${c.color}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <span class="truncate flex-1">${escapeHtml(c.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        pop.querySelectorAll('[data-mt-cat]').forEach(b => {
+          b.addEventListener('click', () => {
+            if (!b.dataset.mtCat) delete item.catId;
+            else item.catId = b.dataset.mtCat;
+            saveState();
+            pop.remove();
+            render();
+          });
+        });
+        document.body.appendChild(pop);
+        setTimeout(() => {
+          const onOut = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('pointerdown', onOut); } };
+          document.addEventListener('pointerdown', onOut);
+        }, 0);
+      };
+      document.querySelectorAll('[data-mo-chk-cat], [data-mo-row-cat]').forEach(el => {
+        let t = null, fired = false;
+        const tid = el.getAttribute('data-mo-chk-cat') || el.getAttribute('data-mo-row-cat');
+        const clr = () => { if (t) { clearTimeout(t); t = null; } };
+        el.addEventListener('pointerdown', (ev) => {
+          if (ev.button === 2) return;
+          fired = false; clr();
+          t = setTimeout(() => { fired = true; openMoTaskCatPopover(el, tid); }, 420);
+        });
+        el.addEventListener('pointerup', clr);
+        el.addEventListener('pointerleave', clr);
+        el.addEventListener('pointercancel', clr);
+        el.addEventListener('contextmenu', (ev) => {
+          ev.preventDefault(); ev.stopPropagation(); clr();
+          openMoTaskCatPopover(el, tid);
+        });
+        if (el.hasAttribute('data-mo-chk-cat')) {
+          el.addEventListener('click', (ev) => { if (fired) { ev.preventDefault(); ev.stopPropagation(); fired = false; } }, true);
+        }
+      });
+      document.querySelectorAll('[data-mo-task-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const list = getTaskList('monthly', String(state.selectedMonth));
+          const idx = list.findIndex(t => t.id === btn.dataset.moTaskDel);
+          if (idx >= 0) { list.splice(idx, 1); saveState(); render(); }
+        });
+      });
+      const btnMoAdd = document.getElementById('btn-mo-goal-add');
+      if (btnMoAdd) btnMoAdd.addEventListener('click', () => {
+        window.__addingMoGoalInline = true; render();
+        setTimeout(() => { const i = document.getElementById('input-mo-goal-inline'); if (i) i.focus(); }, 0);
+      });
+      const inpMoIn = document.getElementById('input-mo-goal-inline');
+      if (inpMoIn) {
+        let committed = false;
+        const commitMo = () => {
+          if (committed) return;
+          const v = inpMoIn.value.trim();
+          window.__addingMoGoalInline = false;
+          if (v) {
+            committed = true;
+            const list = getTaskList('monthly', String(state.selectedMonth));
+            list.push({ id: uid(), title: v, done: false, expanded: true, children: [] });
+            saveState();
+          }
+          render();
+        };
+        inpMoIn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commitMo(); }
+          else if (e.key === 'Escape') { window.__addingMoGoalInline = false; render(); }
+        });
+        inpMoIn.addEventListener('blur', () => setTimeout(() => { if (window.__addingMoGoalInline) commitMo(); }, 50));
+      }
+            document.querySelectorAll('[data-jump-monthly-cal]').forEach(el => {
         el.addEventListener('click', () => {
           ensureExtraState();
           state.selectedMonth = Number(el.dataset.jumpMonthlyCal);
@@ -3388,28 +4570,318 @@
       }
 
       // Habit View inputs
-      document.querySelectorAll('[data-habit-idx]').forEach(btn => {
+      document.querySelectorAll('[data-jump-habit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedHabitIdx = Number(btn.dataset.jumpHabit);
+          state.view = 'habit';
+          saveState();
+          render();
+        });
+      });
+      const btnWkHbAdd = document.getElementById('btn-wk-habit-add');
+      if (btnWkHbAdd) btnWkHbAdd.addEventListener('click', () => {
+        state.habits.push({ name: `습관 ${state.habits.length + 1}`, note: '', checks: {}, monthNotes: {}, monthPhotos: {}, record: '', catId: '' });
+        saveState();
+        render(true);
+      });
+      document.querySelectorAll('[data-wf-simple]').forEach(ta => {
+        ta.addEventListener('input', () => {
+          ensureExtraState();
+          const [ws, field] = ta.dataset.wfSimple.split(':');
+          if (!state.weeklyFocus[ws]) state.weeklyFocus[ws] = { must:'', should:'', could:'', focus:'', nextWeek:'' };
+          state.weeklyFocus[ws][field] = ta.value;
+          saveState();
+        });
+      });
+            document.querySelectorAll('[data-habit-idx]').forEach(btn => {
         btn.addEventListener('click', () => { state.selectedHabitIdx = Number(btn.dataset.habitIdx); saveState(); render(); });
       });
       const hName = document.getElementById('habit-name-input');
       if (hName) hName.addEventListener('input', () => { state.habits[state.selectedHabitIdx].name = hName.value; saveState(); renderHeader(); });
       const hNote = document.getElementById('habit-note-input');
       if (hNote) hNote.addEventListener('input', () => { state.habits[state.selectedHabitIdx].note = hNote.value; saveState(); });
-
-      // Yearly routine forms
-      const fYr = document.getElementById('form-yr');
-      if (fYr) fYr.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const v = document.getElementById('input-yr').value.trim();
-        if (!v) return;
-        state.yearlyRoutines.push(v); saveState(); render();
+      const hRec = document.getElementById('habit-record-input');
+      if (hRec) hRec.addEventListener('input', () => { state.habits[state.selectedHabitIdx].record = hRec.value; saveState(); });
+      document.querySelectorAll('[data-habit-month-note]').forEach(ta => {
+        ta.addEventListener('input', () => {
+          const h = state.habits[state.selectedHabitIdx];
+          if (!h.monthNotes) h.monthNotes = {};
+          h.monthNotes[ta.dataset.habitMonthNote] = ta.value;
+          saveState();
+        });
       });
-      const fMr = document.getElementById('form-mr');
-      if (fMr) fMr.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const v = document.getElementById('input-mr').value.trim();
-        if (!v) return;
-        state.monthlyRoutines.push(v); saveState(); render();
+      // Photo upload (auto-compressed JPEG saved to localStorage) for each Habit month box
+      document.querySelectorAll('[data-habit-photo-input]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const file = inp.files && inp.files[0];
+          if (!file) return;
+          const mIdx = inp.dataset.habitPhotoInput;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const maxDim = 960;
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                else { w = Math.round(w * maxDim / h); h = maxDim; }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w; canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+              const hb = state.habits[state.selectedHabitIdx];
+              if (!hb.monthPhotos) hb.monthPhotos = {};
+              hb.monthPhotos[mIdx] = dataUrl;
+              saveState();
+              render();
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+      document.querySelectorAll('[data-habit-photo-zoom]').forEach(el => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const mIdx = el.dataset.habitPhotoZoom;
+          const hb = state.habits[state.selectedHabitIdx];
+          const src = hb && hb.monthPhotos && hb.monthPhotos[mIdx];
+          if (!src) return;
+          document.querySelectorAll('.hb-lightbox').forEach(x => x.remove());
+          const lb = document.createElement('div');
+          lb.className = 'hb-lightbox fixed inset-0 z-[10050] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5 cursor-zoom-out';
+          lb.innerHTML = `
+            <div class="relative max-w-[90vw] max-h-[84vh] flex flex-col items-center">
+              <div class="stamp-card">
+                <div class="stamp-card-inner">
+                  <img src="${src}" class="block max-w-[82vw] max-h-[76vh] object-contain" />
+                </div>
+              </div>
+              <button type="button" class="mt-3 px-3 py-1 rounded-full bg-white/90 text-[#222] text-xs font-medium shadow">닫기</button>
+            </div>
+          `;
+          lb.addEventListener('click', () => lb.remove());
+          document.body.appendChild(lb);
+        });
+      });
+      document.querySelectorAll('[data-habit-photo-del]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const hb = state.habits[state.selectedHabitIdx];
+          if (hb.monthPhotos) delete hb.monthPhotos[btn.dataset.habitPhotoDel];
+          saveState();
+          render();
+        });
+      });
+
+      // Touch swipe left/right on Habit Chart to switch habits
+      const hSwipe = document.getElementById('habit-swipe-zone');
+      if (hSwipe && state.habits.length > 1) {
+        let sx = 0, sy = 0, swiping = false;
+        hSwipe.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) { swiping = false; return; }
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea') { swiping = false; return; }
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+          swiping = true;
+        }, { passive: true });
+        hSwipe.addEventListener('touchend', (e) => {
+          if (!swiping || !e.changedTouches.length) return;
+          swiping = false;
+          const dx = e.changedTouches[0].clientX - sx;
+          const dy = e.changedTouches[0].clientY - sy;
+          if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            if (dx < 0 && state.selectedHabitIdx < state.habits.length - 1) {
+              state.selectedHabitIdx += 1; saveState(); render();
+            } else if (dx > 0 && state.selectedHabitIdx > 0) {
+              state.selectedHabitIdx -= 1; saveState(); render();
+            }
+          }
+        }, { passive: true });
+      }
+      const btnHAdd = document.getElementById('btn-habit-add');
+      if (btnHAdd) btnHAdd.addEventListener('click', () => {
+        state.habits.push({ name: `습관 ${state.habits.length + 1}`, note: '', checks: {}, monthNotes: {}, record: '', catId: '' });
+        state.selectedHabitIdx = state.habits.length - 1;
+        saveState();
+        render();
+        setTimeout(() => { const ni = document.getElementById('habit-name-input'); if (ni) { ni.focus(); ni.select(); } }, 0);
+      });
+      const btnHDel = document.getElementById('btn-habit-del');
+      if (btnHDel) btnHDel.addEventListener('click', () => {
+        if (state.habits.length <= 1) return;
+        state.habits.splice(state.selectedHabitIdx, 1);
+        state.selectedHabitIdx = Math.max(0, state.selectedHabitIdx - 1);
+        saveState();
+        render();
+      });
+      const btnHCat = document.getElementById('btn-habit-cat');
+      if (btnHCat) btnHCat.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        ensureExtraState();
+        document.querySelectorAll('.yg-pop').forEach(p => p.remove());
+        const r = btnHCat.getBoundingClientRect();
+        const pop = document.createElement('div');
+        pop.className = 'yg-pop fixed z-[10000] bg-white rounded-2xl border border-[#e2e2dd] shadow-[0_10px_30px_rgba(0,0,0,0.12)] p-2 w-[195px] space-y-1';
+        pop.style.left = `${Math.min(window.innerWidth - 208, Math.max(8, r.left))}px`;
+        pop.style.top = `${Math.min(window.innerHeight - 250, Math.max(8, r.bottom + 6))}px`;
+        const h = state.habits[state.selectedHabitIdx];
+        const curCatId = h.catId || '';
+        const items = [{ id: '', name: '기본 (연한 회색)', color: '#c5c5bf' }, ...(state.wishCategories || [])];
+        pop.innerHTML = `
+          <div class="text-[10px] text-[#888] px-2 pt-0.5 pb-1 font-medium border-b border-[#f0f0ea]">습관 하트 색 선택</div>
+          <div class="max-h-[190px] overflow-y-auto custom-scroll space-y-0.5">
+            ${items.map(c => `
+              <button data-hb-cat="${c.id}" class="w-full flex items-center gap-2 px-2 py-1 rounded-lg text-[11px] text-left hover:bg-[#f5f5f2] ${curCatId === c.id ? 'bg-[#f5f5f2] font-medium' : 'text-[#444]'}">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="${c.color}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <span class="truncate flex-1">${escapeHtml(c.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        pop.querySelectorAll('[data-hb-cat]').forEach(b => {
+          b.addEventListener('click', () => {
+            h.catId = b.dataset.hbCat || '';
+            saveState();
+            pop.remove();
+            render();
+          });
+        });
+        document.body.appendChild(pop);
+        setTimeout(() => {
+          const onOut = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('pointerdown', onOut); } };
+          document.addEventListener('pointerdown', onOut);
+        }, 0);
+      });
+
+      // Yearly & Monthly routine inline add / edit
+      const openRoutineCatPopover = (anchorEl, type, idx) => {
+        ensureExtraState();
+        document.querySelectorAll('.yg-pop').forEach(p => p.remove());
+        const r = anchorEl.getBoundingClientRect();
+        const pop = document.createElement('div');
+        pop.className = 'yg-pop fixed z-[10000] bg-white rounded-2xl border border-[#e2e2dd] shadow-[0_10px_30px_rgba(0,0,0,0.12)] p-2 w-[195px] space-y-1';
+        pop.style.left = `${Math.min(window.innerWidth - 208, Math.max(8, r.left))}px`;
+        pop.style.top = `${Math.min(window.innerHeight - 250, Math.max(8, r.bottom + 6))}px`;
+        const store = type === 'yr' ? state.yearlyRoutineCats : state.monthlyRoutineCats;
+        const curCatId = store[idx] || '';
+        const items = [{ id: '', name: '기본 (연한 회색)', color: '#c5c5bf' }, ...(state.wishCategories || [])];
+        pop.innerHTML = `
+          <div class="text-[10px] text-[#888] px-2 pt-0.5 pb-1 font-medium border-b border-[#f0f0ea]">카테고리 색 선택</div>
+          <div class="max-h-[190px] overflow-y-auto custom-scroll space-y-0.5">
+            ${items.map(c => `
+              <button data-rt-cat="${c.id}" class="w-full flex items-center gap-2 px-2 py-1 rounded-lg text-[11px] text-left hover:bg-[#f5f5f2] ${curCatId === c.id ? 'bg-[#f5f5f2] font-medium' : 'text-[#444]'}">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="${c.color}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <span class="truncate flex-1">${escapeHtml(c.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        pop.querySelectorAll('[data-rt-cat]').forEach(b => {
+          b.addEventListener('click', () => {
+            const val = b.dataset.rtCat;
+            if (!val) delete store[idx];
+            else store[idx] = val;
+            saveState();
+            pop.remove();
+            render();
+          });
+        });
+        document.body.appendChild(pop);
+        setTimeout(() => {
+          const onOut = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('pointerdown', onOut); } };
+          document.addEventListener('pointerdown', onOut);
+        }, 0);
+      };
+
+      const bindRoutineLongPress = (selector, type, attr) => {
+        document.querySelectorAll(selector).forEach(el => {
+          let t = null, fired = false;
+          const idx = Number(el.getAttribute(attr));
+          const clr = () => { if (t) { clearTimeout(t); t = null; } };
+          el.addEventListener('pointerdown', (ev) => {
+            if (ev.button === 2) return;
+            fired = false; clr();
+            t = setTimeout(() => { fired = true; openRoutineCatPopover(el, type, idx); }, 420);
+          });
+          el.addEventListener('pointerup', clr);
+          el.addEventListener('pointerleave', clr);
+          el.addEventListener('pointercancel', clr);
+          el.addEventListener('contextmenu', (ev) => {
+            ev.preventDefault(); ev.stopPropagation(); clr();
+            openRoutineCatPopover(el, type, idx);
+          });
+          if (type === 'yr') {
+            el.addEventListener('click', (ev) => { if (fired) { ev.preventDefault(); ev.stopPropagation(); fired = false; } }, true);
+          }
+        });
+      };
+      bindRoutineLongPress('[data-yr-chk]', 'yr', 'data-yr-chk');
+      bindRoutineLongPress('[data-yr-row-cat]', 'yr', 'data-yr-row-cat');
+      bindRoutineLongPress('[data-mr-row-cat]', 'mr', 'data-mr-row-cat');
+
+      const btnYrAdd = document.getElementById('btn-yr-add-inline');
+      if (btnYrAdd) btnYrAdd.addEventListener('click', () => {
+        window.__addingYrInline = true; render();
+        setTimeout(() => {
+          const i = document.getElementById('input-yr-inline');
+          if (i) { i.focus(); i.scrollIntoView({ block: 'nearest' }); }
+        }, 0);
+      });
+      const inpYrIn = document.getElementById('input-yr-inline');
+      if (inpYrIn) {
+        let done = false;
+        const commitYr = () => {
+          if (done) return;
+          const v = inpYrIn.value.trim();
+          window.__addingYrInline = false;
+          if (v) { done = true; state.yearlyRoutines.push(v); saveState(); }
+          render();
+        };
+        inpYrIn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commitYr(); }
+          else if (e.key === 'Escape') { window.__addingYrInline = false; render(); }
+        });
+        inpYrIn.addEventListener('blur', () => setTimeout(() => { if (window.__addingYrInline) commitYr(); }, 50));
+      }
+      const btnMrAdd = document.getElementById('btn-mr-add-inline');
+      if (btnMrAdd) btnMrAdd.addEventListener('click', () => {
+        window.__addingMrInline = true; render();
+        setTimeout(() => {
+          const i = document.getElementById('input-mr-inline');
+          if (i) { i.focus(); i.scrollIntoView({ block: 'nearest' }); }
+        }, 0);
+      });
+      const inpMrIn = document.getElementById('input-mr-inline');
+      if (inpMrIn) {
+        let done = false;
+        const commitMr = () => {
+          if (done) return;
+          const v = inpMrIn.value.trim();
+          window.__addingMrInline = false;
+          if (v) { done = true; state.monthlyRoutines.push(v); saveState(); }
+          render();
+        };
+        inpMrIn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commitMr(); }
+          else if (e.key === 'Escape') { window.__addingMrInline = false; render(); }
+        });
+        inpMrIn.addEventListener('blur', () => setTimeout(() => { if (window.__addingMrInline) commitMr(); }, 50));
+      }
+      document.querySelectorAll('[data-yr-edit]').forEach(el => {
+        el.addEventListener('input', () => {
+          state.yearlyRoutines[Number(el.dataset.yrEdit)] = el.value;
+          saveState();
+        });
+      });
+      document.querySelectorAll('[data-mr-edit]').forEach(el => {
+        el.addEventListener('input', () => {
+          state.monthlyRoutines[Number(el.dataset.mrEdit)] = el.value;
+          saveState();
+        });
       });
 
       // Archive buttons
@@ -3448,23 +4920,79 @@
         const h = state.habits[state.selectedHabitIdx];
         const ds = btn.dataset.date;
         if (!h.checks) h.checks = {};
-        h.checks[ds] = !h.checks[ds];
+        const cur = h.checks[ds];
+        const curNum = cur === 2 ? 2 : (cur === 1 || cur === true ? 1 : 0);
+        const next = (curNum + 1) % 3;
+        if (next === 0) delete h.checks[ds];
+        else h.checks[ds] = next;
         saveState(); render(); return;
+      }
+      if (action === 'toggle-habit-week-3') {
+        const h = state.habits[Number(btn.dataset.habit)];
+        const ds = btn.dataset.date;
+        if (h) {
+          if (!h.checks) h.checks = {};
+          const cur = h.checks[ds];
+          const curNum = cur === 2 ? 2 : (cur === 1 || cur === true ? 1 : 0);
+          const next = (curNum + 1) % 3;
+          if (next === 0) delete h.checks[ds];
+          else h.checks[ds] = next;
+          saveState(); render(true);
+        }
+        return;
       }
       if (action === 'toggle-habit-week') {
         const h = state.habits[Number(btn.dataset.habit)];
         const ds = btn.dataset.date;
         if (!h.checks) h.checks = {};
-        h.checks[ds] = !h.checks[ds];
+        const cv = h.checks[ds];
+        h.checks[ds] = (cv === 1 || cv === true) ? 0 : 1;
         saveState(); render(true); return;
       }
       if (action === 'toggle-mr') {
         const k = btn.dataset.key;
-        state.monthlyRoutineChecks[k] = !state.monthlyRoutineChecks[k];
+        const cur = state.monthlyRoutineChecks[k];
+        const curNum = cur === 2 ? 2 : (cur === 1 || cur === true ? 1 : 0);
+        const next = (curNum + 1) % 3;
+        if (next === 0) delete state.monthlyRoutineChecks[k];
+        else state.monthlyRoutineChecks[k] = next;
+        saveState(); render(); return;
+      }
+      if (action === 'del-mr') {
+        const idx = Number(btn.dataset.idx);
+        state.monthlyRoutines.splice(idx, 1);
+        const newChecks = {};
+        Object.keys(state.monthlyRoutineChecks || {}).forEach(k => {
+          const [ri, mi] = k.split('-').map(Number);
+          if (ri < idx) newChecks[k] = state.monthlyRoutineChecks[k];
+          else if (ri > idx) newChecks[`${ri - 1}-${mi}`] = state.monthlyRoutineChecks[k];
+        });
+        const newCats = {};
+        Object.keys(state.monthlyRoutineCats || {}).forEach(k => {
+          const ki = Number(k);
+          if (ki < idx) newCats[ki] = state.monthlyRoutineCats[k];
+          else if (ki > idx) newCats[ki - 1] = state.monthlyRoutineCats[k];
+        });
+        state.monthlyRoutineChecks = newChecks;
+        state.monthlyRoutineCats = newCats;
         saveState(); render(); return;
       }
       if (action === 'del-yr') {
-        state.yearlyRoutines.splice(Number(btn.dataset.idx), 1);
+        const idx = Number(btn.dataset.idx);
+        state.yearlyRoutines.splice(idx, 1);
+        const nc = {}, nch = {};
+        Object.keys(state.yearlyRoutineCats || {}).forEach(k => {
+          const ki = Number(k);
+          if (ki < idx) nc[ki] = state.yearlyRoutineCats[k];
+          else if (ki > idx) nc[ki - 1] = state.yearlyRoutineCats[k];
+        });
+        Object.keys(state.yearlyRoutineChecks || {}).forEach(k => {
+          const ki = Number(k);
+          if (ki < idx) nch[ki] = state.yearlyRoutineChecks[k];
+          else if (ki > idx) nch[ki - 1] = state.yearlyRoutineChecks[k];
+        });
+        state.yearlyRoutineCats = nc;
+        state.yearlyRoutineChecks = nch;
         saveState(); render(); return;
       }
 
