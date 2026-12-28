@@ -2170,10 +2170,10 @@
         const wgLines = wgVal ? wgVal.split('\n').map(l => l.trim()).filter(Boolean) : [];
         const wgChipsHtml = wgLines.map((ln, li) => `
           <div class="group/wg flex items-start gap-0.5 text-[10px] leading-[1.35] text-[#444] rounded px-0.5 py-[1px] hover:bg-[#f7f7f4]">
+            <span class="font-wish flex-1 min-w-0 break-words">${escapeHtml(ln)}</span>
             <span data-wkgoal-drag-key="${wgKey}" data-wkgoal-drag-ws="${wgWeekStart}" data-wkgoal-drag-idx="${li}" data-wkgoal-drag-text="${escapeHtml(ln)}"
               style="touch-action:none;" title="끌어서 다른 Week로 이동"
-              class="mt-[1px] shrink-0 text-[9px] text-[#d0d0ca] hover:text-[#777] cursor-grab active:cursor-grabbing select-none pr-0.5">⋮⋮</span>
-            <span class="font-wish flex-1 min-w-0 break-words">${escapeHtml(ln)}</span>
+              class="mt-[1px] shrink-0 text-[9px] text-[#d0d0ca] hover:text-[#555] cursor-grab active:cursor-grabbing select-none pl-0.5">⋮⋮</span>
             <button type="button" data-wkgoal-del-key="${wgKey}" data-wkgoal-del-ws="${wgWeekStart}" data-wkgoal-del-idx="${li}"
               class="opacity-0 group-hover/wg:opacity-100 text-[10px] text-[#ccc] hover:text-[#444] leading-none px-0.5 shrink-0" title="삭제">×</button>
           </div>
@@ -2275,10 +2275,7 @@
                     const tCat = t.catId ? (state.wishCategories || []).find(c => c.id === t.catId) : null;
                     const tCol = tCat ? tCat.color : '#c5c5bf';
                     return `
-                    <div data-mo-row-cat="${t.id}" class="group flex items-start gap-1 py-1 border-b border-[#f5f5f3]">
-                      <span data-mo-drag-title="${escapeHtml(t.title)}" title="끌어서 Week 칸에 넣기"
-                        style="touch-action:none;"
-                        class="mt-[2px] shrink-0 w-3 text-center text-[10px] leading-none text-[#d0d0ca] hover:text-[#888] cursor-grab active:cursor-grabbing select-none">⋮⋮</span>
+                    <div data-mo-row-cat="${t.id}" class="group flex items-start gap-1.5 py-1 border-b border-[#f5f5f3]">
                       <button type="button" data-mo-task-toggle="${t.id}" data-mo-chk-cat="${t.id}"
                         style="${t.done ? `background:${tCol};border-color:${tCol};color:#fff;` : `border-color:${tCat ? tCol : '#c8c8c4'};background:#fff;`}"
                         class="mt-[3px] shrink-0 w-3 h-3 rounded-[2px] border flex items-center justify-center text-[8px] leading-none transition-colors"
@@ -2287,6 +2284,9 @@
                       </button>
                       <textarea data-mo-task-edit="${t.id}" rows="1"
                         class="font-wish flex-1 min-w-0 bg-transparent text-[11px] leading-[1.38] focus:outline-none resize-none overflow-hidden ${t.done ? 'line-through text-[#a6a29c]' : 'text-[#333]'}">${escapeHtml(t.title)}</textarea>
+                      <span data-mo-drag-title="${escapeHtml(t.title)}" title="끌어서 Week 칸에 넣기"
+                        style="touch-action:none;"
+                        class="mt-[2px] shrink-0 w-3 text-center text-[10px] leading-none text-[#d0d0ca] hover:text-[#555] cursor-grab active:cursor-grabbing select-none">⋮⋮</span>
                       <button type="button" data-mo-task-del="${t.id}"
                         class="opacity-0 group-hover:opacity-100 text-[10px] text-[#ccc] hover:text-[#111] px-0.5 shrink-0 mt-[1px]">×</button>
                     </div>`;
@@ -2472,7 +2472,7 @@
                         </button>
                       ` : ''}
                       ${!lassoMode ? `<button type="button" data-wk-note-toggle="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
-                        class="${t.note ? 'opacity-90' : (addTaskMode ? 'opacity-60 hover:opacity-100' : 'opacity-0 group-hover/row:opacity-100')} w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 hover:bg-[#efefeb] transition-opacity"
+                        class="${t.noteOpen ? 'bg-[#efefeb] opacity-100' : (t.note ? 'opacity-95' : 'opacity-45 hover:opacity-100')} w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 hover:bg-[#efefeb] transition-opacity"
                         title="속마음 사담 메모 열기/닫기">
                         ${t.note
                           ? `<span class="w-[5px] h-[5px] rounded-full" style="background:${t.noteColor === 'red' ? '#c85252' : t.noteColor === 'gray' ? '#8c8c85' : '#3b66b5'};"></span>`
@@ -2509,7 +2509,7 @@
                   <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                     <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-none">${idx + 1}.</span>
-                    <span class="w-3 h-3 -mx-0.5 shrink-0"></span>
+                    <span class="w-3 h-3 -mx-0.5 flex items-center justify-center shrink-0"><span class="w-[6px] h-[6px] rounded-full border border-[#d0d0ca] bg-white"></span></span>
                     <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
                       placeholder="할 일 입력..."
                       class="font-wish w-full min-w-0 h-full bg-transparent text-[10.5px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-none py-0 m-0" />
@@ -2533,7 +2533,7 @@
                 <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                 <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                   <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-none">${allItems.length + 1}.</span>
-                  <span class="w-3 h-3 -mx-0.5 shrink-0"></span>
+                  <span class="w-3 h-3 -mx-0.5 flex items-center justify-center shrink-0"><span class="w-[6px] h-[6px] rounded-full border border-[#d0d0ca] bg-white"></span></span>
                   <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
                     placeholder="할 일 입력..."
                     class="font-wish w-full min-w-0 h-full bg-transparent text-[10.5px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-none py-0 m-0" />
@@ -2613,7 +2613,7 @@
                       </button>
                     ` : ''}
                     ${!lassoMode ? `<button type="button" data-wk-note-toggle="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom"
-                      class="${q.note ? 'opacity-90' : (addTaskMode ? 'opacity-60 hover:opacity-100' : 'opacity-0 group-hover/row:opacity-100')} w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 hover:bg-[#efefeb] transition-opacity"
+                      class="${q.noteOpen ? 'bg-[#efefeb] opacity-100' : (q.note ? 'opacity-95' : 'opacity-45 hover:opacity-100')} w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 hover:bg-[#efefeb] transition-opacity"
                       title="속마음 사담 메모 열기/닫기">
                       ${q.note
                         ? `<span class="w-[5px] h-[5px] rounded-full" style="background:${q.noteColor === 'red' ? '#c85252' : q.noteColor === 'gray' ? '#8c8c85' : '#3b66b5'};"></span>`
@@ -2649,7 +2649,7 @@
               <div class="flex items-stretch h-[23px] border-b border-[#d4d4d4] bg-[#fafafa]">
                 <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                 <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
-                  <span class="w-3 h-3 -mx-0.5 shrink-0"></span>
+                  <span class="w-3 h-3 -mx-0.5 flex items-center justify-center shrink-0"><span class="w-[6px] h-[6px] rounded-full border border-[#d0d0ca] bg-white"></span></span>
                   <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="bottom" type="text"
                     placeholder="일반 할 일 입력..."
                     class="font-wish w-full min-w-0 bg-transparent text-[11px] text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
@@ -5423,6 +5423,9 @@
       };
       // One-tap category color dot popover (no long-press needed!)
       document.querySelectorAll('[data-wk-dot-id]').forEach(el => {
+        el.addEventListener('pointerdown', (ev) => {
+          ev.stopPropagation();
+        });
         el.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
@@ -5436,6 +5439,9 @@
         return findTaskNode(list, tid);
       };
       document.querySelectorAll('[data-wk-note-toggle]').forEach(el => {
+        el.addEventListener('pointerdown', (ev) => {
+          ev.stopPropagation();
+        });
         el.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
