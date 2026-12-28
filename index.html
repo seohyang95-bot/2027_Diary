@@ -17,14 +17,16 @@
     @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap');
     .font-wish { font-family: 'Gowun Dodum', 'Pretendard', -apple-system, sans-serif; letter-spacing: -0.01em; }
     .wk-brush-hi {
+      display: inline;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
-      padding: 0 3px;
+      padding: 0 2px;
       border-radius: 3px 5px 4px 2px;
       background-image: linear-gradient(104deg, transparent 0%, var(--hi-col, rgba(224,224,218,0.52)) 2%, var(--hi-col, rgba(224,224,218,0.44)) 96%, transparent 100%);
       background-repeat: no-repeat;
-      background-size: 100% 78%;
-      background-position: 0 68%;
+      background-size: 100% 76%;
+      background-position: 0 64%;
+      line-height: 1.25;
       filter: url(#rough-marker-filter);
     }
     .kpt-postit {
@@ -223,11 +225,11 @@
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
       position: relative;
-      min-height: 44px;
+      min-height: 30px;
     }
     .dg-cell {
-      border-right: 1px solid #f0f0f0;
-      min-height: 44px;
+      border-right: 1px dotted #e0e0db;
+      min-height: 30px;
       cursor: crosshair;
       position: relative;
       transition: background-color 0.05s ease;
@@ -372,7 +374,7 @@
   </header>
 
   <!-- Main Workspace -->
-  <div id="diary-zoom-viewport" class="flex-1 w-full overflow-auto custom-scroll relative" style="overscroll-behavior: contain;">
+  <div id="diary-zoom-viewport" class="flex-1 w-full overflow-auto custom-scroll relative" style="overscroll-behavior: contain; scrollbar-gutter: stable;">
     <div id="diary-zoom-sizer" style="transform-origin: top left;">
       <main id="app-root" class="max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-4" style="transform-origin: top left; will-change: transform;"></main>
     </div>
@@ -1030,6 +1032,15 @@
       if (!state.yearlyRoutineCats) state.yearlyRoutineCats = {};
       if (!state.monthlyRoutineCats) state.monthlyRoutineCats = {};
       if (!state.monthlyWeekGoals) state.monthlyWeekGoals = {};
+      if (!state.quarterlyReset) {
+        state.quarterlyReset = {
+          0: [{ title: 'FOCUS 1', color: '#dfd8f8' }, { title: 'FOCUS 2', color: '#f1f5b8' }, { title: 'FOCUS 3', color: '#fad9cf' }],
+          1: [{ title: 'FOCUS 1', color: '#dfd8f8' }, { title: 'FOCUS 2', color: '#f1f5b8' }, { title: 'FOCUS 3', color: '#fad9cf' }],
+          2: [{ title: 'FOCUS 1', color: '#dfd8f8' }, { title: 'FOCUS 2', color: '#f1f5b8' }, { title: 'FOCUS 3', color: '#fad9cf' }],
+          3: [{ title: 'FOCUS 1', color: '#dfd8f8' }, { title: 'FOCUS 2', color: '#f1f5b8' }, { title: 'FOCUS 3', color: '#fad9cf' }]
+        };
+      }
+      if (!state.monthlyFocus) state.monthlyFocus = {};
       if (!Array.isArray(state.wishCategories) || !state.wishCategories.length) {
         state.wishCategories = [
           { id: 'wc_work', name: '일/학위/커리어', color: '#f4a3a3' },
@@ -1730,7 +1741,7 @@
               <div class="bg-white border border-[#d6d6d6] rounded-xl overflow-hidden grid grid-cols-1 xl:grid-cols-[1fr_1.48fr]">
                 <!-- Annual Routines -->
                 <div class="flex flex-col border-b xl:border-b-0 xl:border-r border-[#d6d6d6] bg-white">
-                  <div class="relative h-[26px] shrink-0 border-b border-[#d6d6d6] flex items-center justify-center bg-white">
+                  <div class="relative h-[23px] shrink-0 border-b border-[#d6d6d6] flex items-center justify-center bg-white">
                     <span class="text-[10.5px] font-medium text-[#333] tracking-tight">Annual Routines</span>
                     <button id="btn-yr-add-inline" type="button"
                       class="absolute right-2 text-[#aaa] hover:text-[#111] text-[13px] font-light leading-none"
@@ -1783,7 +1794,7 @@
                   <div class="overflow-x-auto no-scrollbar bg-white flex flex-col">
                     <table class="w-full min-w-[476px] border-collapse table-fixed">
                       <thead>
-                        <tr class="h-[26px] border-b border-[#d6d6d6] bg-white">
+                        <tr class="h-[23px] border-b border-[#d6d6d6] bg-white">
                           <th class="relative text-center font-medium text-[10.5px] text-[#333] border-r border-[#ececec] px-2">
                             <span>Monthly Routines</span>
                             <button id="btn-mr-add-inline" type="button"
@@ -2080,7 +2091,7 @@
           const borderR = c < 6 ? 'border-r border-[#d8d8d8]' : '';
           const borderB = w < numWeeks - 1 ? 'border-b border-[#d8d8d8]' : '';
           if (dayNum < 1 || dayNum > dim) {
-            rowDays.push(`<div class="min-h-[104px] bg-white ${borderR} ${borderB}"></div>`);
+            rowDays.push(`<div class="h-[116px] bg-white ${borderR} ${borderB}"></div>`);
           } else {
             const ds = `2027-${pad2(mIdx + 1)}-${pad2(dayNum)}`;
             if (!firstValidDs) firstValidDs = ds;
@@ -2095,7 +2106,7 @@
 
             rowDays.push(`
               <button type="button" data-jump-date="${ds}"
-                class="group text-left min-h-[104px] p-1.5 ${borderR} ${borderB} transition-colors flex flex-col gap-1 ${isSel ? 'bg-[#f8f8f6]' : 'bg-white hover:bg-[#fafaf8]'}">
+                class="group text-left h-[116px] p-1.5 ${borderR} ${borderB} transition-colors flex flex-col gap-1 overflow-hidden ${isSel ? 'bg-[#f8f8f6]' : 'bg-white hover:bg-[#fafaf8]'}">
                 <div class="flex items-center justify-end w-full">
                   ${isToday
                     ? `<span class="w-4 h-4 rounded-full bg-[#111] text-white text-[9.5px] font-semibold inline-flex items-center justify-center leading-none">${dayNum}</span>`
@@ -2113,7 +2124,7 @@
             `);
           }
         }
-        weekRowsHtml.push(`<div class="grid grid-cols-7 flex-1">${rowDays.join('')}</div>`);
+        weekRowsHtml.push(`<div class="grid grid-cols-7">${rowDays.join('')}</div>`);
 
         const wgKey = `${mIdx}-${w}`;
         const wgWeekStart = getWeekStart(firstValidDs || `2027-${pad2(mIdx+1)}-01`);
@@ -2139,7 +2150,7 @@
         `).join('');
         weekGoalsHtml.push(`
           <div data-drop-week-key="${wgKey}" data-drop-week-ws="${wgWeekStart}" data-drop-week-num="${w + 1}"
-            class="mo-week-drop flex-1 min-h-[104px] p-1.5 flex flex-col gap-1 bg-white transition-colors ${borderB}">
+            class="mo-week-drop h-[116px] p-1.5 flex flex-col gap-1 bg-white overflow-y-auto custom-scroll transition-colors ${borderB}">
             <div class="flex items-center justify-between gap-1">
               <button type="button" data-jump-week-date="${firstValidDs || `2027-${pad2(mIdx+1)}-01`}"
                 class="px-2 py-0.5 rounded bg-[#f7f7f6] hover:bg-[#eeeeec] text-[9px] font-medium text-[#8a8a85] transition-colors leading-tight"
@@ -2152,46 +2163,84 @@
         `);
       }
 
-      return `
-        <div class="bg-white border border-[#e5e5e0] rounded-2xl p-3 sm:p-5">
-          <div class="grid grid-cols-1 xl:grid-cols-[1fr_132px_192px] gap-2.5 items-stretch">
-            <!-- LEFT: Main Calendar Grid -->
-            <div class="flex flex-col min-w-0">
-              <div class="grid grid-cols-7 text-center text-[10.5px] font-medium pb-1.5">
-                ${DAYS_MON_EN.map((d, i) => `<div class="${i === 5 ? 'text-[#4b6cb7]' : i === 6 ? 'text-[#c95c55]' : 'text-[#444]'}">${d}</div>`).join('')}
-              </div>
-              <div class="flex-1 flex flex-col border border-[#cfcfcf] rounded-xl overflow-hidden bg-white">
-                ${weekRowsHtml.join('')}
-              </div>
-            </div>
+      // Quarterly "메아리셋 프로젝트" 3-category focus (shared category titles per quarter Q1~Q4, monthly goals per month)
+      const qIdx = Math.floor(mIdx / 3);
+      const qRangeLabel = `${qIdx * 3 + 1}~${qIdx * 3 + 3}월`;
+      const qCats = (state.quarterlyReset && Array.isArray(state.quarterlyReset[qIdx]))
+        ? state.quarterlyReset[qIdx]
+        : [{ title: 'FOCUS 1', color: '#dfd8f8' }, { title: 'FOCUS 2', color: '#f1f5b8' }, { title: 'FOCUS 3', color: '#fad9cf' }];
+      if (!state.monthlyFocus[mIdx]) state.monthlyFocus[mIdx] = [{ motto: '', detail: '' }, { motto: '', detail: '' }, { motto: '', detail: '' }];
+      const mFocusArr = state.monthlyFocus[mIdx];
 
-            <!-- MIDDLE: Week 1..N Goals Strip + Prev Month Mini Calendar -->
-            <div class="flex flex-col min-w-0">
-              <div class="hidden xl:block h-[22px]"></div>
-              <div class="flex-1 flex flex-col border border-[#cfcfcf] rounded-xl overflow-hidden bg-white">
-                ${weekGoalsHtml.join('')}
-              </div>
-              <div class="hidden xl:block mt-2">${prevMiniHtml}</div>
-            </div>
-
-            <!-- RIGHT: Month Title + 2027/Calendar Tabs + Monthly Goals Checklist + Next Month Mini Calendar -->
-            <div class="flex flex-col min-w-0">
-              <div class="text-center pb-1.5">
-                <div class="flex items-center justify-center gap-1.5">
-                  <button type="button" data-month="${(mIdx + 11) % 12}" class="text-[#bbb] hover:text-[#333] text-[13px] leading-none px-0.5" title="이전 달">‹</button>
-                  <h1 class="text-[20px] font-bold tracking-tight text-[#222] leading-none">${MONTHS_EN[mIdx]}</h1>
-                  <button type="button" data-month="${(mIdx + 1) % 12}" class="text-[#bbb] hover:text-[#333] text-[13px] leading-none px-0.5" title="다음 달">›</button>
+      const quarterlyFocusHtml = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 pt-0.5 pb-1">
+          ${[0, 1, 2].map(slot => {
+            const qc = qCats[slot] || { title: `FOCUS ${slot + 1}`, color: '#e8e8e4' };
+            const mf = mFocusArr[slot] || { motto: '', detail: '' };
+            const hlColor = qc.color || '#e8e8e4';
+            return `
+              <div class="flex flex-col items-center text-center min-w-0">
+                <div class="w-full flex items-center justify-center gap-1.5 pb-1 border-b border-[#d4d4d0]">
+                  <input type="color" data-qr-color="${qIdx}:${slot}" value="${hlColor}" title="형광펜 색상 선택 (스포이드 가능)"
+                    class="dg-native-swatch shrink-0" style="width:12px;height:12px;border-width:1px;padding:0;" />
+                  <input type="text" data-qr-title="${qIdx}:${slot}" value="${escapeHtml(qc.title || '')}" placeholder="집중 카테고리 ${slot + 1}"
+                    title="${qRangeLabel} 공통 카테고리 (수정 시 3개월 자동 연동)"
+                    class="w-auto max-w-[160px] text-center bg-transparent text-[11px] font-bold tracking-[0.06em] uppercase text-[#4a4a46] placeholder:text-[#bbb] focus:outline-none" />
                 </div>
+                <div class="w-full mt-2 px-1">
+                  <input type="text" data-mf-motto="${mIdx}:${slot}" value="${escapeHtml(mf.motto || '')}" placeholder="${mIdx + 1}월 한 줄 목표..."
+                    style="background-image:linear-gradient(transparent 28%, ${hlColor}b8 28%, ${hlColor}b8 92%, transparent 92%);"
+                    class="font-wish w-full text-center bg-transparent text-[12.5px] font-semibold text-[#222] placeholder:text-[#bdbdb6] focus:outline-none px-1.5 py-0.5 rounded-sm" />
+                </div>
+                <textarea data-mf-detail="${mIdx}:${slot}" rows="2" placeholder="① 세부 실행 목표...
+② ..."
+                  class="font-wish w-full text-center bg-transparent text-[10.5px] leading-[1.42] text-[#666] placeholder:text-[#cacac4] focus:outline-none resize-none mt-1 px-1">${escapeHtml(mf.detail || '')}</textarea>
               </div>
-              <!-- Pill Tabs: 2027 | Calendar -->
-              <div class="flex items-center justify-center gap-1 px-2">
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      return `
+        <div class="bg-white border border-[#e5e5e0] rounded-2xl p-3 sm:p-5 space-y-3">
+          <!-- TOP HEADER: Big Bold 01 / JANUARY (Left) + 3-Category Quarterly Reset Focus Strip (Right) -->
+          <div class="grid grid-cols-1 xl:grid-cols-[334px_1fr] gap-3 xl:gap-5 items-center pb-1">
+            <!-- Left: Prominent Month Number & Name + 2027/Calendar tabs -->
+            <div class="flex items-center justify-between xl:justify-center gap-3 px-1">
+              <div class="flex items-center gap-3">
+                <button type="button" data-month="${(mIdx + 11) % 12}" class="text-[#c5c5bf] hover:text-[#111] text-[18px] leading-none px-1 transition-colors" title="이전 달">‹</button>
+                <div class="text-center leading-none">
+                  <div class="text-[40px] sm:text-[44px] font-black italic tracking-[-0.04em] text-[#111111] leading-[0.95] tabular-nums">${pad2(mIdx + 1)}</div>
+                  <h1 class="text-[19px] sm:text-[21px] font-bold tracking-[0.02em] text-[#222222] uppercase leading-tight mt-1">${MONTHS_EN[mIdx]}</h1>
+                </div>
+                <button type="button" data-month="${(mIdx + 1) % 12}" class="text-[#c5c5bf] hover:text-[#111] text-[18px] leading-none px-1 transition-colors" title="다음 달">›</button>
+              </div>
+              <div class="flex flex-col gap-1 shrink-0 xl:hidden">
+                <button type="button" data-nav="yearly" class="px-2.5 py-0.5 rounded bg-[#e8e8e4] hover:bg-[#dadad4] text-[10px] font-medium text-[#555]">2027</button>
+                <button type="button" data-monthly-mode="overview" class="px-2.5 py-0.5 rounded bg-[#f4f4f2] hover:bg-[#e8e8e4] text-[10px] font-medium text-[#666]">연간 요약</button>
+              </div>
+            </div>
+
+            <!-- Right: 3-Column Quarterly Focus ("메아리셋 프로젝트") -->
+            <div class="min-w-0">
+              <div class="flex items-center justify-end gap-1.5 mb-0.5">
+                <span class="text-[9.5px] font-medium text-[#aaa] tracking-wide">${qRangeLabel} 집중 카테고리 · 3개월 연동</span>
+              </div>
+              ${quarterlyFocusHtml}
+            </div>
+          </div>
+
+          <!-- MAIN BODY: [LEFT: Monthly Goals + Prev Cal] [LEFT-INNER: Week 1..N + Next Cal] [RIGHT: Main Calendar Grid] -->
+          <div class="grid grid-cols-1 xl:grid-cols-[192px_132px_1fr] gap-2.5 items-stretch">
+            <!-- LEFT: 2027/Calendar Tabs + Monthly Goals Checklist + Prev Month Mini Calendar -->
+            <div class="flex flex-col min-w-0 order-2 xl:order-1">
+              <div class="hidden xl:flex items-center justify-center gap-1 px-2 h-[22px]">
                 <button type="button" data-nav="yearly"
                   class="flex-1 py-0.5 rounded-t-md bg-[#dcdcd9] hover:bg-[#cfcfcb] text-[9px] font-medium text-[#555] transition-colors">2027</button>
                 <button type="button" data-monthly-mode="overview"
                   class="flex-1 py-0.5 rounded-t-md bg-[#ebebea] hover:bg-[#dededb] text-[9px] font-medium text-[#666] transition-colors">Calendar</button>
               </div>
-              <!-- Right Monthly Goals Card -->
-              <div class="flex-1 border border-[#cfcfcf] rounded-xl bg-white p-2.5 flex flex-col min-h-[260px] max-h-[560px]">
+              <div class="flex-1 border border-[#cfcfcf] rounded-xl bg-white p-2.5 flex flex-col min-h-[260px] max-h-[580px]">
                 <div class="flex items-center justify-between border-b border-[#efefef] pb-1.5 mb-1.5">
                   <span class="text-[10px] font-medium text-[#777]">Monthly Goals</span>
                   <span class="text-[9.5px] text-[#aaa] tabular-nums">${mStats.done}/${mStats.total}</span>
@@ -2237,9 +2286,29 @@
                     class="font-wish w-full bg-transparent text-[10.5px] leading-[1.4] text-[#555] placeholder:text-[#cfcfca] focus:outline-none resize-none">${escapeHtml(getMonthOverview(mIdx).goal || '')}</textarea>
                 </div>
               </div>
+              <div class="hidden xl:block mt-2">${prevMiniHtml}</div>
+            </div>
+
+            <!-- LEFT-INNER: Week 1..N Goals Strip + Next Month Mini Calendar -->
+            <div class="flex flex-col min-w-0 order-3 xl:order-2">
+              <div class="hidden xl:block h-[22px]"></div>
+              <div class="flex-1 flex flex-col border border-[#cfcfcf] rounded-xl overflow-hidden bg-white">
+                ${weekGoalsHtml.join('')}
+              </div>
               <div class="hidden xl:block mt-2">${nextMiniHtml}</div>
             </div>
+
+            <!-- RIGHT (MAIN): Main Calendar Grid -->
+            <div class="flex flex-col min-w-0 order-1 xl:order-3">
+              <div class="grid grid-cols-7 text-center text-[10.5px] font-medium pb-1.5 h-[22px]">
+                ${DAYS_MON_EN.map((d, i) => `<div class="${i === 5 ? 'text-[#4b6cb7]' : i === 6 ? 'text-[#c95c55]' : 'text-[#444]'}">${d}</div>`).join('')}
+              </div>
+              <div class="flex-1 flex flex-col border border-[#cfcfcf] rounded-xl overflow-hidden bg-white">
+                ${weekRowsHtml.join('')}
+              </div>
+            </div>
           </div>
+
           <!-- Mobile/tablet Prev/Next Mini Calendars -->
           <div class="grid grid-cols-2 gap-3 mt-3 xl:hidden">
             ${prevMiniHtml}
@@ -2270,11 +2339,11 @@
         const dowCls = i === 5 ? (isSel ? 'text-blue-200' : 'sat-text') : i === 6 ? (isSel ? 'text-red-200' : 'sun-text') : (isSel ? 'text-neutral-300' : 'text-[#888]');
 
         return `
-          <button data-select-date="${wds}" class="flex-1 min-w-[74px] px-2 py-2 rounded-xl border text-center transition-all ${isSel ? 'bg-[#fafaf9] border-[#262624] text-[#111111]' : 'bg-white border-[#ecece8] text-[#666] hover:border-[#cfcfca]'}">
-            <div class="text-xs font-medium ${isSel ? 'text-[#262624]' : (i === 5 ? 'sat-text' : i === 6 ? 'sun-text' : 'text-[#999]')}">${DAYS_MON_EN[i]}</div>
-            <div class="text-[17px] font-semibold leading-tight mt-0.5 ${isSel ? 'text-[#111111]' : 'text-[#444]'}">${wd.getDate()}</div>
-            <div class="text-[9px] mt-0.5 text-[#a0a09b] tabular-nums">
-              ${tCount.total ? `${tCount.done}/${tCount.total}` : ''}${tCount.total && totalMin ? ' · ' : ''}${totalMin ? `${(totalMin/60).toFixed(1)}h` : (!tCount.total ? ' ' : '')}
+          <button data-select-date="${wds}" class="flex-1 min-w-[74px] h-[64px] px-2 rounded-xl border text-center flex flex-col items-center justify-center transition-colors ${isSel ? 'bg-[#fafaf9] border-[#262624] text-[#111111]' : 'bg-white border-[#ecece8] text-[#666] hover:border-[#cfcfca]'}">
+            <div class="text-[11px] font-medium leading-none ${isSel ? 'text-[#262624]' : (i === 5 ? 'sat-text' : i === 6 ? 'sun-text' : 'text-[#999]')}">${DAYS_MON_EN[i]}</div>
+            <div class="text-[17px] font-semibold leading-none mt-1 ${isSel ? 'text-[#111111]' : 'text-[#444]'}">${wd.getDate()}</div>
+            <div class="text-[9px] leading-none h-[12px] mt-1 text-[#a0a09b] tabular-nums flex items-center justify-center">
+              ${tCount.total ? `${tCount.done}/${tCount.total}` : ''}${tCount.total && totalMin ? ' · ' : ''}${totalMin ? `${(totalMin/60).toFixed(1)}h` : ''}
             </div>
           </button>
         `;
@@ -2282,7 +2351,7 @@
 
       if (state.weeklySubMode === 'review') {
         return `
-          <div class="space-y-3 pt-1">
+          <div class="space-y-2">
             ${renderWeeklyHeader(rangeTitle, weekStart, ds)}
             ${buildKptReviewDashboardHtml(weekStart, ds)}
           </div>
@@ -2314,7 +2383,7 @@
               const kCol = getWkTaskCatColor(k);
               const kHi = k.done ? `--hi-col:${(kCol || '#d8d8d0')}68;` : '';
               return `
-                <div class="group/row flex items-stretch border-t border-[#f3f3f0] min-h-[21px] ${k.done ? 'text-[#6c6862]' : 'text-[#444444]'}">
+                <div class="group/row flex items-stretch border-b border-[#f3f3f0] h-[23px] overflow-hidden ${k.done ? 'text-[#6c6862]' : 'text-[#444444]'}">
                   <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${k.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${k.id}" data-wk-cat-kind="top"
                     class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
                     title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(k.done, kCol)}</button>
@@ -2353,8 +2422,8 @@
               const tHi = t.done ? `--hi-col:${(tCol || '#d8d8d0')}68;` : '';
               rows.push(`
                 <div data-wk-task-row="${t.id}" data-wk-task-date="${wds}" data-wk-task-kind="top" data-wk-task-idx="${idx}"
-                  class="wk-task-row border-b border-[#ecece8] ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
-                  <div class="group/row flex items-stretch h-[26px] ${t.done ? 'text-[#5b5650]' : 'text-[#222222]'}">
+                  class="wk-task-row ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
+                  <div class="group/row flex items-stretch h-[23px] overflow-hidden border-b border-[#ecece8] ${t.done ? 'text-[#5b5650]' : 'text-[#222222]'}">
                     <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${t.id}" data-wk-cat-kind="top"
                       class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
                       title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(t.done, tCol)}</button>
@@ -2381,9 +2450,9 @@
                   ${hasKids && isExp ? renderKids(t.children, 1) : ''}
                 </div>
               `);
-            } else if (addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && idx === allItems.length) {
+            } else if (activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && idx === allItems.length) {
               rows.push(`
-                <div class="flex items-stretch h-[26px] border-b border-[#d4d4d4] bg-[#fafafa]">
+                <div class="flex items-stretch h-[23px] border-b border-[#d4d4d4] bg-[#fafafa]">
                   <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                     <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-none">${idx + 1}.</span>
@@ -2395,7 +2464,7 @@
               `);
             } else {
               rows.push(`
-                <div class="flex items-stretch h-[26px] border-b border-[#ecece8] text-[#d0d0cb] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
+                <div class="flex items-stretch h-[23px] border-b border-[#ecece8] text-[#d0d0cb] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
                   <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                   <div class="flex items-center flex-1 min-w-0 px-1.5">
                     <span class="text-[10.5px] font-medium tabular-nums w-3.5 shrink-0">${idx + 1}.</span>
@@ -2404,9 +2473,9 @@
               `);
             }
           }
-          if (addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && allItems.length >= 6) {
+          if (activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && allItems.length >= 6) {
             rows.push(`
-              <div class="flex items-stretch h-[26px] border-b border-[#d4d4d4] bg-[#fafafa]">
+              <div class="flex items-stretch h-[23px] border-b border-[#d4d4d4] bg-[#fafafa]">
                 <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                 <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                   <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-none">${allItems.length + 1}.</span>
@@ -2429,7 +2498,7 @@
               const kCol = getWkTaskCatColor(k);
               const kHi = k.done ? `--hi-col:${(kCol || '#d8d8d0')}68;` : '';
               return `
-                <div class="group/row flex items-stretch border-t border-[#f3f3f0] min-h-[21px] ${k.done ? 'text-[#6c6862]' : 'text-[#444444]'}">
+                <div class="group/row flex items-stretch border-b border-[#f3f3f0] h-[23px] overflow-hidden ${k.done ? 'text-[#6c6862]' : 'text-[#444444]'}">
                   <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${k.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${k.id}" data-wk-cat-kind="bottom"
                     class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
                     title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(k.done, kCol)}</button>
@@ -2455,7 +2524,7 @@
           };
 
           const allQ = list || [];
-          const hasInlineQ = addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'bottom';
+          const hasInlineQ = !!(activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'bottom');
           const qRows = allQ.map((q, idx) => {
             const hasKids = q.children && q.children.length > 0;
             const isExp = q.expanded !== false;
@@ -2465,12 +2534,12 @@
             const qHi = q.done ? `--hi-col:${(qCol || '#d8d8d0')}68;` : '';
             return `
               <div data-wk-task-row="${q.id}" data-wk-task-date="${wds}" data-wk-task-kind="bottom" data-wk-task-idx="${idx}"
-                class="wk-task-row group border-b border-[#ecece8] ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
-                <div class="group/row flex items-stretch h-[26px] ${q.done ? 'text-[#5b5650]' : 'text-[#333333]'}">
+                class="wk-task-row group ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
+                <div class="group/row flex items-stretch h-[23px] overflow-hidden border-b border-[#ecece8] ${q.done ? 'text-[#5b5650]' : 'text-[#333333]'}">
                   <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${q.id}" data-wk-cat-kind="bottom"
                     class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
                     title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(q.done, qCol)}</button>
-                  <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 py-[1px]">
+                  <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                     ${qCol ? `<span class="mt-[5px] w-[5px] h-[5px] rounded-full shrink-0" style="background:${qCol};"></span>` : ''}
                     <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
                       data-wk-title="1" title="${escapeHtml(q.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
@@ -2494,7 +2563,7 @@
           });
           if (hasInlineQ) {
             qRows.push(`
-              <div class="flex items-stretch h-[26px] border-b border-[#d4d4d4] bg-[#fafafa]">
+              <div class="flex items-stretch h-[23px] border-b border-[#d4d4d4] bg-[#fafafa]">
                 <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                 <div class="flex items-center flex-1 min-w-0 px-1.5 py-[2px]">
                   <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="bottom" type="text"
@@ -2507,7 +2576,7 @@
           const emptyCount = Math.max(0, 4 - allQ.length - (hasInlineQ ? 1 : 0));
           for (let e = 0; e < emptyCount; e++) {
             qRows.push(`
-              <div class="flex items-stretch h-[26px] border-b border-[#ecece8] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
+              <div class="flex items-stretch h-[23px] border-b border-[#ecece8] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
                 <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                 <div class="flex-1 min-w-0"></div>
               </div>
@@ -2542,7 +2611,7 @@
               }
               const isNowCell = isTodayCol && nowMinTotal >= cStart && nowMinTotal < cEnd;
               if (isNowCell) titleAttr = `지금 (${minToLabel(cStart)}–${minToLabel(cEnd)})` + (hit ? ` · ${hit.title}` : '');
-              return `<div class="h-[21px] ${borderCls} ${isNowCell ? 'dg-now-hatch' : ''}" data-dg-cell-date="${wds}" data-dg-cell-min="${cStart}" style="${style}" title="${escapeHtml(titleAttr)}"></div>`;
+              return `<div class="aspect-square w-full ${borderCls} ${isNowCell ? 'dg-now-hatch' : ''}" data-dg-cell-date="${wds}" data-dg-cell-min="${cStart}" style="${style}" title="${escapeHtml(titleAttr)}"></div>`;
             }).join('');
 
             const segs = blocks
@@ -2606,17 +2675,17 @@
 
               <!-- TOP TASK ZONE: 1..6 Core Tasks -->
               <div data-lasso-zone="${wds}" data-lasso-kind="top"
-                class="wk-lasso-zone relative px-0 py-0 h-[156px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
+                class="wk-lasso-zone relative px-0 py-0 h-[138px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none' : (addTaskMode ? 'cursor-text' : '')}">
                 ${renderWeekTopTasks(tasks, wds)}
               </div>
 
               <!-- BOTTOM TASK ZONE: "-" Quick Tasks -->
               <div data-lasso-zone="${wds}" data-lasso-kind="bottom"
-                class="wk-lasso-zone relative px-0 py-0 h-[104px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d8d8d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
+                class="wk-lasso-zone relative px-0 py-0 h-[92px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d8d8d4] ${lassoMode ? 'cursor-crosshair select-none' : (addTaskMode ? 'cursor-text' : '')}">
                 ${renderWeekQuickTasks(qtasks, wds)}
               </div>
 
-              <div class="bg-white shrink-0">
+              <div class="bg-white shrink-0 max-h-[252px] overflow-y-auto custom-scroll">
                 ${renderMiniDayGrid(blocks, wds, i === 0)}
               </div>
 
@@ -2633,7 +2702,7 @@
                     <div class="flex items-start gap-1 border-b border-[#f0f0ec] last:border-b-0 pb-1 last:pb-0">
                       <span class="text-[10px] font-bold text-[#656565] w-3.5 shrink-0 leading-[18px] select-none">${row.label}:</span>
                       <textarea data-kpt-date="${wds}" data-kpt-field="${row.k}" data-kpt-fixed="1" placeholder="${row.ph}"
-                        class="font-wish w-full min-w-0 h-[38px] bg-transparent text-[10px] leading-[18px] py-0 m-0 text-[#222] placeholder:text-[#c4c4c0] focus:outline-none resize-none overflow-y-auto custom-scroll block">${escapeHtml(val)}</textarea>
+                        class="font-wish w-full min-w-0 h-[30px] bg-transparent text-[10px] leading-[18px] py-0 m-0 text-[#222] placeholder:text-[#c4c4c0] focus:outline-none resize-none overflow-y-auto custom-scroll block">${escapeHtml(val)}</textarea>
                     </div>
                   `;
                 }).join('')}
@@ -2644,7 +2713,7 @@
 
         return `
           <!-- GoodNotes-style Floating Tool Pill (follows scroll!) -->
-          <div id="wk-floating-pill" class="fixed top-[66px] left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 pointer-events-none origin-top will-change-transform">
+          <div id="wk-floating-pill" class="fixed bottom-5 right-6 z-50 flex flex-col-reverse items-end gap-1.5 pointer-events-none origin-bottom-right will-change-transform">
             <div class="pointer-events-auto flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/95 backdrop-blur border border-[#e3e3e3] shadow-[0_6px_22px_rgba(0,0,0,0.09)]">
               <button id="wk-lasso-btn" class="h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium transition-colors ${lassoMode ? 'bg-[#656565] text-white' : 'text-[#444] hover:bg-[#f2f2f2]'}" title="올가미 선택 및 이동">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><path d="M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
@@ -2658,7 +2727,7 @@
             </div>
             ${lassoMode ? `
               <div class="pointer-events-auto flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 backdrop-blur border border-[#e3e3e3] shadow-[0_4px_14px_rgba(0,0,0,0.06)] text-[11px] text-[#333]">
-                <span class="whitespace-nowrap">${lassoSelectedIds.size > 0 ? `${lassoSelectedIds.size}개 선택 — 점선 안을 드래그하세요` : '할 일을 점선으로 둘러싸 선택 (탭 가능)'}</span>
+                <span class="whitespace-nowrap">${lassoSelectedIds.size > 0 ? `${lassoSelectedIds.size}개 선택 — 점선 안을 드래그하세요` : '애플펜슬로 둘러싸 선택 (손가락: 확대·이동)'}</span>
                 ${lassoSelectedIds.size > 0 ? `<button id="wk-lasso-clear" class="text-[#888] hover:text-[#111] font-medium">해제</button>` : ''}
                 <button id="wk-lasso-done" class="px-2 py-0.5 rounded-full bg-[#656565] text-white font-medium">완료</button>
               </div>
@@ -2670,11 +2739,11 @@
             ` : '')}
           </div>
 
-          <div class="space-y-3 pt-1">
+          <div class="space-y-2">
             ${renderWeeklyHeader(rangeTitle, weekStart, ds)}
-            <div class="grid grid-cols-1 xl:grid-cols-[1fr_268px] gap-3 items-start">
-              <!-- LEFT: 7-Column Weekly Table (Today highlight + 1~6/general split + DayGrid + KPT) -->
-              <div class="bg-white border border-[#cfcfcf] rounded-2xl overflow-hidden min-w-0">
+            <div class="grid grid-cols-1 xl:grid-cols-[268px_1fr] gap-3 items-start">
+              <!-- RIGHT (Main): 7-Column Weekly Table (Today highlight + 1~6/general split + DayGrid + KPT) -->
+              <div class="order-1 xl:order-2 bg-white border border-[#cfcfcf] rounded-2xl overflow-hidden min-w-0">
                 <div class="overflow-x-auto custom-scroll">
                   <div class="grid grid-cols-7 min-w-[910px]">
                     ${cols}
@@ -2682,8 +2751,8 @@
                 </div>
               </div>
 
-              <!-- RIGHT: Soram Weekly Sidebar (Month + Weekly goals / Next week + Mini Calendar + Live Habit Tracker) -->
-              <aside class="flex flex-col gap-3 min-w-0">
+              <!-- LEFT: Soram Weekly Sidebar (Month + Weekly goals / Next week + Mini Calendar + Live Habit Tracker) -->
+              <aside class="order-2 xl:order-1 flex flex-col gap-3 min-w-0">
                 ${(() => {
                   ensureExtraState();
                   const curMo = weObj.getMonth();
@@ -2699,7 +2768,15 @@
                     const dow = new Date(2027, curMo, d).getDay();
                     const isTd = cds === todayDs;
                     const isInWk = weekDates.includes(cds);
-                    mcCells.push(`<button type="button" data-jump-date="${cds}" class="text-[8.5px] leading-[15px] h-[15px] rounded-full tabular-nums flex items-center justify-center ${isTd ? 'bg-[#111] text-white font-semibold' : isInWk ? 'bg-[#f0f0ee] text-[#222] font-medium' : dow === 6 ? 'text-[#4b6cb7]' : dow === 0 ? 'text-[#c95c55]' : 'text-[#555]'}">${d}</button>`);
+                    const prevInWk = (dow !== 1 && d > 1) && weekDates.includes(`2027-${pad2(curMo + 1)}-${pad2(d - 1)}`);
+                    const nextInWk = (dow !== 0 && d < md) && weekDates.includes(`2027-${pad2(curMo + 1)}-${pad2(d + 1)}`);
+                    const wkShape = !isInWk ? '' : (
+                      prevInWk && nextInWk ? 'bg-[#e8e8e4] rounded-none'
+                      : !prevInWk && nextInWk ? 'bg-[#e8e8e4] rounded-l-full'
+                      : prevInWk && !nextInWk ? 'bg-[#e8e8e4] rounded-r-full'
+                      : 'bg-[#e8e8e4] rounded-full'
+                    );
+                    mcCells.push(`<button type="button" data-jump-date="${cds}" class="text-[8.5px] leading-[16px] h-[16px] tabular-nums flex items-center justify-center ${wkShape} ${isInWk ? 'font-semibold text-[#111]' : (dow === 6 ? 'text-[#4b6cb7]' : dow === 0 ? 'text-[#c95c55]' : 'text-[#555]')}">${isTd ? `<span class="inline-flex items-center justify-center w-[15px] h-[15px] rounded-full bg-[#111] text-white font-bold leading-none">${d}</span>` : d}</button>`);
                   }
                   const getHbCol = (h) => {
                     if (!h || !h.catId) return '#c5c5bf';
@@ -2738,23 +2815,8 @@
                   }).join('');
 
                   return `
-                    <!-- Centered Month Title (click to return to Monthly) -->
-                    <div class="text-center pt-1">
-                      <button type="button" data-month="${curMo}" class="text-[19px] font-bold tracking-tight text-[#222] hover:opacity-70 transition-opacity leading-none" title="월간 페이지로 돌아가기">${MONTHS_EN[curMo]}</button>
-                    </div>
-
-                    <!-- Side-by-side: Weekly goals / Next week  +  Mini Calendar -->
+                    <!-- Side-by-side: Mini Calendar (LEFT) + Weekly goals / Next week (RIGHT) -->
                     <div class="grid grid-cols-2 gap-2 items-stretch">
-                      <div class="bg-white border border-[#cfcfcf] rounded-xl p-2 flex flex-col min-h-[168px]">
-                        <div class="text-[9.5px] font-medium text-[#666] mb-1">Weekly goals</div>
-                        <textarea data-wf-simple="${weekStart}:focus" rows="3" placeholder="이번 주 목표..."
-                          class="font-wish w-full flex-1 bg-transparent text-[10px] leading-[1.35] text-[#444] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(wf.focus || '')}</textarea>
-                        <div class="border-t border-dashed border-[#dcdcd8] my-1.5"></div>
-                        <div class="text-[9.5px] font-medium text-[#777] mb-1">▸ Next week</div>
-                        <textarea data-wf-simple="${weekStart}:nextWeek" rows="2" placeholder="다음 주 미리보기..."
-                          class="font-wish w-full bg-transparent text-[10px] leading-[1.35] text-[#444] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(wf.nextWeek || '')}</textarea>
-                      </div>
-
                       <div class="flex flex-col">
                         <div class="flex items-center gap-0.5 px-1">
                           <button type="button" data-nav="yearly" class="flex-1 py-0.5 rounded-t-md bg-[#dcdcd9] hover:bg-[#cfcfcb] text-[8.5px] font-medium text-[#555]">2027</button>
@@ -2764,8 +2826,38 @@
                           <div class="grid grid-cols-7 text-[7px] text-center text-[#999] font-medium mb-1">
                             <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="text-[#4b6cb7]">S</span><span class="text-[#c95c55]">S</span>
                           </div>
-                          <div class="grid grid-cols-7 gap-y-[2px]">${mcCells.join('')}</div>
+                          <div class="grid grid-cols-7 gap-y-[3px]">${mcCells.join('')}</div>
+                          ${(() => {
+                            const moKey = `2027-${pad2(curMo + 1)}`;
+                            const moList = getTaskList('monthly', moKey) || [];
+                            const moItemsHtml = moList.length === 0
+                              ? `<div class="text-[8.5px] text-[#c8c8c2] py-0.5">월간 목표가 아직 없어요</div>`
+                              : moList.map(mt => {
+                                  const mc = mt.catId ? (state.wishCategories || []).find(c => c.id === mt.catId) : null;
+                                  const mCol = mc ? mc.color : '#c5c5bf';
+                                  return `<div class="flex items-start gap-1 py-[1.5px] text-[9px] leading-[1.3] ${mt.done ? 'text-[#aaa]' : 'text-[#444]'}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 mt-[3.5px]" style="background:${mCol};"></span>
+                                    <span class="font-wish flex-1 min-w-0 truncate ${mt.done ? 'line-through' : ''}" title="${escapeHtml(mt.title)}">${escapeHtml(mt.title)}</span>
+                                  </div>`;
+                                }).join('');
+                            return `
+                              <div class="border-t border-dashed border-[#ecece7] mt-2 pt-1.5 flex-1 min-h-[58px] flex flex-col">
+                                <button type="button" data-month="${curMo}" class="text-left text-[8px] font-semibold text-[#999] hover:text-[#111] tracking-wide mb-0.5 transition-colors" title="월간 목표 수정하러 가기">${MONTHS_EN[curMo]} Goals ▸</button>
+                                <div class="max-h-[76px] overflow-y-auto custom-scroll pr-0.5 space-y-[1px]">${moItemsHtml}</div>
+                              </div>
+                            `;
+                          })()}
                         </div>
+                      </div>
+
+                      <div class="bg-white border border-[#cfcfcf] rounded-xl p-2 flex flex-col min-h-[168px]">
+                        <div class="text-[9.5px] font-medium text-[#666] mb-1">Weekly goals</div>
+                        <textarea data-wf-simple="${weekStart}:focus" rows="3" placeholder="이번 주 목표..."
+                          class="font-wish w-full flex-1 bg-transparent text-[10px] leading-[1.35] text-[#444] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(wf.focus || '')}</textarea>
+                        <div class="border-t border-dashed border-[#dcdcd8] my-1.5"></div>
+                        <div class="text-[9.5px] font-medium text-[#777] mb-1">▸ Next week</div>
+                        <textarea data-wf-simple="${weekStart}:nextWeek" rows="2" placeholder="다음 주 미리보기..."
+                          class="font-wish w-full bg-transparent text-[10px] leading-[1.35] text-[#444] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(wf.nextWeek || '')}</textarea>
                       </div>
                     </div>
 
@@ -2793,12 +2885,15 @@
       const blocks = (state.timeBlocks[ds] || []).slice().sort((a, b) => a.startMin - b.startMin);
       const totalBlockMin = blocks.reduce((acc, b) => acc + Math.max(0, b.endMin - b.startMin), 0);
 
-      const catButtons = getDaygridCats().map(c => `
-        <button data-select-cat="${c.id}" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${state.activeCategory === c.id ? 'shadow-[0_0_0_1px_rgba(38,38,36,0.2)]' : 'border-[#efefec] bg-white text-[#666] hover:bg-[#f8f8f6]'}"
-                style="${state.activeCategory === c.id ? `background:${c.bg}; border-color:${c.border}; color:${c.text};` : ''}">
-          <span class="w-2 h-2 rounded-full shrink-0" style="background:${(state.activeCategory === c.id && c.text === '#ffffff') ? '#ffffff' : c.dot}"></span>${c.label}
-        </button>
-      `).join('');
+      const catButtons = getDaygridCats().map(c => {
+        const isAct = state.activeCategory === c.id;
+        const dotBg = isAct ? (c.text === '#ffffff' ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.28)') : c.bg;
+        return `
+        <button data-select-cat="${c.id}" class="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all ${isAct ? 'border border-transparent shadow-[0_1px_3px_rgba(0,0,0,0.10)]' : 'border border-[#e6e6e1] bg-white text-[#555] hover:bg-[#f7f7f4]'}"
+                style="${isAct ? `background:${c.bg}; color:${c.text};` : ''}">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background:${dotBg}; ${!isAct ? 'box-shadow:inset 0 0 0 1px rgba(0,0,0,0.10);' : ''}"></span>${escapeHtml(c.label)}
+        </button>`;
+      }).join('');
 
       // Build 24 horizontal rows x 6 cells (10 minutes per column!)
       const dailyNowDt = new Date();
@@ -2849,198 +2944,251 @@
         `;
       }).join('');
 
-      const habitRows = state.habits.map((h, hIdx) => {
-        const boxes = weekDates.map((wds, di) => {
-          const on = !!(h.checks && h.checks[wds]);
-          return `<button data-action="toggle-habit-week" data-habit="${hIdx}" data-date="${wds}"
-                          class="h-6 rounded border text-[10px] font-semibold transition-colors ${on ? 'bg-[#111111] border-[#111111] text-white' : 'bg-[#fafaf8] border-[#e0e0da] text-[#888] hover:border-[#111111]'}">
-                    ${DAYS_MON_EN[di][0]}
-                  </button>`;
+      const dailyGetHbCol = (h) => {
+        if (!h || !h.catId) return '#c5c5bf';
+        const c = (state.wishCategories || []).find(x => x.id === h.catId);
+        return c ? c.color : '#c5c5bf';
+      };
+      const dailyGetHbSt = (v) => (v === 2 ? 2 : (v === 1 || v === true ? 1 : 0));
+      const habitRows = (state.habits || []).map((h, hIdx) => {
+        const hc = dailyGetHbCol(h);
+        const wkBtns = weekDates.map((wds, di) => {
+          const st = dailyGetHbSt(h.checks && h.checks[wds]);
+          const dayL = DAYS_MON_EN[di][0];
+          return `<button type="button" data-action="toggle-habit-week-3" data-habit="${hIdx}" data-date="${wds}"
+            class="flex-1 h-[21px] rounded-[5px] border border-[#e6e6e2] bg-white hover:bg-[#f7f7f5] flex items-center justify-center transition-colors"
+            title="${wds} · 탭: ♥ 완료 → ✕ 패스 → 비움">
+            ${st === 1
+              ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="${hc}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
+              : st === 2
+              ? `<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="#d68c84" stroke-width="4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`
+              : `<span class="text-[8.5px] text-[#bbb] font-medium">${dayL}</span>`
+            }
+          </button>`;
         }).join('');
         return `
-          <div class="py-1.5 border-b border-[#efefe9] last:border-b-0">
-            <div class="text-[11px] font-medium text-[#444] truncate mb-1">${escapeHtml(h.name)}</div>
-            <div class="grid grid-cols-7 gap-1">${boxes}</div>
+          <div class="py-1.5 border-b border-[#efefef] last:border-b-0">
+            <div class="flex items-center gap-1.5 mb-1 px-0.5">
+              <span class="w-4 h-4 rounded-full bg-[#f5f5f3] flex items-center justify-center shrink-0">
+                <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="${hc}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </span>
+              <span class="font-wish text-[11px] text-[#333] flex-1 min-w-0 truncate">${escapeHtml(h.name || `습관 ${hIdx+1}`)}</span>
+              <button type="button" data-jump-habit="${hIdx}" class="text-[#999] hover:text-[#111] text-[10px] leading-none px-0.5 shrink-0" title="해빗 차트로 이동">▸</button>
+            </div>
+            <div class="flex items-center gap-1">${wkBtns}</div>
           </div>
         `;
       }).join('');
 
       return `
-        <div class="space-y-3">
+        <div class="space-y-2">
           ${renderWeeklyHeader(rangeTitle, weekStart, ds)}
 
           <!-- 7-Day Selector Strip -->
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">${dayStrip}</div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">${dayStrip}</div>
 
-          <!-- Main Split Workspace: Infinite Task Tree (Left) + DayGrid 10-min Timeline (Right) -->
-          <div class="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] gap-4 items-start">
+          <!-- 3-Column Daily Workspace: [Left: Frog/Rejection + Habit + Weekly Goals] [Center: BIG 3 + Tasks] [Right: DayGrid + KPT + Diary] -->
+          <div class="grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)_288px] xl:grid-cols-[264px_minmax(0,1fr)_308px] gap-3.5 items-start">
 
-            <!-- LEFT: Infinite Scroll + Unlimited Nested Task Tree -->
-            <section class="lg:order-2 bg-white border border-[#e8e8e4] rounded-2xl flex flex-col lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-92px)]">
-              <div class="p-4 pb-3 border-b border-[#ecece6]">
-                <div class="flex items-center justify-between gap-2 mb-2.5">
-                  <div>
-                    <h2 class="text-base sm:text-lg font-semibold tracking-tight text-[#111111] flex items-center gap-2">
-                      ${dObj.getMonth() + 1}월 ${dObj.getDate()}일 (${DAYS_KO[dObj.getDay()]}) 할 일
-                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#f2f2f2] text-[#111111] tabular-nums">${tStats.done}/${tStats.total}</span>
-                    </h2>
-                    
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="btn-carry-over" title="미완료 할 일을 다음 날로 복사" class="px-2.5 py-1.5 rounded-lg border border-[#deded9] bg-[#fafaf8] text-[11px] font-semibold text-[#444] hover:bg-[#111111] hover:text-white transition-colors">
-                      내일로 이월 →
-                    </button>
-                  </div>
+            <!-- LEFT COLUMN: Date + Frog/Rejection + Weekly Habit Tracker + Weekly Goals -->
+            <aside class="flex flex-col gap-3">
+              <div class="bg-white border border-[#e8e8e4] rounded-2xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 px-0.5">
+                  <h2 class="text-[15.5px] font-bold tracking-tight text-[#111111] flex items-center gap-1.5">
+                    ${dObj.getMonth() + 1}월 ${dObj.getDate()}일 (${DAYS_KO[dObj.getDay()]})
+                    <span class="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full bg-[#f2f2ef] text-[#333] tabular-nums">${tStats.done}/${tStats.total}</span>
+                  </h2>
                 </div>
 
-                <!-- Today's Frog (EAT THE FROG) Card -->
+                <!-- Frog + Rejection Side-by-Side Row -->
                 ${(() => {
                   if (!state.dailyFrog) state.dailyFrog = {};
                   const frog = state.dailyFrog[ds] || { text: '', done: false };
+                  const rejTotal = Array.isArray(state.rejections) ? state.rejections.length : 0;
                   return `
-                    <div class="mb-2.5 rounded-xl border border-[#e3e3de] bg-[#fafaf8] px-3 py-2">
-                      <div class="flex items-center justify-between gap-2 mb-1">
-                        <div class="flex items-center gap-1.5">
-                          <span class="text-[11px] font-semibold text-[#333]">오늘의 개구리 🐸</span>
-                          <span class="text-[9px] font-medium tracking-wider text-[#9a9a94] uppercase">Eat the Frog</span>
+                    <div class="flex items-stretch gap-2">
+                      <div class="flex-1 min-w-0 rounded-xl border border-[#e8e8e4] bg-white px-2.5 py-2 flex flex-col justify-between">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                          <span class="text-[10.5px] font-semibold text-[#333] truncate">오늘의 개구리 🐸</span>
+                          ${frog.done ? `<span class="text-[8.5px] font-semibold px-1 py-[1px] rounded-full bg-[#e6f3e5] text-[#4b7c47] shrink-0">꿀꺽!</span>` : ''}
                         </div>
-                        ${frog.done ? `<span class="text-[9.5px] font-semibold px-1.5 py-[1px] rounded-full bg-[#e6f3e5] text-[#4b7c47]">꿀꺽 완료!</span>` : ''}
+                        <div class="flex items-center gap-1.5">
+                          <button type="button" id="btn-frog-toggle" data-frog-date="${ds}"
+                            class="w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition-colors ${frog.done ? 'bg-[#8ab084] text-white' : 'border border-[#d0d0ca] bg-white text-transparent hover:border-[#8ab084]'}"
+                            title="개구리 꿀꺽 완료 체크">
+                            <svg class="w-2.5 h-2.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.3 6.5-7"/></svg>
+                          </button>
+                          <input id="input-daily-frog" data-frog-date="${ds}" type="text"
+                            value="${escapeHtml(frog.text || '')}"
+                            placeholder="제일 하기 싫은 1가지"
+                            class="font-wish flex-1 min-w-0 bg-transparent text-[11.5px] leading-[1.3] focus:outline-none placeholder:text-[#b8b8b2] ${frog.done ? 'text-[#5b6e58]' : 'text-[#222]'}"
+                            style="${frog.done ? 'text-decoration:line-through;text-decoration-color:rgba(138,176,132,0.7);' : ''}" />
+                        </div>
                       </div>
-                      <div class="flex items-center gap-2">
-                        <button type="button" id="btn-frog-toggle" data-frog-date="${ds}"
-                          class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${frog.done ? 'bg-[#8ab084] text-white' : 'border border-[#d0d0ca] bg-white text-transparent hover:border-[#8ab084]'}"
-                          title="개구리 꿀꺽 완료 체크">
-                          <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.3 6.5-7"/></svg>
-                        </button>
-                        <input id="input-daily-frog" data-frog-date="${ds}" type="text"
-                          value="${escapeHtml(frog.text || '')}"
-                          placeholder="아침에 오늘 가장 하기 싫은 일 1개를 먼저 냠냠 처리!"
-                          class="font-wish flex-1 min-w-0 bg-transparent text-[12px] leading-[1.4] focus:outline-none placeholder:text-[#b8b8b2] ${frog.done ? 'text-[#5b6e58]' : 'text-[#222]'}"
-                          style="${frog.done ? 'text-decoration:line-through;text-decoration-color:rgba(138,176,132,0.7);' : ''}" />
-                      </div>
+                      <button id="btn-open-rejection-modal" data-rej-date="${ds}" type="button"
+                        title="거절 +1 EXP 기록 (통계에만 바로 저장돼요)"
+                        class="w-[60px] shrink-0 rounded-xl border border-[#d8d8d3] bg-white hover:bg-[#111] hover:text-white hover:border-[#111] transition-colors flex flex-col items-center justify-center gap-0.5 py-2 group">
+                        <span class="text-[11px] font-bold leading-none">거절</span>
+                        <span class="text-[10px] font-semibold text-[#777] group-hover:text-neutral-200 leading-none">+1</span>
+                        <span class="text-[8.5px] text-[#999] group-hover:text-neutral-300 tabular-nums leading-none mt-0.5">${rejTotal}/1000</span>
+                      </button>
                     </div>
                   `;
                 })()}
+              </div>
 
-                <!-- Prominent Rejection +1 Button (No rejection text shown on Daily!) -->
-                ${(() => {
-                  const rejTotal = Array.isArray(state.rejections) ? state.rejections.length : 0;
-                  const rejPct = Math.min(100, (rejTotal / 1000) * 100);
-                  return `
-                    <button id="btn-open-rejection-modal" data-rej-date="${ds}" type="button"
-                      class="mb-2.5 w-full flex flex-col gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#d8d8d3] bg-white hover:bg-[#f7f7f4] active:scale-[0.99] transition-all text-left group shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                      <div class="w-full flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
-                          <span class="w-6 h-6 rounded-full bg-[#111111] text-white flex items-center justify-center text-[11px] font-bold shrink-0 group-hover:bg-[#333] transition-colors">+1</span>
-                          <div class="min-w-0">
-                            <div class="text-[12.5px] font-bold text-[#111111] leading-tight">거절 +1 EXP 기록하기</div>
-                            <div class="text-[9.5px] text-[#9a9a94] leading-tight mt-0.5">통계에만 바로 저장돼요 · 오늘 화면엔 안 보여요</div>
-                          </div>
+              <!-- Weekly Habit Tracker (synced with Weekly & Habit Chart) -->
+              <div class="bg-white border border-[#e8e8e4] rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11.5px] font-bold text-[#333]">Habit Tracker</span>
+                  <span class="text-[9.5px] text-[#9a9a94]">이번 주 자동 연동</span>
+                </div>
+                <div class="max-h-[320px] overflow-y-auto custom-scroll pr-0.5">${habitRows}</div>
+              </div>
+
+              <!-- Weekly Goals (synced with Weekly) -->
+              <div class="bg-white border border-[#e8e8e4] rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11.5px] font-bold text-[#333]">Weekly 목표</span>
+                  <span class="text-[9.5px] text-[#9a9a94]">주간 목표</span>
+                </div>
+                <textarea data-wf-simple="${weekStart}:focus" rows="3" placeholder="이번 주 핵심 목표를 적어보세요..."
+                  class="font-wish w-full px-2 py-1 text-[11px] leading-[1.4] bg-white border border-[#ecece8] rounded-xl resize-none focus:outline-none focus:border-[#111]">${escapeHtml((getWeeklyFocus(weekStart).focus) || state.weeklyGoals[weekStart] || '')}</textarea>
+              </div>
+            </aside>
+
+            <!-- CENTER COLUMN (Widest): BIG 3 + Today's Infinite Task Tree -->
+            <section class="bg-white border border-[#e8e8e4] rounded-2xl flex flex-col min-h-[480px] lg:sticky lg:top-[64px] lg:max-h-[calc(100vh-84px)]">
+              <!-- BIG 3 Card -->
+              ${(() => {
+                if (!state.dailyBig3) state.dailyBig3 = {};
+                if (!Array.isArray(state.dailyBig3[ds]) || state.dailyBig3[ds].length !== 3) {
+                  const prev = Array.isArray(state.dailyBig3[ds]) ? state.dailyBig3[ds] : [];
+                  state.dailyBig3[ds] = [prev[0] || '', prev[1] || '', prev[2] || ''];
+                }
+                const big3 = state.dailyBig3[ds];
+                return `
+                  <div class="px-4 pt-3.5 pb-3 border-b border-[#ecece6]">
+                    <div class="flex items-center justify-between mb-2">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[11.5px] font-bold tracking-wide text-[#222]">BIG 3</span>
+                        <span class="text-[9.5px] text-[#9a9a94]">오늘 가장 중요한 3가지</span>
+                      </div>
+                      <button id="btn-carry-over" title="미완료 할 일을 다음 날로 복사" class="px-2.5 py-1 rounded-lg border border-[#e6e6e1] bg-white text-[10.5px] font-semibold text-[#555] hover:bg-[#111111] hover:text-white hover:border-[#111111] transition-colors">
+                        내일로 이월 →
+                      </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                      ${big3.map((val, bi) => `
+                        <div class="flex items-center gap-1.5 bg-white border border-[#ecece8] focus-within:border-[#111] rounded-lg px-2 py-1.5 transition-colors">
+                          <span class="text-[11px] font-semibold text-[#888] tabular-nums shrink-0 leading-none">${bi + 1}.</span>
+                          <input type="text" data-big3-date="${ds}" data-big3-idx="${bi}" value="${escapeHtml(val || '')}"
+                            placeholder="중요 할 일 ${bi + 1}"
+                            class="font-wish flex-1 min-w-0 bg-transparent text-[11.5px] text-[#222] placeholder:text-[#bebeb8] focus:outline-none truncate" />
+                          <button type="button" data-big3-pick="${bi}" data-big3-date="${ds}" title="아래 Task 목록에서 불러오기"
+                            class="shrink-0 w-4 h-4 rounded hover:bg-[#ecece8] text-[#a0a09a] hover:text-[#111] flex items-center justify-center text-[10px] leading-none">▾</button>
                         </div>
-                        <span class="text-[12px] font-bold text-[#222] tabular-nums shrink-0">${rejTotal.toLocaleString()} <span class="text-[10px] font-normal text-[#999]">/ 1,000</span></span>
-                      </div>
-                      <div class="w-full h-1.5 rounded-full bg-[#ededeb] overflow-hidden">
-                        <div class="h-full rounded-full bg-[#444444] transition-all" style="width:${rejPct.toFixed(1)}%"></div>
-                      </div>
-                    </button>
-                  `;
-                })()}
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              })()}
 
-                <!-- Add Root Task Form -->
+              <!-- Add Root Task & Filter Bar -->
+              <div class="px-4 pt-3 pb-2.5 border-b border-[#f0f0ec]">
                 <form id="form-add-task" class="flex gap-1.5">
                   <input id="input-new-task" type="text" placeholder="새 할 일 입력 (Enter)"
-                         class="flex-1 min-w-0 px-3.5 py-2.5 text-[15px] border border-[#d8d8d3] rounded-xl focus:outline-none focus:border-[#111111]" />
+                         class="flex-1 min-w-0 px-3.5 py-2 text-[14px] border border-[#d8d8d3] rounded-xl focus:outline-none focus:border-[#111111]" />
                   <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#111111] text-white text-xs font-semibold hover:bg-[#1f1f1e] shrink-0">추가</button>
                 </form>
 
-                <!-- Filter & Tools Row -->
-                <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
                   <div class="flex items-center gap-1">
                     ${[
                       { id: 'all', label: '전체' },
                       { id: 'todo', label: '미완료' },
                       { id: 'done', label: '완료' }
                     ].map(f => `
-                      <button data-task-filter="${f.id}" class="px-2.5 py-1 rounded-full text-[11px] font-medium ${state.taskFilter === f.id ? 'bg-[#f0f0ec] text-[#111111] font-semibold' : 'text-[#888] hover:bg-[#f6f6f3]'}">${f.label}</button>
+                      <button data-task-filter="${f.id}" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium ${state.taskFilter === f.id ? 'bg-[#f0f0ec] text-[#111111] font-semibold' : 'text-[#888] hover:bg-[#f6f6f3]'}">${f.label}</button>
                     `).join('')}
                   </div>
                   <div class="flex items-center gap-1">
-                    <button id="btn-expand-all" class="px-2 py-1 rounded-md text-[10px] font-medium text-[#666] hover:bg-[#f0f0ea]">모두 펼치기</button>
-                    <button id="btn-collapse-all" class="px-2 py-1 rounded-md text-[10px] font-medium text-[#666] hover:bg-[#f0f0ea]">접기</button>
+                    <button id="btn-expand-all" class="px-2 py-0.5 rounded-md text-[10px] font-medium text-[#666] hover:bg-[#f0f0ea]">모두 펼치기</button>
+                    <button id="btn-collapse-all" class="px-2 py-0.5 rounded-md text-[10px] font-medium text-[#666] hover:bg-[#f0f0ea]">접기</button>
                   </div>
                 </div>
-                <input id="input-task-search" type="text" value="${escapeHtml(state.taskSearch)}" placeholder="할 일 검색..." class="w-full mt-2 px-2.5 py-1.5 text-xs bg-[#fafaf8] border border-[#e5e5e0] rounded-lg focus:outline-none focus:border-[#111111]" />
+                <input id="input-task-search" type="text" value="${escapeHtml(state.taskSearch)}" placeholder="할 일 검색..." class="w-full mt-2 px-2.5 py-1 text-xs bg-white border border-[#ecece8] rounded-lg focus:outline-none focus:border-[#111111]" />
               </div>
 
               <!-- Infinite Scrollable Task Tree Area -->
               <div id="task-tree-scroll" class="flex-1 overflow-y-auto custom-scroll p-3 min-h-[260px]">
                 ${renderTaskNodes(tasks, 'daily', ds, 0, true)}
               </div>
-
-              <!-- Compact Weekly Goals & Habit Tracker Drawer -->
-              <div class="border-t border-[#f0f0ec] bg-white rounded-b-2xl px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <div class="text-[11px] font-bold text-[#444] mb-1">Weekly Goals</div>
-                  <textarea id="wg-input" rows="3" placeholder="이번 주 핵심 목표..." class="w-full px-2.5 py-1.5 text-xs bg-white border border-[#e0e0da] rounded-lg resize-none focus:outline-none focus:border-[#111111]">${escapeHtml(state.weeklyGoals[weekStart] || '')}</textarea>
-                </div>
-                <div>
-                  <div class="text-[11px] font-bold text-[#444] mb-1">Habit Tracker (이번 주)</div>
-                  <div class="max-h-24 overflow-y-auto custom-scroll pr-1">${habitRows}</div>
-                </div>
-              </div>
             </section>
 
-            <!-- RIGHT: DayGrid Style 10-min / 5-min Interactive Timeline -->
-            <section class="lg:order-1 bg-white border border-[#e8e8e4] rounded-2xl flex flex-col overflow-hidden">
-              <div class="p-3 pb-2 border-b border-[#ecece6]">
-                <div class="flex items-center justify-between gap-1.5 mb-2">
-                  <h2 class="text-[13.5px] font-semibold tracking-tight text-[#111111] flex items-center gap-1.5">
-                    DayGrid
-                    <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#f2f2f2] text-[#111111] tabular-nums">${(totalBlockMin / 60).toFixed(1)}h</span>
-                  </h2>
-                  <div class="flex items-center gap-1 shrink-0">
-                    <button id="btn-open-dg-cat-editor" type="button" title="DayGrid 카테고리 색·이름 수정"
-                      class="text-[9.5px] font-semibold px-2 py-0.5 rounded-full border border-[#dfdfd9] bg-white text-[#555] hover:bg-[#111] hover:text-white hover:border-[#111] transition-colors">색·수정</button>
-                    <div class="text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-[#f2f2ec] text-[#555]">10분×6</div>
+            <!-- RIGHT COLUMN: DayGrid (1-line scrollable categories) + Pure White KPT + Diary Jump Button -->
+            <div class="flex flex-col gap-3">
+              <section class="bg-white border border-[#e8e8e4] rounded-2xl flex flex-col overflow-hidden">
+                <div class="p-2.5 pb-2 border-b border-[#ecece6]">
+                  <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                    <h2 class="text-[13px] font-semibold tracking-tight text-[#111111] flex items-center gap-1.5">
+                      DayGrid
+                      <span class="text-[9.5px] font-medium px-1.5 py-0.5 rounded-full bg-[#f2f2f2] text-[#111111] tabular-nums">${(totalBlockMin / 60).toFixed(1)}h</span>
+                    </h2>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button id="btn-open-dg-cat-editor" type="button" title="DayGrid 카테고리 색·이름 수정"
+                        class="text-[9.5px] font-semibold px-2 py-0.5 rounded-full border border-[#dfdfd9] bg-white text-[#555] hover:bg-[#111] hover:text-white hover:border-[#111] transition-colors">색·수정</button>
+                      <div class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#f2f2ec] text-[#666]">10분×6</div>
+                    </div>
+                  </div>
+                  <!-- 1-Line Horizontal Scrollable Category Strip -->
+                  <div class="flex items-center gap-1">
+                    <button id="dg-cat-prev" type="button" class="shrink-0 w-5 h-6 rounded-full hover:bg-[#f2f2ef] text-[#aaa] hover:text-[#333] flex items-center justify-center text-[13px] leading-none" title="이전 카테고리">‹</button>
+                    <div id="dg-cat-strip" class="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar scroll-smooth py-0.5">${catButtons}</div>
+                    <button id="dg-cat-next" type="button" class="shrink-0 w-5 h-6 rounded-full hover:bg-[#f2f2ef] text-[#aaa] hover:text-[#333] flex items-center justify-center text-[13px] leading-none" title="다음 카테고리">›</button>
                   </div>
                 </div>
-                <div class="flex flex-wrap gap-1">${catButtons}</div>
-              </div>
 
-              <!-- Column Minute Header -->
-              <div class="grid grid-cols-[40px_repeat(6,minmax(0,1fr))] text-center text-[11px] font-semibold text-[#999] bg-[#fafaf8] border-b border-[#e5e5e0] py-1 pr-1.5">
-                <div></div><div>00</div><div>10</div><div>20</div><div>30</div><div>40</div><div>50</div>
-              </div>
-
-              <!-- Scrollable 0 AM ~ 11 PM Horizontal 10-Min Matrix -->
-              <div id="daygrid-scroll" class="relative overflow-y-auto custom-scroll max-h-[760px] bg-white">
-                <div id="daygrid-matrix" class="dg-matrix" data-grid-date="${ds}">
-                  ${hourRows}
+                <!-- Column Minute Header -->
+                <div class="grid grid-cols-[40px_repeat(6,minmax(0,1fr))] text-center text-[10px] font-semibold text-[#aaa] bg-white border-b border-[#e8e8e4] py-1 pr-1.5">
+                  <div></div><div>00</div><div>10</div><div>20</div><div>30</div><div>40</div><div>50</div>
                 </div>
-              </div>
 
-              <!-- Daily Review (KPT) synced with Weekly view -->
-              <div class="border-t border-[#ecece6] bg-[#fcfcfa] p-4 space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold tracking-wide text-[#444]">Daily Review · KPT</span>
-                  <span class="text-[10.5px] text-[#999]">주간 KPT 회고에 자동 반영</span>
+                <!-- Scrollable 0 AM ~ 11 PM Horizontal 10-Min Matrix -->
+                <div id="daygrid-scroll" class="relative overflow-y-auto custom-scroll max-h-[345px] bg-white">
+                  <div id="daygrid-matrix" class="dg-matrix" data-grid-date="${ds}">
+                    ${hourRows}
+                  </div>
+                </div>
+              </section>
+
+              <!-- Pure White Daily KPT Review (Matches Weekly KPT cleanly & 100% synced!) -->
+              <section class="bg-white border border-[#e8e8e4] rounded-2xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-2 pb-1 border-b border-[#f0f0ec]">
+                  <span class="text-[11.5px] font-bold tracking-wide text-[#222]">KPT Review</span>
+                  <button type="button" data-nav="diary"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#e2e2dd] bg-white hover:bg-[#111] hover:text-white hover:border-[#111] text-[10px] font-semibold text-[#555] transition-colors"
+                    title="오늘 일기장으로 바로 이동">
+                    <span>일기 쓰기</span>
+                    <span>→</span>
+                  </button>
                 </div>
                 ${[
-                  { k: 'k', label: 'K', ph: 'Keep - 오늘 잘한 점' },
-                  { k: 'p', label: 'P', ph: 'Problem - 아쉬웠던 점' },
-                  { k: 't', label: 'T', ph: 'Try - 내일 시도해볼 것' }
+                  { k: 'k', label: 'K', ph: 'Keep - 잘한 점' },
+                  { k: 'p', label: 'P', ph: 'Problem - 아쉬운 점' },
+                  { k: 't', label: 'T', ph: 'Try - 시도해볼 것' }
                 ].map(row => {
                   const val = getKpt(ds)[row.k] || '';
                   return `
-                    <div class="flex items-start gap-2">
-                      <span class="text-xs font-bold text-[#656565] w-4 shrink-0 leading-[1.6]">${row.label}:</span>
+                    <div class="flex items-start gap-2 border-b border-[#f3f3ef] last:border-b-0 pb-1.5 last:pb-0">
+                      <span class="text-[11px] font-bold text-[#656565] w-3.5 shrink-0 leading-[1.5]">${row.label}:</span>
                       <textarea data-kpt-date="${ds}" data-kpt-field="${row.k}" rows="1" placeholder="${row.ph}"
-                        class="w-full min-w-0 bg-white border border-[#e8e8e4] focus:border-[#111] rounded-lg px-2.5 py-1 text-xs leading-[1.5] text-[#222] placeholder:text-[#bbb] focus:outline-none resize-none overflow-hidden">${escapeHtml(val)}</textarea>
+                        class="font-wish w-full min-w-0 bg-transparent text-[11.5px] leading-[1.45] text-[#222] placeholder:text-[#c2c2bc] focus:outline-none resize-none overflow-hidden">${escapeHtml(val)}</textarea>
                     </div>
                   `;
                 }).join('')}
-              </div>
-            </section>
+              </section>
+            </div>
           </div>
         </div>
       `;
@@ -3048,26 +3196,31 @@
 
     function renderWeeklyHeader(rangeTitle, weekStart, ds) {
       ensureExtraState();
-      const mIdx = parseDateStr(ds).getMonth();
+      const midObj = parseDateStr(addDays(weekStart, 3));
+      const mIdx = midObj.getMonth();
       const mWeeks = getMonthWeekStarts(mIdx);
       const wf = getWeeklyFocus(weekStart);
       const wPills = mWeeks.map((ws, idx) => {
         const active = ws === weekStart;
-        return `<button data-select-date="${ws}" class="px-1.5 py-0.5 rounded text-[10px] font-medium tabular-nums transition-colors ${active ? 'bg-[#656565] text-white' : 'text-[#888] hover:bg-[#f0f0ee] hover:text-[#222]'}">W0${idx+1}</button>`;
+        return `<button data-select-date="${ws}" class="w-[34px] py-0.5 rounded-full text-[10.5px] font-medium tabular-nums text-center transition-colors ${active ? 'bg-[#111111] text-white font-semibold' : 'text-[#888] hover:text-[#111] hover:bg-[#efefeb]'}">${idx+1}주</button>`;
       }).join('');
 
       return `
-        <div class="px-1 pt-1 pb-2 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="btn-wk-range-home" title="주간 한눈에 템플릿으로 이동"
-                class="text-left text-xl sm:text-2xl font-semibold tracking-tight text-[#111111] hover:opacity-70 transition-opacity cursor-pointer">${rangeTitle}</button>
-              <div class="flex items-center gap-1">
-                <button data-select-date="${addDays(weekStart, -7)}" class="h-7 w-7 rounded-full text-[#888] hover:bg-[#f4f4f2] hover:text-[#222] flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-                <button data-select-date="${getTodayStr()}" class="h-7 px-2 rounded-full border border-[#e4e4e0] bg-white hover:bg-[#111] hover:text-white hover:border-[#111] text-[11px] font-semibold text-[#333] transition-colors">오늘</button>
-                <button data-select-date="${addDays(weekStart, 7)}" class="h-7 w-7 rounded-full text-[#888] hover:bg-[#f4f4f2] hover:text-[#222] flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+        <div class="px-1 pt-0.5 pb-1.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 min-h-[38px]">
+            <div class="flex flex-wrap items-center gap-3 min-w-0">
+              <button type="button" data-month="${mIdx}" title="월간 페이지로 돌아가기"
+                class="w-[140px] xl:w-[260px] text-left xl:text-center text-[22px] font-bold tracking-tight text-[#111111] hover:opacity-70 transition-opacity cursor-pointer shrink-0 leading-none">${MONTHS_EN[mIdx]}</button>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="btn-wk-range-home" title="주간 한눈에 템플릿으로 이동"
+                  class="w-[238px] text-left text-[17px] sm:text-[18px] font-semibold tracking-tight text-[#333] hover:text-[#111] transition-colors cursor-pointer whitespace-nowrap tabular-nums">${rangeTitle}</button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button data-select-date="${addDays(weekStart, -7)}" class="h-7 w-7 rounded-full text-[#888] hover:bg-[#f4f4f2] hover:text-[#222] flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                  <button data-select-date="${getTodayStr()}" class="h-7 px-2.5 rounded-full border border-[#e4e4e0] bg-white hover:bg-[#111] hover:text-white hover:border-[#111] text-[11px] font-semibold text-[#333] transition-colors whitespace-nowrap">오늘</button>
+                  <button data-select-date="${addDays(weekStart, 7)}" class="h-7 w-7 rounded-full text-[#888] hover:bg-[#f4f4f2] hover:text-[#222] flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                </div>
+                <div class="hidden sm:inline-flex items-center gap-0.5 ml-1 shrink-0 border-l border-[#e6e6e1] pl-2.5">${wPills}</div>
               </div>
-              <div class="hidden sm:inline-flex items-center gap-0.5 px-1 py-0.5 rounded-md bg-[#f8f8f6] border border-[#ededeb] ml-1">${wPills}</div>
             </div>
             <div class="flex items-center gap-2">
               <button id="wk-focus-toggle" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${state.showWeeklyFocusBar ? 'bg-[#656565] border-[#656565] text-white' : 'bg-white border-[#e5e5e0] text-[#666] hover:bg-[#f4f4f2]'}">
@@ -3157,70 +3310,72 @@
       ];
 
       return `
-        <div class="bg-white border border-[#e8e8e4] rounded-2xl overflow-hidden">
-          <div class="px-4 sm:px-6 py-3 border-b border-[#e5e5e0] flex flex-wrap items-center justify-between gap-2 bg-[#fafaf8]">
-            <div class="flex items-center gap-2">
-              <span class="text-lg font-bold italic text-[#111111]">${MONTHS_EN[mIdx]}</span>
-              <span class="text-xs text-[#888]">${curDate} (${DAYS_KO[parseDateStr(curDate).getDay()]})</span>
+        <div class="space-y-2.5">
+          <!-- Minimal Header matching Weekly aesthetic -->
+          <div class="px-1 pt-0.5 pb-1 flex flex-wrap items-center justify-between gap-2 min-h-[38px]">
+            <div class="flex items-baseline gap-2.5 shrink-0">
+              <span class="text-[22px] font-bold tracking-tight text-[#111111] leading-none">${MONTHS_EN[mIdx]}</span>
+              <span class="text-[13px] font-medium text-[#777] tabular-nums">${curDate} (${DAYS_KO[parseDateStr(curDate).getDay()]})</span>
             </div>
-            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">${dayNums}</div>
+            <div class="flex items-center gap-0.5 overflow-x-auto no-scrollbar max-w-full bg-white border border-[#e6e6e2] rounded-xl px-1.5 py-1">${dayNums}</div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-[240px_1fr_280px] divide-y lg:divide-y-0 lg:divide-x divide-[#ecece6]">
+          <!-- Crisp Pure-White 3-Column Stationery Card -->
+          <div class="bg-white border border-[#dfdfdc] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-[236px_minmax(0,1fr)_272px] divide-y lg:divide-y-0 lg:divide-x divide-[#ebebea]">
             <!-- Left Wellness Panel -->
-            <div class="p-4 space-y-5 bg-[#fcfcfa]">
+            <div class="p-4 sm:p-5 space-y-5 bg-white">
               <div>
-                <div class="text-[10px] font-bold tracking-wider uppercase text-[#777] mb-2">Today's Mood</div>
+                <div class="text-[10.5px] font-semibold tracking-wider uppercase text-[#888] mb-2.5">Today's Mood</div>
                 <div class="flex items-center justify-between gap-1">${moodBtns}</div>
               </div>
-              <div class="space-y-2 border-t border-[#ecece6] pt-4">
-                <div class="text-[10px] font-bold tracking-wider uppercase text-[#777]">Meals</div>
+              <div class="space-y-2.5 border-t border-[#f0f0ec] pt-4">
+                <div class="text-[10.5px] font-semibold tracking-wider uppercase text-[#888]">Meals</div>
                 ${['breakfast','lunch','dinner','snacks'].map(m => `
                   <div class="flex items-center gap-2">
-                    <span class="text-[10.5px] font-medium text-[#888] w-14 capitalize shrink-0">${m}</span>
+                    <span class="text-[10.5px] font-medium text-[#999] w-14 capitalize shrink-0">${m}</span>
                     <input data-dm-date="${curDate}" data-dm-meal="${m}" type="text" value="${escapeHtml((dm.meals && dm.meals[m]) || '')}" placeholder="-"
-                      class="w-full min-w-0 bg-transparent border-b border-[#e5e5e0] focus:border-[#111] text-[11.5px] text-[#111] py-0.5 focus:outline-none" />
+                      class="font-wish w-full min-w-0 bg-transparent border-b border-[#ecece8] focus:border-[#111] text-[12px] text-[#222] placeholder:text-[#ccc] py-0.5 focus:outline-none transition-colors" />
                   </div>
                 `).join('')}
               </div>
-              <div class="border-t border-[#ecece6] pt-4">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-[10px] font-bold tracking-wider uppercase text-[#777]">Water</span>
-                  <span class="text-[11px] font-medium tabular-nums text-[#333]">${(dm.water || 0) * 250} ml</span>
+              <div class="border-t border-[#f0f0ec] pt-4">
+                <div class="flex items-center justify-between mb-2.5">
+                  <span class="text-[10.5px] font-semibold tracking-wider uppercase text-[#888]">Water</span>
+                  <span class="text-[11px] font-medium tabular-nums text-[#444]">${(dm.water || 0) * 250} ml</span>
                 </div>
                 <div class="flex items-center justify-between">${drops}</div>
               </div>
-              <div class="space-y-2 border-t border-[#ecece6] pt-4">
-                <div class="text-[10px] font-bold tracking-wider uppercase text-[#777]">Workout</div>
+              <div class="space-y-2.5 border-t border-[#f0f0ec] pt-4">
+                <div class="text-[10.5px] font-semibold tracking-wider uppercase text-[#888]">Workout</div>
                 <input data-dm-date="${curDate}" data-dm-workout="activity" type="text" value="${escapeHtml((dm.workout && dm.workout.activity) || '')}" placeholder="운동 내용..."
-                  class="w-full bg-transparent border-b border-[#e5e5e0] focus:border-[#111] text-[11.5px] text-[#111] py-0.5 focus:outline-none" />
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[10.5px] text-[#888]">Time</span>
+                  class="font-wish w-full bg-transparent border-b border-[#ecece8] focus:border-[#111] text-[12px] text-[#222] placeholder:text-[#ccc] py-0.5 focus:outline-none transition-colors" />
+                <div class="flex items-center gap-1.5 pt-0.5">
+                  <span class="text-[10.5px] text-[#999]">Time</span>
                   <input data-dm-date="${curDate}" data-dm-workout="min" type="text" inputmode="numeric" value="${escapeHtml((dm.workout && dm.workout.min) || '')}" placeholder="0"
-                    class="w-16 bg-transparent border-b border-[#e5e5e0] focus:border-[#111] text-[11.5px] text-center tabular-nums text-[#111] py-0.5 focus:outline-none" />
-                  <span class="text-[10.5px] text-[#888]">min</span>
+                    class="w-14 bg-transparent border-b border-[#ecece8] focus:border-[#111] text-[11.5px] text-center tabular-nums text-[#222] py-0.5 focus:outline-none transition-colors" />
+                  <span class="text-[10.5px] text-[#999]">min</span>
                 </div>
               </div>
             </div>
 
             <!-- Center Ruled Diary -->
-            <div class="p-4 sm:p-5">
-              <div class="flex items-center justify-between mb-2">
-                <div class="text-xs font-bold tracking-wider uppercase text-[#444]">Diary</div>
-                <span class="text-[10.5px] text-[#999]">자동 저장됨</span>
+            <div class="p-5 sm:p-6 bg-white flex flex-col">
+              <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#f0f0ec]">
+                <div class="text-[11px] font-semibold tracking-wider uppercase text-[#555]">Diary</div>
+                <span class="text-[10.5px] text-[#aaa]">자동 저장</span>
               </div>
               <textarea id="diary-textarea" data-date="${curDate}" rows="16" placeholder="오늘의 기록을 자유롭게 적어보세요..."
-                class="w-full diary-lines px-2 py-0 text-sm text-[#111111] bg-transparent border-none focus:outline-none resize-y min-h-[480px]">${escapeHtml(state.diary[curDate] || '')}</textarea>
+                class="font-wish w-full flex-1 diary-lines px-1 py-0 text-[14px] text-[#222] placeholder:text-[#c8c8c2] bg-transparent border-none focus:outline-none resize-y min-h-[480px]">${escapeHtml(state.diary[curDate] || '')}</textarea>
             </div>
 
             <!-- Right 3-Minute Journal -->
-            <div class="p-4 space-y-4 bg-[#fcfcfa]">
-              <div class="text-xs font-bold tracking-wider uppercase text-[#444]">3-Minute Journal</div>
+            <div class="p-4 sm:p-5 space-y-4 bg-white">
+              <div class="text-[11px] font-semibold tracking-wider uppercase text-[#555] pb-2 border-b border-[#f0f0ec]">3-Minute Journal</div>
               ${prompts.map(p => `
-                <div>
-                  <div class="text-[11px] font-semibold text-[#555] mb-1">${p.title}</div>
+                <div class="space-y-1.5">
+                  <div class="text-[11px] font-medium text-[#666]">${p.title}</div>
                   <textarea data-dm-date="${curDate}" data-dm-journal="${p.k}" rows="3" placeholder="한 줄로 남겨보세요..."
-                    class="w-full bg-white border border-[#e5e5e0] focus:border-[#111] rounded-lg px-2.5 py-1.5 text-[11.5px] text-[#111] focus:outline-none resize-none">${escapeHtml((dm.journal && dm.journal[p.k]) || '')}</textarea>
+                    class="font-wish w-full bg-white border border-[#ebebea] focus:border-[#111] rounded-xl px-3 py-2 text-[12px] text-[#222] placeholder:text-[#c8c8c2] focus:outline-none resize-none transition-colors">${escapeHtml((dm.journal && dm.journal[p.k]) || '')}</textarea>
                 </div>
               `).join('')}
             </div>
@@ -3713,13 +3868,13 @@
         document.body.querySelectorAll('#wk-floating-pill').forEach(el => { if (el !== pill) el.remove(); });
         document.body.appendChild(pill);
       }
-      const hdr = document.querySelector('header');
-      const topOffset = hdr ? hdr.getBoundingClientRect().bottom + 8 : 66;
       pill.style.position = 'fixed';
-      pill.style.left = '50%';
-      pill.style.top = `${topOffset}px`;
-      pill.style.transform = 'translateX(-50%)';
-      pill.style.transformOrigin = 'top center';
+      pill.style.left = 'auto';
+      pill.style.right = '24px';
+      pill.style.top = 'auto';
+      pill.style.bottom = '20px';
+      pill.style.transform = 'none';
+      pill.style.transformOrigin = 'bottom right';
 
       updateZoomBadge();
       const resetBtn = document.getElementById('wk-zoom-reset-btn');
@@ -3789,6 +3944,8 @@
 
       document.addEventListener('touchstart', (ev) => {
         if (ev.touches.length === 2 && ev.target.closest('#diary-zoom-viewport')) {
+          const actInp = document.getElementById('wk-inline-add-input');
+          if (actInp) { actInp.blur(); }
           const vp = document.getElementById('diary-zoom-viewport');
           const root = document.getElementById('app-root');
           if (!vp || !root) return;
@@ -4827,6 +4984,48 @@
           render();
         });
       });
+      // Bind Quarterly Reset 3-category titles/colors (shared across 3 months of each quarter)
+      document.querySelectorAll('[data-qr-title]').forEach(el => {
+        el.addEventListener('input', () => {
+          ensureExtraState();
+          const [qi, si] = el.dataset.qrTitle.split(':').map(Number);
+          if (!state.quarterlyReset[qi]) state.quarterlyReset[qi] = [{ title: '', color: '#dfd8f8' }, { title: '', color: '#f1f5b8' }, { title: '', color: '#fad9cf' }];
+          state.quarterlyReset[qi][si].title = el.value;
+          saveState();
+        });
+      });
+      document.querySelectorAll('[data-qr-color]').forEach(el => {
+        el.addEventListener('input', () => {
+          ensureExtraState();
+          const [qi, si] = el.dataset.qrColor.split(':').map(Number);
+          if (!state.quarterlyReset[qi]) state.quarterlyReset[qi] = [{ title: '', color: '#dfd8f8' }, { title: '', color: '#f1f5b8' }, { title: '', color: '#fad9cf' }];
+          state.quarterlyReset[qi][si].color = el.value;
+          saveState();
+          const mottoEl = document.querySelector(`[data-mf-motto="${state.selectedMonth}:${si}"]`);
+          if (mottoEl) {
+            mottoEl.style.backgroundImage = `linear-gradient(transparent 28%, ${el.value}b8 28%, ${el.value}b8 92%, transparent 92%)`;
+          }
+        });
+      });
+      document.querySelectorAll('[data-mf-motto]').forEach(el => {
+        el.addEventListener('input', () => {
+          ensureExtraState();
+          const [mi, si] = el.dataset.mfMotto.split(':').map(Number);
+          if (!state.monthlyFocus[mi]) state.monthlyFocus[mi] = [{ motto: '', detail: '' }, { motto: '', detail: '' }, { motto: '', detail: '' }];
+          state.monthlyFocus[mi][si].motto = el.value;
+          saveState();
+        });
+      });
+      document.querySelectorAll('[data-mf-detail]').forEach(el => {
+        el.addEventListener('input', () => {
+          ensureExtraState();
+          const [mi, si] = el.dataset.mfDetail.split(':').map(Number);
+          if (!state.monthlyFocus[mi]) state.monthlyFocus[mi] = [{ motto: '', detail: '' }, { motto: '', detail: '' }, { motto: '', detail: '' }];
+          state.monthlyFocus[mi][si].detail = el.value;
+          saveState();
+        });
+      });
+
       document.querySelectorAll('[data-mo-ov-month]').forEach(el => {
         el.addEventListener('input', () => {
           const ov = getMonthOverview(Number(el.dataset.moOvMonth));
@@ -4959,68 +5158,89 @@
         });
       }
 
-      if (addTaskMode) {
+      // Direct Task input: Apple Pencil (or mouse) can tap any empty slot anytime;
+      // Finger touch ONLY zooms/scrolls unless '+' addTaskMode is explicitly toggled on!
+      if (!lassoMode) {
         document.querySelectorAll('[data-lasso-zone]').forEach(zone => {
-          zone.addEventListener('click', (ev) => {
+          let pdX = 0, pdY = 0, pdType = '';
+          zone.addEventListener('pointerdown', (ev) => {
+            pdX = ev.clientX;
+            pdY = ev.clientY;
+            pdType = ev.pointerType || '';
+          }, { passive: true });
+          zone.addEventListener('pointerup', (ev) => {
+            // Finger touch never opens keyboard/cursor in normal mode (zoom/scroll only!)
+            if (ev.pointerType === 'touch' && !addTaskMode) return;
+            if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+            // Ignore drags/scrolls
+            if (Math.hypot(ev.clientX - pdX, ev.clientY - pdY) > 10) return;
             if (ev.target.closest('button[data-wk-fold-id]')) return;
             if (ev.target.closest('button[data-wk-toggle-id]')) return;
+            if (ev.target.closest('button[data-wk-tdel-id]')) return;
             if (ev.target.closest('button[data-wk-qtoggle-id]')) return;
             if (ev.target.closest('button[data-wk-qdel-id]')) return;
             if (ev.target.closest('#wk-inline-add-input')) return;
+            // If tapping an existing task row without addTaskMode, let toggle/edit handle it
+            if (!addTaskMode && ev.target.closest('[data-wk-task-row]')) return;
             const wds = zone.dataset.lassoZone;
             const kind = zone.dataset.lassoKind;
             activeInlineAdd = { wds, kind };
             render();
           });
         });
+      }
 
-        const inlineInp = document.getElementById('wk-inline-add-input');
-        if (inlineInp) {
-          setTimeout(() => { inlineInp.focus(); }, 20);
-          let composing = false;
-          let submitted = false;
-          inlineInp.addEventListener('compositionstart', () => { composing = true; });
-          inlineInp.addEventListener('compositionend', () => { composing = false; });
-          const commitInlineTask = (keepOpen) => {
-            if (submitted) return;
-            const title = inlineInp.value.trim();
-            if (!title) {
-              if (!keepOpen) { activeInlineAdd = null; render(); }
-              return;
-            }
+      const inlineInp = document.getElementById('wk-inline-add-input');
+      if (inlineInp) {
+        setTimeout(() => { inlineInp.focus({ preventScroll: true }); }, 15);
+        let composing = false;
+        let submitted = false;
+        inlineInp.addEventListener('compositionstart', () => { composing = true; });
+        inlineInp.addEventListener('compositionend', () => { composing = false; });
+        const commitInlineTask = (keepOpen) => {
+          if (submitted) return;
+          const title = inlineInp.value.trim();
+          if (!title) {
+            if (!keepOpen) { activeInlineAdd = null; render(); }
+            return;
+          }
+          submitted = true;
+          const wds = inlineInp.dataset.inlineWds;
+          const kind = inlineInp.dataset.inlineKind;
+          if (kind === 'top') {
+            const list = getTaskList('daily', wds);
+            list.push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', children: [] });
+          } else {
+            state.quickTasks = state.quickTasks || {};
+            if (!state.quickTasks[wds]) state.quickTasks[wds] = [];
+            state.quickTasks[wds].push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', children: [] });
+          }
+          saveState();
+          activeInlineAdd = keepOpen ? { wds, kind } : null;
+          render();
+        };
+        inlineInp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' && !composing && !ev.isComposing) {
+            ev.preventDefault();
+            commitInlineTask(true);
+          } else if (ev.key === 'Escape') {
+            ev.preventDefault();
             submitted = true;
-            const wds = inlineInp.dataset.inlineWds;
-            const kind = inlineInp.dataset.inlineKind;
-            if (kind === 'top') {
-              const list = getTaskList('daily', wds);
-              list.push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', children: [] });
-            } else {
-              state.quickTasks = state.quickTasks || {};
-              if (!state.quickTasks[wds]) state.quickTasks[wds] = [];
-              state.quickTasks[wds].push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', children: [] });
-            }
-            saveState();
-            activeInlineAdd = keepOpen ? { wds, kind } : null;
+            activeInlineAdd = null;
             render();
-          };
-          inlineInp.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Enter' && !composing && !ev.isComposing) {
-              ev.preventDefault();
-              commitInlineTask(true);
-            } else if (ev.key === 'Escape') {
-              ev.preventDefault();
-              submitted = true;
+          }
+        });
+        inlineInp.addEventListener('blur', () => {
+          setTimeout(() => {
+            if (submitted) return;
+            if (inlineInp.value.trim()) {
+              commitInlineTask(false);
+            } else if (activeInlineAdd) {
               activeInlineAdd = null;
               render();
             }
-          });
-          inlineInp.addEventListener('blur', () => {
-            setTimeout(() => {
-              if (submitted) return;
-              if (inlineInp.value.trim()) commitInlineTask(false);
-            }, 80);
-          });
-        }
+          }, 90);
+        });
       }
 
       document.querySelectorAll('[data-wk-fold-id]').forEach(el => {
@@ -5325,6 +5545,7 @@
         const onStart = (ev) => {
           if (ev.target.closest('button[data-wk-fold-id]')) return;
           if (ev.target.closest('#wk-floating-pill')) return;
+          if (ev.pointerType === 'touch') return; // Finger is strictly for pinch-zoom & scroll!
           if (ev.pointerType === 'mouse' && ev.button !== 0) return;
           const zone = ev.currentTarget;
           const wds = zone.dataset.lassoZone;
@@ -5634,6 +5855,71 @@
           state.reviewSubTab = btn.dataset.reviewSubtab;
           saveState();
           render();
+        });
+      });
+      // DayGrid 1-line category strip scroll arrows
+      const dgCatStrip = document.getElementById('dg-cat-strip');
+      const dgCatPrev = document.getElementById('dg-cat-prev');
+      const dgCatNext = document.getElementById('dg-cat-next');
+      if (dgCatStrip && dgCatPrev) dgCatPrev.addEventListener('click', () => { dgCatStrip.scrollLeft -= 140; });
+      if (dgCatStrip && dgCatNext) dgCatNext.addEventListener('click', () => { dgCatStrip.scrollLeft += 140; });
+
+      // BIG 3 direct typing (auto-save)
+      document.querySelectorAll('[data-big3-idx]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const dKey = inp.dataset.big3Date;
+          const idx = Number(inp.dataset.big3Idx);
+          if (!state.dailyBig3) state.dailyBig3 = {};
+          if (!Array.isArray(state.dailyBig3[dKey])) state.dailyBig3[dKey] = ['', '', ''];
+          state.dailyBig3[dKey][idx] = inp.value;
+          saveState();
+        });
+      });
+
+      // BIG 3 pick from today's Task list
+      document.querySelectorAll('[data-big3-pick]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          document.querySelectorAll('.big3-picker-pop').forEach(x => x.remove());
+          const dKey = btn.dataset.big3Date;
+          const idx = Number(btn.dataset.big3Pick);
+          const flat = [];
+          const walk = (arr) => (arr || []).forEach(n => { if (n.title) flat.push(n.title); if (n.children) walk(n.children); });
+          walk(getTaskList('daily', dKey));
+          const pop = document.createElement('div');
+          pop.className = 'big3-picker-pop fixed z-[9999] bg-white border border-[#e2e2dd] rounded-xl shadow-lg p-1.5 min-w-[180px] max-w-[260px] max-h-[220px] overflow-y-auto custom-scroll';
+          const r = btn.getBoundingClientRect();
+          pop.style.left = `${Math.min(window.innerWidth - 268, Math.max(8, r.left - 140))}px`;
+          pop.style.top = `${Math.min(window.innerHeight - 230, r.bottom + 4)}px`;
+          if (flat.length === 0) {
+            pop.innerHTML = `<div class="px-2.5 py-2 text-[11px] text-[#999]">아래 Task 목록에 할 일이 아직 없어요.</div>`;
+          } else {
+            pop.innerHTML = `<div class="px-2 py-1 text-[9.5px] font-semibold text-[#999]">오늘 Task에서 선택</div>` +
+              flat.map(t => `<button type="button" data-pick-title="${escapeHtml(t)}" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11.5px] font-wish text-[#333] hover:bg-[#f4f4f1] truncate">${escapeHtml(t)}</button>`).join('');
+          }
+          document.body.appendChild(pop);
+          const closeP = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('pointerdown', closeP, true); } };
+          setTimeout(() => document.addEventListener('pointerdown', closeP, true), 0);
+          pop.querySelectorAll('[data-pick-title]').forEach(it => {
+            it.addEventListener('click', () => {
+              if (!state.dailyBig3) state.dailyBig3 = {};
+              if (!Array.isArray(state.dailyBig3[dKey])) state.dailyBig3[dKey] = ['', '', ''];
+              state.dailyBig3[dKey][idx] = it.dataset.pickTitle;
+              saveState();
+              pop.remove();
+              document.removeEventListener('pointerdown', closeP, true);
+              render();
+            });
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-monthly-goal-memo]').forEach(el => {
+        el.addEventListener('input', () => {
+          const mi = el.dataset.monthlyGoalMemo;
+          if (!state.monthlyMemos) state.monthlyMemos = {};
+          state.monthlyMemos[mi] = el.value;
+          saveState();
         });
       });
       const btnWkRangeHome = document.getElementById('btn-wk-range-home');
