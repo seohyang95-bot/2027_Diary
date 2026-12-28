@@ -40,6 +40,53 @@
       border: 1px solid #d8d8d4;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 1px 1px rgba(0, 0, 0, 0.03);
     }
+    .dg-native-swatch {
+      -webkit-appearance: none;
+      appearance: none;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      border-radius: 9999px;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .dg-native-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+    .dg-native-swatch::-webkit-color-swatch { border: none; border-radius: 9999px; }
+    .dg-now-hatch {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(165, 165, 160, 0.19) 0px,
+        rgba(165, 165, 160, 0.19) 1.25px,
+        transparent 1.25px,
+        transparent 6.5px
+      ) !important;
+    }
+    .dg-hour-now-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #111111;
+      color: #ffffff !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .dg-mini-hour-now {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 9999px;
+      background: #111111;
+      color: #ffffff !important;
+      font-weight: 700;
+      font-size: 7.5px;
+      line-height: 1;
+    }
     .stamp-frame {
       padding: 6px;
       background:
@@ -194,19 +241,22 @@
     }
     .dg-bar {
       position: absolute;
-      top: 1px;
-      bottom: 1px;
+      top: 0;
+      bottom: 0;
       z-index: 6;
       display: flex;
       align-items: center;
-      padding: 2px 7px;
-      font-size: 12.5px;
-      line-height: 1.25;
+      justify-content: center;
+      text-align: center;
+      padding: 1px 4px;
+      font-family: 'Gowun Dodum', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 10.5px;
+      line-height: 1.15;
       font-weight: 500;
       overflow: hidden;
       cursor: pointer;
       border-left: 2.5px solid transparent;
-      border-radius: 3px;
+      border-radius: 0;
       word-break: break-all;
     }
     .dg-bar.cont-left {
@@ -435,8 +485,8 @@
     const DAYS_KO = ['일','월','화','수','목','금','토'];
     const DAYS_MON_EN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 
-    // Pure Black & White monochrome palette
-    const CATEGORIES = [
+    // Default Black & White monochrome palette (user-editable in state.daygridCategories)
+    const DEFAULT_DAYGRID_CATEGORIES = [
       { id: 'work', label: '집중/작업', bg: '#161616', border: '#000000', text: '#ffffff', dot: '#111111' },
       { id: 'routine', label: '루틴/정리', bg: '#e8e8e8', border: '#111111', text: '#111111', dot: '#666666' },
       { id: 'focus', label: '중요/건강', bg: '#3a3a3a', border: '#111111', text: '#ffffff', dot: '#3a3a3a' },
@@ -445,6 +495,35 @@
       { id: 'pink', label: '수면루틴', bg: '#f9f9f9', border: '#888888', text: '#222222', dot: '#b5b5b5' },
       { id: 'rest', label: '휴식/기타', bg: '#efefef', border: '#a3a3a3', text: '#333333', dot: '#c7c7c7' }
     ];
+    const CATEGORIES = DEFAULT_DAYGRID_CATEGORIES;
+    const hexToRgb = (hex) => {
+      const h = String(hex || '#e8e8e8').replace('#', '').trim();
+      const full = h.length === 3 ? h.split('').map(x => x + x).join('') : h.padEnd(6, '0').slice(0, 6);
+      const n = parseInt(full, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    };
+    const rgbToHex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+    const catBgTranslucent = (hex) => {
+      const { r, g, b } = hexToRgb(hex);
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      const alpha = lum < 0.45 ? 0.78 : 0.58;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+    const buildDgCatColors = (bgHex) => {
+      const { r, g, b } = hexToRgb(bgHex);
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      const isDark = lum < 0.52;
+      const border = isDark ? '#000000' : rgbToHex(r * 0.72, g * 0.72, b * 0.72);
+      const dot = isDark ? rgbToHex(r, g, b) : rgbToHex(r * 0.78, g * 0.78, b * 0.78);
+      return { bg: bgHex, border, text: isDark ? '#ffffff' : '#1f1f1d', dot };
+    };
+    const getDaygridCats = () => {
+      if (!state || typeof state !== 'object') return DEFAULT_DAYGRID_CATEGORIES;
+      if (!Array.isArray(state.daygridCategories) || state.daygridCategories.length === 0) {
+        state.daygridCategories = DEFAULT_DAYGRID_CATEGORIES.map(c => ({ ...c }));
+      }
+      return state.daygridCategories;
+    };
 
     const uid = () => 'id_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
     const pad2 = (n) => String(n).padStart(2, '0');
@@ -467,7 +546,7 @@
       return toDateStr(d);
     };
     const daysInMonth = (year, monthIndex) => new Date(year, monthIndex + 1, 0).getDate();
-    const getCat = (id) => CATEGORIES.find(c => c.id === id) || CATEGORIES[0];
+    const getCat = (id) => { const list = getDaygridCats(); return list.find(c => c.id === id) || list[0]; };
 
     // DayGrid Timeline minutes: 00:00 (0) to 24:00 (1440) -> 24 rows x 6 cells (10 min each)
     const minToLabel = (offsetMin) => {
@@ -1125,6 +1204,98 @@
         `;
       }).join('');
 
+      const subTab = state.reviewSubTab === 'rejection' ? 'rejection' : 'kpt';
+      if (!Array.isArray(state.rejections)) state.rejections = [];
+      const totalRejAll = state.rejections.length;
+      const pctRejAll = Math.min(100, Math.round((totalRejAll / 1000) * 1000) / 10);
+      const dateSet = new Set(dateList);
+      const filteredRej = mode === 'year'
+        ? state.rejections.slice()
+        : state.rejections.filter(r => dateSet.has(r.date));
+
+      if (subTab === 'rejection') {
+        const rowsHtml = filteredRej.length
+          ? filteredRej.map((r) => {
+              const globalNo = state.rejections.indexOf(r) + 1;
+              const dt = parseDateStr(r.date);
+              const dowShort = DAYS_KO[dt.getDay()];
+              const dLabel = `${dt.getMonth()+1}/${dt.getDate()} (${dowShort})`;
+              return `
+                <div class="group flex items-center gap-3 px-3 py-2 border-b border-[#efefef] last:border-b-0 hover:bg-[#fafaf8] transition-colors">
+                  <span class="w-11 shrink-0 text-[11px] font-semibold text-[#888] tabular-nums">#${globalNo}</span>
+                  <button type="button" data-jump-date="${r.date}" class="w-20 shrink-0 text-left text-[11px] font-medium text-[#666] hover:text-[#111] tabular-nums">${dLabel}</button>
+                  <span class="font-wish flex-1 min-w-0 text-[12.5px] text-[#222] break-words">${escapeHtml(r.text)}</span>
+                  <span class="text-[9.5px] font-medium text-[#999] bg-[#f4f4f1] px-1.5 py-0.5 rounded shrink-0 tabular-nums">+1 EXP</span>
+                  <button type="button" data-rej-del="${r.id}" class="opacity-0 group-hover:opacity-100 text-[12px] text-[#ccc] hover:text-[#111] px-1 shrink-0 transition-opacity" title="삭제">×</button>
+                </div>
+              `;
+            }).join('')
+          : `<div class="py-12 text-center text-xs text-[#bbb]">아직 기록된 거절이 없어요. 거절당할 때마다 경험치를 쌓아보세요!</div>`;
+
+        return `
+          <div class="space-y-4">
+            <div class="bg-white border border-[#e5e5e0] rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-base sm:text-lg font-bold text-[#111] tracking-tight">거절 1,000번 챌린지</h2>
+                  <p class="text-[11.5px] text-[#888] mt-0.5">${periodLabel} · ${filteredRej.length}건 · 전체 누적 ${totalRejAll}/1,000건</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
+                    <button data-review-subtab="kpt" class="px-3 py-1 rounded-md text-xs font-medium transition-colors text-[#888] hover:text-[#333]">KPT · 개구리</button>
+                    <button data-review-subtab="rejection" class="px-3 py-1 rounded-md text-xs font-medium transition-colors bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">거절 1,000</button>
+                  </div>
+                  <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
+                    ${[
+                      { id: 'week', label: '주간' },
+                      { id: 'month', label: '월간' },
+                      { id: 'year', label: '연간' }
+                    ].map(tab => `
+                      <button data-kpt-range="${tab.id}" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === tab.id ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">${tab.label}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5">
+                <div class="p-3 rounded-xl bg-[#fafaf8] border border-[#ecece6]">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#888]">누적 거절</div>
+                  <div class="text-xl font-bold text-[#111] tabular-nums mt-0.5">${totalRejAll}<span class="text-xs font-normal text-[#999] ml-0.5">/ 1,000</span></div>
+                </div>
+                <div class="p-3 rounded-xl bg-[#fafaf8] border border-[#ecece6]">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#888]">달성률</div>
+                  <div class="text-xl font-bold text-[#111] tabular-nums mt-0.5">${pctRejAll}<span class="text-xs font-normal text-[#999] ml-0.5">%</span></div>
+                </div>
+                <div class="p-3 rounded-xl bg-[#fafaf8] border border-[#ecece6]">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#888]">남은 거절</div>
+                  <div class="text-xl font-bold text-[#111] tabular-nums mt-0.5">${Math.max(0, 1000 - totalRejAll)}<span class="text-xs font-normal text-[#999] ml-0.5">번</span></div>
+                </div>
+              </div>
+
+              <div class="w-full h-2 rounded-full bg-[#f0f0ec] overflow-hidden">
+                <div class="h-full bg-[#656565] transition-all" style="width:${pctRejAll}%;"></div>
+              </div>
+
+              <form id="form-add-rejection" data-rej-date="${state.selectedDate}" class="flex items-center gap-2">
+                <input id="input-daily-rejection" type="text" placeholder="거절 기록 바로 추가 (${state.selectedDate})..."
+                  class="font-wish flex-1 min-w-0 px-3 py-2 text-[12.5px] border border-[#deded9] rounded-xl bg-[#fafaf8] focus:bg-white focus:outline-none focus:border-[#656565]" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-[#656565] hover:bg-[#444] text-white text-xs font-semibold shrink-0 transition-colors">+ 거절 EXP</button>
+              </form>
+            </div>
+
+            <div class="bg-white border border-[#e5e5e0] rounded-2xl overflow-hidden">
+              <div class="flex items-center gap-3 px-3 py-2 border-b border-[#e5e5e0] bg-[#fafaf8] text-[10px] font-semibold text-[#888]">
+                <span class="w-11 shrink-0">번호</span>
+                <span class="w-20 shrink-0">날짜</span>
+                <span class="flex-1">거절 내용</span>
+                <span class="shrink-0">EXP</span>
+              </div>
+              <div class="max-h-[560px] overflow-y-auto custom-scroll">${rowsHtml}</div>
+            </div>
+          </div>
+        `;
+      }
+
       return `
         <div class="space-y-4">
           <div class="bg-white border border-[#e5e5e0] rounded-2xl p-4 sm:p-5 space-y-4">
@@ -1133,14 +1304,20 @@
                 <h2 class="text-base sm:text-lg font-bold text-[#111] tracking-tight">KPT 회고 · 통계</h2>
                 <p class="text-[11.5px] text-[#888] mt-0.5">${periodLabel} · 메모를 클릭하면 해당 날짜로 바로 이동해요</p>
               </div>
-              <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
-                ${[
-                  { id: 'week', label: '주간' },
-                  { id: 'month', label: '월간' },
-                  { id: 'year', label: '연간' }
-                ].map(tab => `
-                  <button data-kpt-range="${tab.id}" class="px-3.5 py-1 rounded-md text-xs font-medium transition-colors ${mode === tab.id ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">${tab.label}</button>
-                `).join('')}
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
+                  <button data-review-subtab="kpt" class="px-3 py-1 rounded-md text-xs font-medium transition-colors bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">KPT · 개구리</button>
+                  <button data-review-subtab="rejection" class="px-3 py-1 rounded-md text-xs font-medium transition-colors text-[#888] hover:text-[#333]">거절 1,000 <span class="text-[10px] text-[#999] tabular-nums ml-0.5">${totalRejAll}</span></button>
+                </div>
+                <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
+                  ${[
+                    { id: 'week', label: '주간' },
+                    { id: 'month', label: '월간' },
+                    { id: 'year', label: '연간' }
+                  ].map(tab => `
+                    <button data-kpt-range="${tab.id}" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === tab.id ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">${tab.label}</button>
+                  `).join('')}
+                </div>
               </div>
             </div>
 
@@ -1171,6 +1348,57 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">${cols}</div>
+
+          <!-- Eat the Frog (오늘의 개구리) Archive for this week / month / year -->
+          ${(() => {
+            const frogMap = state.dailyFrog || {};
+            const frogs = [];
+            dateList.forEach(dStr => {
+              const fg = frogMap[dStr];
+              if (fg && (fg.text || '').trim()) {
+                const dt = parseDateStr(dStr);
+                const dowShort = DAYS_KO[dt.getDay()];
+                const lbl = mode === 'year'
+                  ? `${dt.getMonth()+1}/${dt.getDate()} (${dowShort})`
+                  : `${dt.getDate()}일 (${dowShort})`;
+                frogs.push({ dStr, label: lbl, text: fg.text.trim(), done: !!fg.done });
+              }
+            });
+            const eatenCount = frogs.filter(f => f.done).length;
+            return `
+              <div class="bg-white border border-[#e5e5e0] rounded-2xl p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#ecece6] pb-2">
+                  <div>
+                    <span class="text-sm font-bold text-[#111]">해치운 개구리 🐸</span>
+                    <span class="text-[10.5px] text-[#999] ml-1.5">Eat the Frog 기록</span>
+                  </div>
+                  <span class="text-[11px] font-semibold tabular-nums px-2.5 py-0.5 rounded-full ${eatenCount > 0 ? 'bg-[#e6f3e5] text-[#4b7c47]' : 'bg-[#f4f4f2] text-[#555]'}">
+                    ${eatenCount}/${frogs.length}마리 꿀꺽!
+                  </span>
+                </div>
+                ${frogs.length ? `
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    ${frogs.map(f => `
+                      <button data-jump-date="${f.dStr}" class="text-left px-3 py-2.5 rounded-xl border transition-colors flex items-start gap-2 ${f.done ? 'bg-[#f6fbf5] hover:bg-[#edf6eb] border-[#d7e8d5]' : 'bg-[#fafaf8] hover:bg-[#f2f2ee] border-[#e8e8e4]'}">
+                        <span class="mt-0.5 w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-[10px] ${f.done ? 'bg-[#8ab084] text-white' : 'border border-[#d0d0ca] bg-white text-transparent'}">✓</span>
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center justify-between gap-1 mb-0.5">
+                            <span class="text-[10px] font-semibold text-[#777] tabular-nums">${f.label}</span>
+                            ${f.done ? `<span class="text-[9px] font-semibold text-[#4b7c47]">꿀꺽!</span>` : ''}
+                          </div>
+                          <div class="font-wish text-[12px] leading-[1.4] break-words ${f.done ? 'text-[#3f5b3c]' : 'text-[#333]'}">${escapeHtml(f.text)}</div>
+                        </div>
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : `
+                  <div class="px-3 py-6 rounded-xl border border-dashed border-[#e5e5e0] text-center text-xs text-[#bbb]">
+                    이 기간에 적은 오늘의 개구리가 아직 없어요. 일간 화면에서 적어보세요!
+                  </div>
+                `}
+              </div>
+            `;
+          })()}
         </div>
       `;
     }
@@ -1349,7 +1577,7 @@
                     <path d="M14,9 C52,7 104,8 164,7 L170,12 L158,17 C112,18 62,19 12,21 L6,15 Z"
                       fill="${col}" fill-opacity="0.28"/>
                   </svg>
-                  <span class="font-wish relative z-10 inline-block truncate max-w-full text-[12px] font-normal text-[#8d857e] line-through decoration-[#9a928b]/55 decoration-[1px] leading-none">${escapeHtml(g.title)}</span>
+                  <span class="font-wish relative z-10 inline-block truncate max-w-full text-[12px] font-medium text-[#4a4540] leading-none">${escapeHtml(g.title)}</span>
                 </button>
               ` : `
                 <input data-yg-edit="${idx}" type="text" value="${escapeHtml(g.title)}"
@@ -2093,7 +2321,7 @@
                   <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[2px]" style="padding-left:${6 + Math.min(depth * 8, 20)}px;">
                     <span class="text-[#b0b0b0] text-[10px] leading-[1.35] shrink-0">└</span>
                     <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${k.id}"
-                      data-wk-title="1" class="font-wish text-left text-[10px] leading-[1.55] break-words min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                      data-wk-title="1" title="${escapeHtml(k.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
                       <span class="${k.done ? 'wk-brush-hi' : ''}" style="${kHi}">${escapeHtml(k.title)}</span>
                     </button>
                     ${hasGrand ? `
@@ -2126,15 +2354,15 @@
               rows.push(`
                 <div data-wk-task-row="${t.id}" data-wk-task-date="${wds}" data-wk-task-kind="top" data-wk-task-idx="${idx}"
                   class="wk-task-row border-b border-[#ecece8] ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
-                  <div class="group/row flex items-stretch min-h-[26px] ${t.done ? 'text-[#5b5650]' : 'text-[#222222]'}">
+                  <div class="group/row flex items-stretch h-[26px] ${t.done ? 'text-[#5b5650]' : 'text-[#222222]'}">
                     <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${t.id}" data-wk-cat-kind="top"
                       class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
                       title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(t.done, tCol)}</button>
-                    <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[3px]">
-                      <span class="text-[10.5px] font-medium tabular-nums text-[#8a8a85] shrink-0 w-3.5 text-left leading-[1.4] select-none">${idx + 1}.</span>
-                      ${tCol ? `<span class="mt-[5px] w-[5px] h-[5px] rounded-full shrink-0" style="background:${tCol};"></span>` : ''}
+                    <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
+                      <span class="text-[10.5px] font-medium tabular-nums text-[#8a8a85] shrink-0 w-3.5 text-left leading-none select-none">${idx + 1}.</span>
+                      ${tCol ? `<span class="w-[5px] h-[5px] rounded-full shrink-0" style="background:${tCol};"></span>` : ''}
                       <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
-                        data-wk-title="1" class="font-wish text-left text-[10.5px] font-medium leading-[1.6] break-words min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                        data-wk-title="1" title="${escapeHtml(t.title)}" class="font-wish text-left text-[10.5px] font-medium leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
                         <span class="${t.done ? 'wk-brush-hi' : ''}" style="${tHi}">${escapeHtml(t.title)}</span>
                       </button>
                       ${hasKids ? `
@@ -2155,19 +2383,19 @@
               `);
             } else if (addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && idx === allItems.length) {
               rows.push(`
-                <div class="flex items-stretch min-h-[27px] border-b border-[#d4d4d4] bg-[#fafafa]">
+                <div class="flex items-stretch h-[26px] border-b border-[#d4d4d4] bg-[#fafafa]">
                   <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
-                  <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 py-[2px]">
-                    <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-[1.35]">${idx + 1}.</span>
+                  <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
+                    <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-none">${idx + 1}.</span>
                     <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
                       placeholder="할 일 입력..."
-                      class="font-wish w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
+                      class="font-wish w-full min-w-0 h-full bg-transparent text-[10.5px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-none py-0 m-0" />
                   </div>
                 </div>
               `);
             } else {
               rows.push(`
-                <div class="flex items-stretch min-h-[27px] border-b border-[#ecece8] text-[#d0d0cb] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
+                <div class="flex items-stretch h-[26px] border-b border-[#ecece8] text-[#d0d0cb] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
                   <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                   <div class="flex items-center flex-1 min-w-0 px-1.5">
                     <span class="text-[10.5px] font-medium tabular-nums w-3.5 shrink-0">${idx + 1}.</span>
@@ -2178,13 +2406,13 @@
           }
           if (addTaskMode && activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && allItems.length >= 6) {
             rows.push(`
-              <div class="flex items-stretch min-h-[27px] border-b border-[#d4d4d4] bg-[#fafafa]">
+              <div class="flex items-stretch h-[26px] border-b border-[#d4d4d4] bg-[#fafafa]">
                 <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
-                <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 py-[2px]">
-                  <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-[1.35]">${allItems.length + 1}.</span>
+                <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
+                  <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-none">${allItems.length + 1}.</span>
                   <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
                     placeholder="할 일 입력..."
-                    class="font-wish w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
+                    class="font-wish w-full min-w-0 h-full bg-transparent text-[10.5px] font-medium text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-none py-0 m-0" />
                 </div>
               </div>
             `);
@@ -2208,7 +2436,7 @@
                   <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[2px]" style="padding-left:${6 + Math.min(depth * 8, 20)}px;">
                     <span class="text-[#b0b0b0] text-[10px] leading-[1.35] shrink-0">└</span>
                     <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${k.id}"
-                      data-wk-title="1" class="font-wish text-left text-[10px] leading-[1.55] break-words min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                      data-wk-title="1" title="${escapeHtml(k.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
                       <span class="${k.done ? 'wk-brush-hi' : ''}" style="${kHi}">${escapeHtml(k.title)}</span>
                     </button>
                     ${hasGrand ? `
@@ -2238,14 +2466,14 @@
             return `
               <div data-wk-task-row="${q.id}" data-wk-task-date="${wds}" data-wk-task-kind="bottom" data-wk-task-idx="${idx}"
                 class="wk-task-row group border-b border-[#ecece8] ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
-                <div class="group/row flex items-stretch min-h-[25px] ${q.done ? 'text-[#5b5650]' : 'text-[#333333]'}">
+                <div class="group/row flex items-stretch h-[26px] ${q.done ? 'text-[#5b5650]' : 'text-[#333333]'}">
                   <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${q.id}" data-wk-cat-kind="bottom"
                     class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
                     title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(q.done, qCol)}</button>
-                  <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[2.5px]">
+                  <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 py-[1px]">
                     ${qCol ? `<span class="mt-[5px] w-[5px] h-[5px] rounded-full shrink-0" style="background:${qCol};"></span>` : ''}
                     <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
-                      data-wk-title="1" class="font-wish text-left text-[10px] leading-[1.6] break-words min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                      data-wk-title="1" title="${escapeHtml(q.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
                       <span class="${q.done ? 'wk-brush-hi' : ''}" style="${qHi}">${escapeHtml(q.title)}</span>
                     </button>
                     ${hasKids ? `
@@ -2266,7 +2494,7 @@
           });
           if (hasInlineQ) {
             qRows.push(`
-              <div class="flex items-stretch min-h-[25px] border-b border-[#d4d4d4] bg-[#fafafa]">
+              <div class="flex items-stretch h-[26px] border-b border-[#d4d4d4] bg-[#fafafa]">
                 <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                 <div class="flex items-center flex-1 min-w-0 px-1.5 py-[2px]">
                   <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="bottom" type="text"
@@ -2276,10 +2504,10 @@
               </div>
             `);
           }
-          const emptyCount = Math.max(0, 6 - allQ.length - (hasInlineQ ? 1 : 0));
+          const emptyCount = Math.max(0, 4 - allQ.length - (hasInlineQ ? 1 : 0));
           for (let e = 0; e < emptyCount; e++) {
             qRows.push(`
-              <div class="flex items-stretch min-h-[25px] border-b border-[#ecece8] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
+              <div class="flex items-stretch h-[26px] border-b border-[#ecece8] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
                 <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                 <div class="flex-1 min-w-0"></div>
               </div>
@@ -2289,6 +2517,11 @@
         };
 
         const renderMiniDayGrid = (blocks, wds, showHourLabels) => {
+          const nowDt = new Date();
+          const todayStrNow = toDateStr(nowDt);
+          const nowMinTotal = nowDt.getHours() * 60 + nowDt.getMinutes();
+          const nowHourIdx = nowDt.getHours();
+          const isTodayCol = (wds === todayStrNow);
           const rows = Array.from({ length: 24 }, (_, rowIdx) => {
             const rowStart = rowIdx * 60;
             const rowEnd = rowStart + 60;
@@ -2302,12 +2535,14 @@
               let borderCls = colIdx < 5 ? 'border-r border-dotted border-[#dfdfd9]' : '';
               if (hit) {
                 const c = getCat(hit.cat);
-                style = `background:${c.bg};`;
+                style = `background-color:${catBgTranslucent(c.bg)};`;
                 titleAttr = `${minToLabel(hit.startMin)}–${minToLabel(hit.endMin)} ${hit.title}`;
                 const nextHit = colIdx < 5 ? blocks.find(b => b.startMin < cEnd + 10 && b.endMin > cEnd) : null;
-                if (nextHit && nextHit.id === hit.id) borderCls = '';
+                if (nextHit && nextHit.id === hit.id) borderCls = 'border-r border-dotted border-black/10';
               }
-              return `<div class="h-[21px] ${borderCls}" style="${style}" title="${escapeHtml(titleAttr)}"></div>`;
+              const isNowCell = isTodayCol && nowMinTotal >= cStart && nowMinTotal < cEnd;
+              if (isNowCell) titleAttr = `지금 (${minToLabel(cStart)}–${minToLabel(cEnd)})` + (hit ? ` · ${hit.title}` : '');
+              return `<div class="h-[21px] ${borderCls} ${isNowCell ? 'dg-now-hatch' : ''}" data-dg-cell-date="${wds}" data-dg-cell-min="${cStart}" style="${style}" title="${escapeHtml(titleAttr)}"></div>`;
             }).join('');
 
             const segs = blocks
@@ -2319,14 +2554,15 @@
                 const widthPct = ((segEnd - segStart) / 60) * 100;
                 const c = getCat(b.cat);
                 const showTxt = (b.startMin >= rowStart && (segEnd - segStart) >= 20);
-                return `<div class="absolute top-0 bottom-0 flex items-center overflow-hidden px-0.5 pointer-events-none"
+                return `<div class="absolute top-0 bottom-0 flex items-center justify-center text-center overflow-hidden px-0.5 pointer-events-none"
                   style="left:${leftPct}%; width:${widthPct}%; color:${c.text};">
-                  ${showTxt ? `<span class="text-[8.5px] font-medium truncate leading-none">${escapeHtml(b.title)}</span>` : ''}
+                  ${showTxt ? `<span class="font-wish text-[8px] font-medium truncate leading-none">${escapeHtml(b.title)}</span>` : ''}
                 </div>`;
               }).join('');
 
+            const isNowRow = (rowIdx === nowHourIdx);
             const hourLabelHtml = showHourLabels
-              ? `<span class="pointer-events-none absolute left-[2px] top-[2px] z-10 text-[8px] font-medium text-[#b8b8b2] tabular-nums leading-none select-none">${h12}</span>`
+              ? `<span data-dg-mini-hour="${rowIdx}" class="pointer-events-none absolute inset-y-0 left-0 w-[16.6667%] flex items-center justify-center z-10 text-[8.5px] font-medium text-[#b5b5b0] tabular-nums leading-none select-none">${isNowRow ? `<span class="dg-mini-hour-now">${h12}</span>` : h12}</span>`
               : '';
 
             return `
@@ -2370,13 +2606,13 @@
 
               <!-- TOP TASK ZONE: 1..6 Core Tasks -->
               <div data-lasso-zone="${wds}" data-lasso-kind="top"
-                class="wk-lasso-zone relative px-0 py-0 h-[162px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
+                class="wk-lasso-zone relative px-0 py-0 h-[156px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d4d4d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
                 ${renderWeekTopTasks(tasks, wds)}
               </div>
 
               <!-- BOTTOM TASK ZONE: "-" Quick Tasks -->
               <div data-lasso-zone="${wds}" data-lasso-kind="bottom"
-                class="wk-lasso-zone relative px-0 py-0 h-[150px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d8d8d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
+                class="wk-lasso-zone relative px-0 py-0 h-[104px] shrink-0 overflow-y-auto custom-scroll border-b border-[#d8d8d4] ${lassoMode ? 'cursor-crosshair select-none touch-none' : (addTaskMode ? 'cursor-text' : '')}">
                 ${renderWeekQuickTasks(qtasks, wds)}
               </div>
 
@@ -2557,7 +2793,7 @@
       const blocks = (state.timeBlocks[ds] || []).slice().sort((a, b) => a.startMin - b.startMin);
       const totalBlockMin = blocks.reduce((acc, b) => acc + Math.max(0, b.endMin - b.startMin), 0);
 
-      const catButtons = CATEGORIES.map(c => `
+      const catButtons = getDaygridCats().map(c => `
         <button data-select-cat="${c.id}" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${state.activeCategory === c.id ? 'shadow-[0_0_0_1px_rgba(38,38,36,0.2)]' : 'border-[#efefec] bg-white text-[#666] hover:bg-[#f8f8f6]'}"
                 style="${state.activeCategory === c.id ? `background:${c.bg}; border-color:${c.border}; color:${c.text};` : ''}">
           <span class="w-2 h-2 rounded-full shrink-0" style="background:${(state.activeCategory === c.id && c.text === '#ffffff') ? '#ffffff' : c.dot}"></span>${c.label}
@@ -2565,15 +2801,22 @@
       `).join('');
 
       // Build 24 horizontal rows x 6 cells (10 minutes per column!)
+      const dailyNowDt = new Date();
+      const dailyTodayStr = toDateStr(dailyNowDt);
+      const dailyNowMin = dailyNowDt.getHours() * 60 + dailyNowDt.getMinutes();
+      const dailyNowHour = dailyNowDt.getHours();
+      const isDailyToday = (ds === dailyTodayStr);
       const hourRows = Array.from({ length: 24 }, (_, rowIdx) => {
         const hl = hourRowLabel(rowIdx);
         const rowStart = rowIdx * 60;
         const rowEnd = rowStart + 60;
+        const isNowHour = isDailyToday && rowIdx === dailyNowHour;
 
         // 6 base 10-min cells
         const cells = Array.from({ length: 6 }, (_, colIdx) => {
           const slotMin = rowStart + colIdx * 10;
-          return `<div class="dg-cell" data-slot="${slotMin}" title="${minToLabel(slotMin)}"></div>`;
+          const isNowCell = isDailyToday && dailyNowMin >= slotMin && dailyNowMin < slotMin + 10;
+          return `<div class="dg-cell ${isNowCell ? 'dg-now-hatch' : ''}" data-slot="${slotMin}" data-dg-cell-date="${ds}" data-dg-cell-min="${slotMin}" title="${isNowCell ? '지금 ' : ''}${minToLabel(slotMin)}"></div>`;
         }).join('');
 
         // Overlay colored bars for any block overlapping this hour row
@@ -2588,7 +2831,7 @@
             const isCont = b.startMin < rowStart;
             return `
               <div class="dg-bar ${isCont ? 'cont-left' : ''}" data-block-id="${b.id}"
-                   style="left:${leftPct}%; width:${widthPct}%; background:${c.bg}; border-left-color:${c.border}; color:${c.text};"
+                   style="left:${leftPct}%; width:${widthPct}%; background:${catBgTranslucent(c.bg)}; border-left-color:${c.border}; color:${c.text};"
                    title="${escapeHtml(b.title)} (${minToLabel(b.startMin)}–${minToLabel(b.endMin)})">
                 <span class="dg-bar-text">${isCont ? '' : escapeHtml(b.title)}</span>
               </div>
@@ -2597,7 +2840,7 @@
 
         return `
           <div class="dg-row">
-            <div class="dg-hour-label"><strong>${hl.num}</strong><span>${hl.ampm}</span></div>
+            <div class="dg-hour-label" data-dg-daily-hour="${rowIdx}" data-dg-daily-date="${ds}">${isNowHour ? `<span class="dg-hour-now-badge">${rowIdx}</span>` : `<strong>${hl.num}</strong><span>${hl.ampm}</span>`}</div>
             <div class="dg-cells-wrap">
               ${cells}
               ${rowBars}
@@ -2630,7 +2873,7 @@
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">${dayStrip}</div>
 
           <!-- Main Split Workspace: Infinite Task Tree (Left) + DayGrid 10-min Timeline (Right) -->
-          <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-4 items-start">
+          <div class="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] gap-4 items-start">
 
             <!-- LEFT: Infinite Scroll + Unlimited Nested Task Tree -->
             <section class="lg:order-2 bg-white border border-[#e8e8e4] rounded-2xl flex flex-col lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-92px)]">
@@ -2643,10 +2886,65 @@
                     </h2>
                     
                   </div>
-                  <button id="btn-carry-over" title="미완료 할 일을 다음 날로 복사" class="shrink-0 px-2.5 py-1.5 rounded-lg border border-[#deded9] bg-[#fafaf8] text-[11px] font-semibold text-[#444] hover:bg-[#111111] hover:text-white transition-colors">
-                    내일로 이월 →
-                  </button>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="btn-carry-over" title="미완료 할 일을 다음 날로 복사" class="px-2.5 py-1.5 rounded-lg border border-[#deded9] bg-[#fafaf8] text-[11px] font-semibold text-[#444] hover:bg-[#111111] hover:text-white transition-colors">
+                      내일로 이월 →
+                    </button>
+                  </div>
                 </div>
+
+                <!-- Today's Frog (EAT THE FROG) Card -->
+                ${(() => {
+                  if (!state.dailyFrog) state.dailyFrog = {};
+                  const frog = state.dailyFrog[ds] || { text: '', done: false };
+                  return `
+                    <div class="mb-2.5 rounded-xl border border-[#e3e3de] bg-[#fafaf8] px-3 py-2">
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-[11px] font-semibold text-[#333]">오늘의 개구리 🐸</span>
+                          <span class="text-[9px] font-medium tracking-wider text-[#9a9a94] uppercase">Eat the Frog</span>
+                        </div>
+                        ${frog.done ? `<span class="text-[9.5px] font-semibold px-1.5 py-[1px] rounded-full bg-[#e6f3e5] text-[#4b7c47]">꿀꺽 완료!</span>` : ''}
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <button type="button" id="btn-frog-toggle" data-frog-date="${ds}"
+                          class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${frog.done ? 'bg-[#8ab084] text-white' : 'border border-[#d0d0ca] bg-white text-transparent hover:border-[#8ab084]'}"
+                          title="개구리 꿀꺽 완료 체크">
+                          <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.3 6.5-7"/></svg>
+                        </button>
+                        <input id="input-daily-frog" data-frog-date="${ds}" type="text"
+                          value="${escapeHtml(frog.text || '')}"
+                          placeholder="아침에 오늘 가장 하기 싫은 일 1개를 먼저 냠냠 처리!"
+                          class="font-wish flex-1 min-w-0 bg-transparent text-[12px] leading-[1.4] focus:outline-none placeholder:text-[#b8b8b2] ${frog.done ? 'text-[#5b6e58]' : 'text-[#222]'}"
+                          style="${frog.done ? 'text-decoration:line-through;text-decoration-color:rgba(138,176,132,0.7);' : ''}" />
+                      </div>
+                    </div>
+                  `;
+                })()}
+
+                <!-- Prominent Rejection +1 Button (No rejection text shown on Daily!) -->
+                ${(() => {
+                  const rejTotal = Array.isArray(state.rejections) ? state.rejections.length : 0;
+                  const rejPct = Math.min(100, (rejTotal / 1000) * 100);
+                  return `
+                    <button id="btn-open-rejection-modal" data-rej-date="${ds}" type="button"
+                      class="mb-2.5 w-full flex flex-col gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#d8d8d3] bg-white hover:bg-[#f7f7f4] active:scale-[0.99] transition-all text-left group shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                      <div class="w-full flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="w-6 h-6 rounded-full bg-[#111111] text-white flex items-center justify-center text-[11px] font-bold shrink-0 group-hover:bg-[#333] transition-colors">+1</span>
+                          <div class="min-w-0">
+                            <div class="text-[12.5px] font-bold text-[#111111] leading-tight">거절 +1 EXP 기록하기</div>
+                            <div class="text-[9.5px] text-[#9a9a94] leading-tight mt-0.5">통계에만 바로 저장돼요 · 오늘 화면엔 안 보여요</div>
+                          </div>
+                        </div>
+                        <span class="text-[12px] font-bold text-[#222] tabular-nums shrink-0">${rejTotal.toLocaleString()} <span class="text-[10px] font-normal text-[#999]">/ 1,000</span></span>
+                      </div>
+                      <div class="w-full h-1.5 rounded-full bg-[#ededeb] overflow-hidden">
+                        <div class="h-full rounded-full bg-[#444444] transition-all" style="width:${rejPct.toFixed(1)}%"></div>
+                      </div>
+                    </button>
+                  `;
+                })()}
 
                 <!-- Add Root Task Form -->
                 <form id="form-add-task" class="flex gap-1.5">
@@ -2694,22 +2992,23 @@
 
             <!-- RIGHT: DayGrid Style 10-min / 5-min Interactive Timeline -->
             <section class="lg:order-1 bg-white border border-[#e8e8e4] rounded-2xl flex flex-col overflow-hidden">
-              <div class="p-4 pb-3 border-b border-[#ecece6]">
-                <div class="flex items-center justify-between gap-2 mb-2">
-                  <div>
-                    <h2 class="text-base sm:text-lg font-semibold tracking-tight text-[#111111] flex items-center gap-2">
-                      DayGrid Timeline
-                      <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#f2f2f2] text-[#111111] tabular-nums">총 ${(totalBlockMin / 60).toFixed(1)}h</span>
-                    </h2>
-                    
+              <div class="p-3 pb-2 border-b border-[#ecece6]">
+                <div class="flex items-center justify-between gap-1.5 mb-2">
+                  <h2 class="text-[13.5px] font-semibold tracking-tight text-[#111111] flex items-center gap-1.5">
+                    DayGrid
+                    <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#f2f2f2] text-[#111111] tabular-nums">${(totalBlockMin / 60).toFixed(1)}h</span>
+                  </h2>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button id="btn-open-dg-cat-editor" type="button" title="DayGrid 카테고리 색·이름 수정"
+                      class="text-[9.5px] font-semibold px-2 py-0.5 rounded-full border border-[#dfdfd9] bg-white text-[#555] hover:bg-[#111] hover:text-white hover:border-[#111] transition-colors">색·수정</button>
+                    <div class="text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-[#f2f2ec] text-[#555]">10분×6</div>
                   </div>
-                  <div class="text-[10px] font-semibold px-2 py-1 rounded-md bg-[#f2f2ec] text-[#555] shrink-0">10분 × 6칸</div>
                 </div>
-                <div class="flex flex-wrap gap-1.5">${catButtons}</div>
+                <div class="flex flex-wrap gap-1">${catButtons}</div>
               </div>
 
               <!-- Column Minute Header -->
-              <div class="grid grid-cols-[52px_repeat(6,minmax(0,1fr))] text-center text-[11px] font-semibold text-[#999] bg-[#fafaf8] border-b border-[#e5e5e0] py-1 pr-1.5">
+              <div class="grid grid-cols-[40px_repeat(6,minmax(0,1fr))] text-center text-[11px] font-semibold text-[#999] bg-[#fafaf8] border-b border-[#e5e5e0] py-1 pr-1.5">
                 <div></div><div>00</div><div>10</div><div>20</div><div>30</div><div>40</div><div>50</div>
               </div>
 
@@ -2761,7 +3060,8 @@
         <div class="px-1 pt-1 pb-2 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#111111]">${rangeTitle}</h1>
+              <button type="button" id="btn-wk-range-home" title="주간 한눈에 템플릿으로 이동"
+                class="text-left text-xl sm:text-2xl font-semibold tracking-tight text-[#111111] hover:opacity-70 transition-opacity cursor-pointer">${rangeTitle}</button>
               <div class="flex items-center gap-1">
                 <button data-select-date="${addDays(weekStart, -7)}" class="h-7 w-7 rounded-full text-[#888] hover:bg-[#f4f4f2] hover:text-[#222] flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
                 <button data-select-date="${getTodayStr()}" class="h-7 px-2 rounded-full border border-[#e4e4e0] bg-white hover:bg-[#111] hover:text-white hover:border-[#111] text-[11px] font-semibold text-[#333] transition-colors">오늘</button>
@@ -3323,6 +3623,20 @@
       }
     }
 
+    function getZoomEdgePads(vp, zoom) {
+      const vpW = vp ? vp.clientWidth : window.innerWidth;
+      const vpH = vp ? vp.clientHeight : window.innerHeight;
+      const scaledW = Math.ceil((diaryBaseW || vpW) * zoom);
+      if (zoom > 1.03 && scaledW > vpW) {
+        // Generous overscroll margin so Monday/Sunday & bottom KPT rows can scroll right into the center!
+        return { x: Math.round(vpW * 0.45), y: Math.round(vpH * 0.28) };
+      }
+      if (scaledW < vpW) {
+        return { x: (vpW - scaledW) / 2, y: 0 };
+      }
+      return { x: 0, y: 0 };
+    }
+
     function updateZoomLayout() {
       const vp = document.getElementById('diary-zoom-viewport');
       const sizer = document.getElementById('diary-zoom-sizer');
@@ -3345,15 +3659,14 @@
         const vpW = vp.clientWidth;
         const scaledW = Math.ceil(diaryBaseW * diaryZoom);
         const scaledH = Math.ceil(diaryBaseH * diaryZoom);
-        // Center horizontally whenever zoomed smaller than the screen width!
-        const leftPad = scaledW < vpW ? (vpW - scaledW) / 2 : 0;
+        const pads = getZoomEdgePads(vp, diaryZoom);
         root.style.marginLeft = '0px';
         root.style.marginRight = '0px';
         root.style.width = `${diaryBaseW}px`;
         root.style.transformOrigin = 'top left';
-        root.style.transform = `translate3d(${leftPad.toFixed(1)}px, 0px, 0) scale(${diaryZoom.toFixed(4)})`;
-        sizer.style.width = `${Math.max(vpW, scaledW)}px`;
-        sizer.style.height = `${scaledH}px`;
+        root.style.transform = `translate3d(${pads.x.toFixed(1)}px, 0px, 0) scale(${diaryZoom.toFixed(4)})`;
+        sizer.style.width = `${scaledW > vpW ? scaledW + pads.x * 2 : vpW}px`;
+        sizer.style.height = `${scaledH + pads.y}px`;
         if (scaledW <= vpW) vp.scrollLeft = 0;
       }
       updateZoomBadge();
@@ -3373,10 +3686,9 @@
       const vpRect = vp.getBoundingClientRect();
       const fx = focusClientX != null ? focusClientX - vpRect.left : vpRect.width / 2;
       const fy = focusClientY != null ? focusClientY - vpRect.top : vpRect.height / 2;
-      const prevScaledW = diaryBaseW ? diaryBaseW * prevZoom : vpRect.width;
       const prevOffsetLeft = Math.abs(prevZoom - 1) < 0.005
         ? Math.max(0, root.offsetLeft)
-        : (prevScaledW < vpRect.width ? (vpRect.width - prevScaledW) / 2 : 0);
+        : getZoomEdgePads(vp, prevZoom).x;
 
       const contentX = (vp.scrollLeft + fx - prevOffsetLeft) / prevZoom;
       const contentY = (vp.scrollTop + fy) / prevZoom;
@@ -3386,9 +3698,11 @@
 
       const scaledW = Math.ceil((diaryBaseW || vpRect.width) * diaryZoom);
       const scaledH = Math.ceil((diaryBaseH || vpRect.height) * diaryZoom);
-      const maxScrollX = Math.max(0, scaledW - vpRect.width);
-      const maxScrollY = Math.max(0, scaledH - vpRect.height);
-      vp.scrollLeft = Math.max(0, Math.min(maxScrollX, contentX * diaryZoom - fx));
+      const nextPads = getZoomEdgePads(vp, diaryZoom);
+      const totalW = scaledW > vpRect.width ? scaledW + nextPads.x * 2 : vpRect.width;
+      const maxScrollX = Math.max(0, totalW - vpRect.width);
+      const maxScrollY = Math.max(0, (scaledH + nextPads.y) - vpRect.height);
+      vp.scrollLeft = Math.max(0, Math.min(maxScrollX, nextPads.x + contentX * diaryZoom - fx));
       vp.scrollTop = Math.max(0, Math.min(maxScrollY, contentY * diaryZoom - fy));
     }
 
@@ -3426,6 +3740,7 @@
       let pStartContentX = 0;
       let pStartContentY = 0;
       let pLiveZoom = 1;
+      let pTargetZoom = 1;
       let pLiveMidX = 0;
       let pLiveMidY = 0;
       let pRaf = null;
@@ -3439,18 +3754,21 @@
         const vp = document.getElementById('diary-zoom-viewport');
         const root = document.getElementById('app-root');
         if (!vp || !root) return;
+        // Soft lerp damping for silky, natural, calmer pinch feel
+        pLiveZoom += (pTargetZoom - pLiveZoom) * 0.28;
+        if (Math.abs(pTargetZoom - pLiveZoom) < 0.0015) pLiveZoom = pTargetZoom;
+
         const vpRect = vp.getBoundingClientRect();
         const fx = pLiveMidX - vpRect.left;
         const fy = pLiveMidY - vpRect.top;
-        // Exact same leftPad math as updateZoomLayout() so release has ZERO jump!
         const scaledW = (diaryBaseW || vpRect.width) * pLiveZoom;
         const scaledH = (diaryBaseH || vpRect.height) * pLiveZoom;
-        const targetScrollX = Math.max(0, Math.min(Math.max(0, scaledW - vpRect.width), pStartContentX * pLiveZoom - fx));
-        const targetScrollY = Math.max(0, Math.min(Math.max(0, scaledH - vpRect.height), pStartContentY * pLiveZoom - fy));
-        const leftPad = scaledW < vpRect.width ? (vpRect.width - scaledW) / 2 : 0;
+        const pads = getZoomEdgePads(vp, pLiveZoom);
+        const totalW = scaledW > vpRect.width ? scaledW + pads.x * 2 : vpRect.width;
+        const targetScrollX = Math.max(0, Math.min(Math.max(0, totalW - vpRect.width), pads.x + pStartContentX * pLiveZoom - fx));
+        const targetScrollY = Math.max(0, Math.min(Math.max(0, (scaledH + pads.y) - vpRect.height), pStartContentY * pLiveZoom - fy));
 
-        // Visual delta from current scroll position — pure GPU transform, zero reflow!
-        const tx = leftPad + (vp.scrollLeft - targetScrollX);
+        const tx = pads.x + (vp.scrollLeft - targetScrollX);
         const ty = (vp.scrollTop - targetScrollY);
         root.style.transformOrigin = 'top left';
         root.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${pLiveZoom.toFixed(4)})`;
@@ -3464,6 +3782,9 @@
             resetBtn.classList.add('hidden');
           }
         }
+        if (Math.abs(pTargetZoom - pLiveZoom) > 0.0015) {
+          pRaf = requestAnimationFrame(renderLivePinch);
+        }
       };
 
       document.addEventListener('touchstart', (ev) => {
@@ -3475,6 +3796,7 @@
           pStartDist = touchDist(ev.touches[0], ev.touches[1]);
           pStartZoom = diaryZoom;
           pLiveZoom = diaryZoom;
+          pTargetZoom = diaryZoom;
           if (Math.abs(diaryZoom - 1) < 0.005 || !diaryBaseW) {
             diaryBaseW = root.offsetWidth;
             diaryBaseH = root.offsetHeight;
@@ -3484,10 +3806,9 @@
           pLiveMidY = (ev.touches[0].clientY + ev.touches[1].clientY) / 2;
           const fx = pLiveMidX - vpRect.left;
           const fy = pLiveMidY - vpRect.top;
-          const prevScaledW = diaryBaseW * pStartZoom;
           const offsetLeft = Math.abs(pStartZoom - 1) < 0.005
             ? Math.max(0, root.offsetLeft)
-            : (prevScaledW < vpRect.width ? (vpRect.width - prevScaledW) / 2 : 0);
+            : getZoomEdgePads(vp, pStartZoom).x;
           pStartContentX = (vp.scrollLeft + fx - offsetLeft) / pStartZoom;
           pStartContentY = (vp.scrollTop + fy) / pStartZoom;
         }
@@ -3498,8 +3819,10 @@
           ev.preventDefault();
           const dist = touchDist(ev.touches[0], ev.touches[1]);
           if (pStartDist > 0) {
-            const ratio = dist / pStartDist;
-            pLiveZoom = Math.max(MIN_DIARY_ZOOM, Math.min(MAX_DIARY_ZOOM, pStartZoom * ratio));
+            // Softer exponent curve (0.72) makes zooming calmer and more controlled
+            const rawRatio = dist / pStartDist;
+            const dampedRatio = Math.pow(Math.max(0.1, rawRatio), 0.72);
+            pTargetZoom = Math.max(MIN_DIARY_ZOOM, Math.min(MAX_DIARY_ZOOM, pStartZoom * dampedRatio));
             pLiveMidX = (ev.touches[0].clientX + ev.touches[1].clientX) / 2;
             pLiveMidY = (ev.touches[0].clientY + ev.touches[1].clientY) / 2;
             if (!pRaf) pRaf = requestAnimationFrame(renderLivePinch);
@@ -3518,24 +3841,25 @@
           const fx = pLiveMidX - vpRect.left;
           const fy = pLiveMidY - vpRect.top;
 
-          // Keep EXACT zoom where fingers lifted — NO snap back to 100% or center jump!
-          diaryZoom = Math.max(MIN_DIARY_ZOOM, Math.min(MAX_DIARY_ZOOM, pLiveZoom));
+          diaryZoom = Math.max(MIN_DIARY_ZOOM, Math.min(MAX_DIARY_ZOOM, pTargetZoom));
           updateZoomLayout();
           const scaledW = Math.ceil((diaryBaseW || vpRect.width) * diaryZoom);
           const scaledH = Math.ceil((diaryBaseH || vpRect.height) * diaryZoom);
-          const maxScrollX = Math.max(0, scaledW - vpRect.width);
-          const maxScrollY = Math.max(0, scaledH - vpRect.height);
-          vp.scrollLeft = scaledW <= vpRect.width ? 0 : Math.max(0, Math.min(maxScrollX, pStartContentX * diaryZoom - fx));
+          const pads = getZoomEdgePads(vp, diaryZoom);
+          const totalW = scaledW > vpRect.width ? scaledW + pads.x * 2 : vpRect.width;
+          const maxScrollX = Math.max(0, totalW - vpRect.width);
+          const maxScrollY = Math.max(0, (scaledH + pads.y) - vpRect.height);
+          vp.scrollLeft = scaledW <= vpRect.width ? 0 : Math.max(0, Math.min(maxScrollX, pads.x + pStartContentX * diaryZoom - fx));
           vp.scrollTop = Math.max(0, Math.min(maxScrollY, pStartContentY * diaryZoom - fy));
           pStartDist = 0;
         }
       }, { passive: true });
 
-      // Trackpad pinch / Ctrl+wheel desktop zoom
+      // Trackpad pinch / Ctrl+wheel desktop zoom (gentler speed)
       document.addEventListener('wheel', (ev) => {
         if (ev.ctrlKey && ev.target.closest('#diary-zoom-viewport')) {
           ev.preventDefault();
-          const step = Math.max(-0.12, Math.min(0.12, -ev.deltaY * 0.004));
+          const step = Math.max(-0.06, Math.min(0.06, -ev.deltaY * 0.0022));
           applyDiaryZoomInstant(diaryZoom * (1 + step), ev.clientX, ev.clientY);
           clearTimeout(wheelTimer);
           wheelTimer = setTimeout(updateZoomBadge, 60);
@@ -5304,6 +5628,274 @@
         });
       });
 
+      // 1,000 Rejections Challenge (+EXP) bindings
+      document.querySelectorAll('[data-review-subtab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.reviewSubTab = btn.dataset.reviewSubtab;
+          saveState();
+          render();
+        });
+      });
+      const btnWkRangeHome = document.getElementById('btn-wk-range-home');
+      if (btnWkRangeHome) {
+        btnWkRangeHome.addEventListener('click', () => {
+          state.activeTab = 'weekly';
+          state.weeklySubMode = 'week';
+          saveState();
+          render();
+        });
+      }
+      const btnOpenDgCatEd = document.getElementById('btn-open-dg-cat-editor');
+      if (btnOpenDgCatEd) {
+        btnOpenDgCatEd.addEventListener('click', () => {
+          document.querySelectorAll('.dg-cat-modal-ov').forEach(x => x.remove());
+          const quickSwatches = ['#161616', '#3a3a3a', '#7a7a76', '#d8d8d8', '#f4f4f4', '#f4c7cb', '#f8dfb8', '#f8ecc2', '#cce2c8', '#c6dcf0', '#d8cff2'];
+          const ov = document.createElement('div');
+          ov.className = 'dg-cat-modal-ov fixed inset-0 z-[10060] bg-black/25 backdrop-blur-[1px] flex items-center justify-center p-4';
+          const renderModalBody = () => {
+            const list = getDaygridCats();
+            ov.innerHTML = `
+              <div class="w-full max-w-md bg-white border border-[#e3e3de] rounded-2xl shadow-xl p-4 flex flex-col gap-3 max-h-[85vh]">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-[14px] font-bold text-[#111]">DayGrid 카테고리 색·이름 설정</h3>
+                    <p class="text-[10.5px] text-[#888] mt-0.5">왼쪽 색 동그라미를 누르면 색상표·스포이드가 바로 열립니다.</p>
+                  </div>
+                  <button type="button" id="dg-cat-close" class="w-7 h-7 rounded-full hover:bg-[#f2f2ef] text-[#888] text-base leading-none">×</button>
+                </div>
+                <div class="overflow-y-auto custom-scroll pr-1 space-y-2">
+                  ${list.map((c, idx) => `
+                    <div class="border border-[#ecece6] rounded-xl p-2 bg-[#fafaf8] space-y-1.5" data-dg-cat-row="${idx}">
+                      <div class="flex items-center gap-2">
+                        <input type="color" value="${/^#[0-9a-fA-F]{6}$/.test(c.bg) ? c.bg : '#e8e8e8'}" data-dg-color-input="${idx}"
+                          title="탭하여 색상표·스포이드 열기"
+                          class="dg-native-swatch w-7 h-7 shrink-0" />
+                        <input type="text" value="${escapeHtml(c.label)}" data-dg-label-input="${idx}"
+                          class="flex-1 min-w-0 px-2.5 py-1.5 text-[12px] font-medium bg-white border border-[#deded9] rounded-lg focus:outline-none focus:border-[#111]" />
+                        <input type="text" value="${escapeHtml(c.bg)}" data-dg-hex-input="${idx}" maxlength="7" placeholder="#RRGGBB"
+                          title="HEX 색상 코드 직접 입력 (예: #FFCAD4)"
+                          class="w-[74px] shrink-0 px-2 py-1.5 text-[11px] font-mono bg-white border border-[#deded9] rounded-lg text-[#333] uppercase focus:outline-none focus:border-[#111]" />
+                        <button type="button" data-dg-eyedrop="${idx}" title="스포이드로 화면 색 뽑기"
+                          class="w-7 h-7 shrink-0 rounded-lg border border-[#deded9] bg-white hover:bg-[#f2f2ef] text-[#555] hover:text-[#111] flex items-center justify-center transition-colors">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+                        </button>
+                        ${list.length > 1 ? `<button type="button" data-dg-del="${idx}" class="px-1.5 py-1 text-[#aaa] hover:text-[#111] text-[13px] leading-none" title="삭제">×</button>` : ''}
+                      </div>
+                      <div class="flex flex-wrap items-center gap-1 pl-9">
+                        ${quickSwatches.map(sw => `
+                          <button type="button" data-dg-swatch="${idx}" data-swatch-hex="${sw}"
+                            class="w-4 h-4 rounded-full border ${c.bg.toLowerCase() === sw.toLowerCase() ? 'ring-2 ring-offset-1 ring-[#111] border-transparent' : 'border-black/15 hover:scale-110'} transition-transform"
+                            style="background:${sw};" title="${sw}"></button>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#ecece6]">
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" id="dg-cat-add" class="px-2.5 py-1.5 rounded-lg border border-[#d8d8d3] bg-white text-[11px] font-semibold text-[#333] hover:bg-[#f2f2ef]">+ 추가</button>
+                    <button type="button" id="dg-cat-reset" class="px-2.5 py-1.5 rounded-lg text-[10.5px] text-[#888] hover:text-[#111] hover:bg-[#f4f4f1]">흑백 기본값</button>
+                  </div>
+                  <button type="button" id="dg-cat-done" class="px-4 py-1.5 rounded-lg bg-[#111111] text-white text-[11.5px] font-semibold hover:bg-[#2a2a2a]">완료</button>
+                </div>
+              </div>
+            `;
+
+            const closeAll = () => { ov.remove(); saveState(); render(); };
+            ov.querySelector('#dg-cat-close')?.addEventListener('click', closeAll);
+            ov.querySelector('#dg-cat-done')?.addEventListener('click', closeAll);
+            ov.addEventListener('click', (e) => { if (e.target === ov) closeAll(); });
+
+            ov.querySelectorAll('[data-dg-label-input]').forEach(inp => {
+              inp.addEventListener('input', () => {
+                const i = Number(inp.dataset.dgLabelInput);
+                list[i].label = inp.value;
+                saveState();
+              });
+            });
+            ov.querySelectorAll('[data-dg-color-input]').forEach(inp => {
+              inp.addEventListener('input', () => {
+                const i = Number(inp.dataset.dgColorInput);
+                Object.assign(list[i], buildDgCatColors(inp.value));
+                // native color input swatch updates itself
+                const hexInp = ov.querySelector(`[data-dg-hex-input="${i}"]`);
+                if (hexInp) hexInp.value = inp.value;
+                saveState();
+              });
+              inp.addEventListener('change', () => { renderModalBody(); });
+            });
+            ov.querySelectorAll('[data-dg-hex-input]').forEach(inp => {
+              const applyHex = (rerender) => {
+                const i = Number(inp.dataset.dgHexInput);
+                let val = inp.value.trim();
+                if (!val.startsWith('#')) val = '#' + val;
+                if (/^#[0-9a-fA-F]{3}$/.test(val)) {
+                  val = '#' + val.slice(1).split('').map(x => x + x).join('');
+                }
+                if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+                  Object.assign(list[i], buildDgCatColors(val));
+                  const colorInp = ov.querySelector(`[data-dg-color-input="${i}"]`);
+                  if (colorInp) colorInp.value = val;
+                  saveState();
+                  if (rerender) renderModalBody();
+                }
+              };
+              inp.addEventListener('input', () => applyHex(false));
+              inp.addEventListener('change', () => applyHex(true));
+              inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyHex(true); } });
+            });
+            ov.querySelectorAll('[data-dg-eyedrop]').forEach(btn => {
+              btn.addEventListener('click', async () => {
+                const i = Number(btn.dataset.dgEyedrop);
+                if (window.EyeDropper) {
+                  try {
+                    const res = await new window.EyeDropper().open();
+                    if (res && res.sRGBHex) {
+                      Object.assign(list[i], buildDgCatColors(res.sRGBHex));
+                      saveState();
+                      renderModalBody();
+                    }
+                  } catch (err) {}
+                } else {
+                  const colorInp = ov.querySelector(`[data-dg-color-input="${i}"]`);
+                  if (colorInp) colorInp.click();
+                  showToast('색상 창 왼쪽 위 스포이드 아이콘으로 화면 색을 뽑을 수 있어요!');
+                }
+              });
+            });
+            ov.querySelectorAll('[data-dg-swatch]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const i = Number(btn.dataset.dgSwatch);
+                const hex = btn.dataset.swatchHex;
+                Object.assign(list[i], buildDgCatColors(hex));
+                saveState();
+                renderModalBody();
+              });
+            });
+            ov.querySelectorAll('[data-dg-del]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const i = Number(btn.dataset.dgDel);
+                if (list.length <= 1) return;
+                const removedId = list[i].id;
+                list.splice(i, 1);
+                if (state.activeCategory === removedId) state.activeCategory = list[0].id;
+                saveState();
+                renderModalBody();
+              });
+            });
+            ov.querySelector('#dg-cat-add')?.addEventListener('click', () => {
+              const newId = 'cat_' + uid();
+              list.push({ id: newId, label: '새 카테고리', ...buildDgCatColors('#f4c7cb') });
+              saveState();
+              renderModalBody();
+            });
+            ov.querySelector('#dg-cat-reset')?.addEventListener('click', () => {
+              state.daygridCategories = DEFAULT_DAYGRID_CATEGORIES.map(c => ({ ...c }));
+              saveState();
+              renderModalBody();
+            });
+          };
+          renderModalBody();
+          document.body.appendChild(ov);
+        });
+      }
+      const btnOpenRej = document.getElementById('btn-open-rejection-modal');
+      if (btnOpenRej) {
+        btnOpenRej.addEventListener('click', () => {
+          const dStr = btnOpenRej.dataset.rejDate || state.selectedDate;
+          document.querySelectorAll('.rej-modal-ov').forEach(x => x.remove());
+          const totalNow = Array.isArray(state.rejections) ? state.rejections.length : 0;
+          const ov = document.createElement('div');
+          ov.className = 'rej-modal-ov fixed inset-0 z-[10050] bg-black/25 backdrop-blur-[1px] flex items-center justify-center p-4';
+          ov.innerHTML = `
+            <form id="rej-modal-form" class="w-full max-w-sm bg-white border border-[#e3e3de] rounded-2xl shadow-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-[14px] font-bold text-[#111]">거절 +1 EXP 기록</h3>
+                  <p class="text-[10.5px] text-[#888] mt-0.5">저장하면 회고·통계의 거절 1,000 탭으로 바로 들어가요 (${totalNow}/1,000)</p>
+                </div>
+                <button type="button" id="rej-modal-close" class="w-7 h-7 rounded-full hover:bg-[#f2f2ef] text-[#888] text-base leading-none">×</button>
+              </div>
+              <input id="rej-modal-input" type="text" placeholder="어떤 거절을 당했나요? (경험치만 챙기고 털어내기!)"
+                class="font-wish w-full px-3 py-2 text-[12.5px] border border-[#d8d8d3] rounded-xl bg-[#fafaf8] focus:bg-white focus:outline-none focus:border-[#656565]" />
+              <div class="flex justify-end gap-1.5">
+                <button type="button" id="rej-modal-cancel" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#777] hover:bg-[#f4f4f1]">취소</button>
+                <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#656565] hover:bg-[#444] text-white text-xs font-semibold">저장 +1 EXP</button>
+              </div>
+            </form>
+          `;
+          document.body.appendChild(ov);
+          const inp = ov.querySelector('#rej-modal-input');
+          setTimeout(() => inp && inp.focus(), 20);
+          const close = () => ov.remove();
+          ov.addEventListener('click', (ev) => { if (ev.target === ov) close(); });
+          ov.querySelector('#rej-modal-close').addEventListener('click', close);
+          ov.querySelector('#rej-modal-cancel').addEventListener('click', close);
+          ov.querySelector('#rej-modal-form').addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            const txt = (inp.value || '').trim();
+            if (!txt) return;
+            if (!Array.isArray(state.rejections)) state.rejections = [];
+            state.rejections.push({ id: uid(), date: dStr, text: txt, createdAt: Date.now() });
+            saveState();
+            close();
+            showToast(`경험치 +1! 잘 털어냈어요 💪 (누적 ${state.rejections.length}/1,000)`);
+          });
+        });
+      }
+      const formRej = document.getElementById('form-add-rejection');
+      if (formRej) {
+        formRej.addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const inp = document.getElementById('input-daily-rejection');
+          const txt = (inp && inp.value || '').trim();
+          if (!txt) return;
+          if (!Array.isArray(state.rejections)) state.rejections = [];
+          const dStr = formRej.dataset.rejDate || state.selectedDate;
+          state.rejections.push({ id: uid(), date: dStr, text: txt, createdAt: Date.now() });
+          saveState();
+          render();
+          showToast(`거절 경험치 +1! (누적 ${state.rejections.length}/1,000)`);
+        });
+      }
+      document.querySelectorAll('[data-rej-del]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (!Array.isArray(state.rejections)) return;
+          const id = btn.dataset.rejDel;
+          const idx = state.rejections.findIndex(r => r.id === id);
+          if (idx >= 0) {
+            state.rejections.splice(idx, 1);
+            saveState();
+            render();
+          }
+        });
+      });
+
+      // Today's Frog (Eat the Frog) per-day bindings
+      const frogInp = document.getElementById('input-daily-frog');
+      if (frogInp) {
+        frogInp.addEventListener('input', () => {
+          if (!state.dailyFrog) state.dailyFrog = {};
+          const dKey = frogInp.dataset.frogDate;
+          if (!state.dailyFrog[dKey]) state.dailyFrog[dKey] = { text: '', done: false };
+          state.dailyFrog[dKey].text = frogInp.value;
+          saveState();
+        });
+      }
+      const frogBtn = document.getElementById('btn-frog-toggle');
+      if (frogBtn) {
+        frogBtn.addEventListener('click', () => {
+          if (!state.dailyFrog) state.dailyFrog = {};
+          const dKey = frogBtn.dataset.frogDate;
+          if (!state.dailyFrog[dKey]) state.dailyFrog[dKey] = { text: '', done: false };
+          state.dailyFrog[dKey].done = !state.dailyFrog[dKey].done;
+          saveState();
+          render();
+          if (state.dailyFrog[dKey].done) showToast('오늘의 개구리 꿀꺽 완료! 🐸');
+        });
+      }
+
       // Add Root Daily Task
       const formTask = document.getElementById('form-add-task');
       if (formTask) {
@@ -5855,8 +6447,9 @@
         found.node.done = !found.node.done;
         saveState(); render(true);
       } else if (action === 'cycle-cat') {
-        const ci = CATEGORIES.findIndex(c => c.id === found.node.cat);
-        found.node.cat = CATEGORIES[(ci + 1) % CATEGORIES.length].id;
+        const dgCats = getDaygridCats();
+        const ci = dgCats.findIndex(c => c.id === found.node.cat);
+        found.node.cat = dgCats[(ci + 1) % dgCats.length].id;
         saveState(); render(true);
       } else if (action === 'delete-task') {
         found.parentList.splice(found.index, 1);
@@ -6181,7 +6774,7 @@
 
       const colorsWrap = document.getElementById('bm-colors');
       const renderColorDots = () => {
-        colorsWrap.innerHTML = CATEGORIES.map(c => {
+        colorsWrap.innerHTML = getDaygridCats().map(c => {
           const active = editingBlock.cat === c.id;
           return `<button type="button" data-bm-cat="${c.id}" title="${c.label}"
                           class="w-7 h-7 rounded-full transition-transform ${active ? 'ring-2 ring-offset-2 ring-[#111111] scale-105' : 'border border-black/15 hover:scale-105'}"
@@ -6190,6 +6783,7 @@
         colorsWrap.querySelectorAll('[data-bm-cat]').forEach(b => {
           b.addEventListener('click', () => {
             editingBlock.cat = b.dataset.bmCat;
+            persistEditingBlock(false);
             updateBadge();
             renderColorDots();
           });
@@ -6215,25 +6809,47 @@
       setMemoOpen(willOpen);
       if (willOpen) document.getElementById('bm-note').focus();
     });
-    document.getElementById('block-modal-close').addEventListener('click', closeBlockModal);
-    document.getElementById('bm-cancel').addEventListener('click', closeBlockModal);
-    document.getElementById('bm-save').addEventListener('click', () => {
-      const title = document.getElementById('bm-title').value.trim() || getCat(editingBlock.cat).label;
+    function persistEditingBlock(forceSaveIfEmpty = false) {
+      if (!editingBlock) return;
+      const rawTitle = document.getElementById('bm-title').value.trim();
       const startMin = Number(document.getElementById('bm-start').value);
       const endMin = Math.max(startMin + 10, Number(document.getElementById('bm-end').value));
       const note = document.getElementById('bm-note').value.trim();
+      if (!editingBlock.id && !rawTitle && !note && !forceSaveIfEmpty) return;
+      const title = rawTitle || getCat(editingBlock.cat).label;
       const dateKey = state.selectedDate;
       if (!state.timeBlocks[dateKey]) state.timeBlocks[dateKey] = [];
       if (editingBlock.id) {
         const idx = state.timeBlocks[dateKey].findIndex(x => x.id === editingBlock.id);
         if (idx >= 0) state.timeBlocks[dateKey][idx] = { id: editingBlock.id, title, startMin, endMin, cat: editingBlock.cat, note };
+        else state.timeBlocks[dateKey].push({ id: editingBlock.id, title, startMin, endMin, cat: editingBlock.cat, note });
       } else {
-        state.timeBlocks[dateKey].push({ id: uid(), title, startMin, endMin, cat: editingBlock.cat, note });
+        editingBlock.id = uid();
+        state.timeBlocks[dateKey].push({ id: editingBlock.id, title, startMin, endMin, cat: editingBlock.cat, note });
+        document.getElementById('bm-delete').classList.remove('hidden');
       }
       saveState();
+    }
+    const saveAndCloseBlockModal = () => {
+      persistEditingBlock(true);
       closeBlockModal();
       render(true);
+    };
+    ['bm-title', 'bm-note'].forEach(fid => {
+      document.getElementById(fid).addEventListener('input', () => persistEditingBlock(false));
     });
+    ['bm-start', 'bm-end'].forEach(fid => {
+      document.getElementById(fid).addEventListener('change', () => persistEditingBlock(true));
+    });
+    document.getElementById('bm-title').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); saveAndCloseBlockModal(); }
+    });
+    document.getElementById('block-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'block-modal') saveAndCloseBlockModal();
+    });
+    document.getElementById('block-modal-close').addEventListener('click', saveAndCloseBlockModal);
+    document.getElementById('bm-cancel').addEventListener('click', closeBlockModal);
+    document.getElementById('bm-save').addEventListener('click', saveAndCloseBlockModal);
     document.getElementById('bm-delete').addEventListener('click', () => {
       if (!editingBlock.id) return;
       const dateKey = state.selectedDate;
@@ -6410,6 +7026,41 @@
       render();
       showToast('샘플 초기 상태로 되돌렸어요.');
     });
+
+    // Live current-time diagonal hatch & hour badge updater (Daily + Weekly)
+    function updateLiveNowHatch() {
+      const nowDt = new Date();
+      const todayStrNow = toDateStr(nowDt);
+      const nowMinTotal = nowDt.getHours() * 60 + nowDt.getMinutes();
+      const nowHour = nowDt.getHours();
+      const h12 = nowHour % 12 === 0 ? 12 : nowHour % 12;
+
+      document.querySelectorAll('[data-dg-cell-date][data-dg-cell-min]').forEach(el => {
+        const dStr = el.getAttribute('data-dg-cell-date');
+        const cStart = Number(el.getAttribute('data-dg-cell-min'));
+        const isNow = (dStr === todayStrNow && nowMinTotal >= cStart && nowMinTotal < cStart + 10);
+        el.classList.toggle('dg-now-hatch', isNow);
+      });
+
+      document.querySelectorAll('[data-dg-daily-hour]').forEach(el => {
+        const hr = Number(el.getAttribute('data-dg-daily-hour'));
+        const dStr = el.getAttribute('data-dg-daily-date');
+        const hl = hourRowLabel(hr);
+        if (dStr === todayStrNow && hr === nowHour) {
+          el.innerHTML = `<span class="dg-hour-now-badge">${hr}</span>`;
+        } else {
+          el.innerHTML = `<strong>${hl.num}</strong><span>${hl.ampm}</span>`;
+        }
+      });
+
+      document.querySelectorAll('[data-dg-mini-hour]').forEach(el => {
+        const hr = Number(el.getAttribute('data-dg-mini-hour'));
+        const label = hr % 12 === 0 ? 12 : hr % 12;
+        el.innerHTML = (hr === nowHour) ? `<span class="dg-mini-hour-now">${label}</span>` : `${label}`;
+      });
+    }
+    if (window.__dgNowTimer) clearInterval(window.__dgNowTimer);
+    window.__dgNowTimer = setInterval(updateLiveNowHatch, 60000);
 
     // Init
     render();
