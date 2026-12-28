@@ -28,17 +28,17 @@
       filter: url(#rough-marker-filter);
     }
     .kpt-postit {
-      background-color: #faf8f4;
+      background-color: #ffffff;
       background-image: repeating-linear-gradient(
         to bottom,
         transparent 0px,
         transparent 21px,
-        rgba(205, 198, 186, 0.45) 21px,
-        rgba(205, 198, 186, 0.45) 22px
+        rgba(210, 210, 206, 0.5) 21px,
+        rgba(210, 210, 206, 0.5) 22px
       );
       background-position: 0 8px;
-      border: 1px solid #dcd6ca;
-      box-shadow: 0 2px 6px rgba(60, 50, 40, 0.08), 0 1px 1px rgba(60, 50, 40, 0.04);
+      border: 1px solid #d8d8d4;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 1px 1px rgba(0, 0, 0, 0.03);
     }
     .stamp-frame {
       padding: 6px;
@@ -1080,9 +1080,9 @@
       const totalNotes = counts.k + counts.p + counts.t;
 
       const cols = [
-        { key: 'k', title: 'K · Keep', sub: '잘한 점 · 유지할 것', count: dayCounts.k, tape: 'rgba(218, 211, 193, 0.85)' },
-        { key: 'p', title: 'P · Problem', sub: '아쉬웠던 점 · 문제', count: dayCounts.p, tape: 'rgba(227, 204, 199, 0.85)' },
-        { key: 't', title: 'T · Try', sub: '개선 · 시도해볼 것', count: dayCounts.t, tape: 'rgba(202, 214, 226, 0.85)' }
+        { key: 'k', title: 'K · Keep', sub: '잘한 점 · 유지할 것', count: dayCounts.k, tape: 'rgba(218, 218, 214, 0.84)' },
+        { key: 'p', title: 'P · Problem', sub: '아쉬웠던 점 · 문제', count: dayCounts.p, tape: 'rgba(186, 186, 182, 0.78)' },
+        { key: 't', title: 'T · Try', sub: '개선 · 시도해볼 것', count: dayCounts.t, tape: 'rgba(148, 148, 144, 0.72)' }
       ].map(col => {
         const byDate = [];
         const byDateMap = new Map();
@@ -2145,6 +2145,9 @@
                           <svg class="w-3 h-3 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
                         </button>
                       ` : ''}
+                      ${!lassoMode ? `<button data-wk-tdel-date="${wds}" data-wk-tdel-id="${t.id}"
+                        class="${addTaskMode ? 'opacity-65 hover:opacity-100' : 'opacity-0 group-hover/row:opacity-100'} text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.4] transition-opacity"
+                        title="삭제">×</button>` : ''}
                     </div>
                   </div>
                   ${hasKids && isExp ? renderKids(t.children, 1) : ''}
@@ -2254,7 +2257,7 @@
                       </button>
                     ` : ''}
                     ${!lassoMode ? `<button data-wk-qdel-date="${wds}" data-wk-qdel-id="${q.id}"
-                      class="opacity-0 group-hover:opacity-100 text-[10px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.35]">×</button>` : ''}
+                      class="${addTaskMode ? 'opacity-65 hover:opacity-100' : 'opacity-0 group-hover:opacity-100'} text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.35] transition-opacity" title="삭제">×</button>` : ''}
                   </div>
                 </div>
                 ${hasKids && isExp ? renderQKids(q.children, 1) : ''}
@@ -2391,11 +2394,10 @@
                 ].map(row => {
                   const val = getKpt(wds)[row.k] || '';
                   return `
-                    <div class="flex items-start gap-1 min-h-[22px] border-b border-[#f4f4f0] last:border-b-0 pb-1 last:pb-0">
-                      <span class="text-[10px] font-bold text-[#656565] w-3.5 shrink-0 h-[20px] leading-[20px] select-none">${row.label}:</span>
-                      <textarea data-kpt-date="${wds}" data-kpt-field="${row.k}" rows="1" placeholder="${row.ph}"
-                        style="height:20px;min-height:20px;"
-                        class="font-wish w-full min-w-0 bg-transparent text-[10px] leading-[20px] py-0 m-0 text-[#222] placeholder:text-[#c4c4c0] focus:outline-none resize-none overflow-hidden block">${escapeHtml(val)}</textarea>
+                    <div class="flex items-start gap-1 border-b border-[#f0f0ec] last:border-b-0 pb-1 last:pb-0">
+                      <span class="text-[10px] font-bold text-[#656565] w-3.5 shrink-0 leading-[18px] select-none">${row.label}:</span>
+                      <textarea data-kpt-date="${wds}" data-kpt-field="${row.k}" data-kpt-fixed="1" placeholder="${row.ph}"
+                        class="font-wish w-full min-w-0 h-[38px] bg-transparent text-[10px] leading-[18px] py-0 m-0 text-[#222] placeholder:text-[#c4c4c0] focus:outline-none resize-none overflow-y-auto custom-scroll block">${escapeHtml(val)}</textarea>
                     </div>
                   `;
                 }).join('')}
@@ -2927,45 +2929,237 @@
       `;
     }
 
-    function renderArchiveView(type) {
-      const meta = {
-        book: { title: 'Book Archive', sub: '읽은 책과 인상 깊은 구절 기록', icon: 'book-open' },
-        movie: { title: 'Movie Archive', sub: '감상한 영화와 별점/재관람 기록', icon: 'clapperboard' },
-        attend: { title: 'Attend Archive', sub: '공연, 전시, 행사 티켓 기록', icon: 'ticket' },
-        moment: { title: 'Moment Archive', sub: '기억해 두고 싶은 순간과 폴더 메모', icon: 'sparkles' }
-      }[type];
-      const items = state.archives[type] || [];
+    const MOMENT_FOLDER_GRAYS = [
+      '#e5e5e3', '#d4d4d2', '#bebeec', '#a2a2a0', '#7e7e7c',
+      '#5c5e66', '#4a4e56', '#3c3e44', '#2b2c30'
+    ];
+    MOMENT_FOLDER_GRAYS[2] = '#c0c0be'; // pure crisp gray
 
-      const cards = items.map(item => {
-        const stars = type !== 'moment' ? `<div class="flex gap-0.5 text-[#111111] text-xs">${'★'.repeat(item.rate || 0)}<span class="text-[#ddd]">${'★'.repeat(5 - (item.rate || 0))}</span></div>` : '';
-        return `
-          <div class="p-4 rounded-2xl border border-[#e2e2de] bg-white hover:border-[#b8b8b0] transition-colors flex flex-col justify-between gap-3">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-10 h-12 rounded-lg bg-[#f3f3ee] border border-[#e2e2de] flex items-center justify-center text-[#888] shrink-0">
-                    <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+    function ensureArchiveSlots(type) {
+      if (!state.archives) state.archives = { book: [], movie: [], attend: [], moment: [] };
+      if (type === 'moment') {
+        if (!Array.isArray(state.momentFolders) || state.momentFolders.length < 9) {
+          const existing = Array.isArray(state.momentFolders) ? state.momentFolders : [];
+          const folders = [];
+          for (let i = 0; i < 9; i++) {
+            folders.push(existing[i] || { id: `mf-${i+1}`, name: '', items: [] });
+          }
+          // Migrate legacy single moment entry if present
+          if (!existing.length && Array.isArray(state.archives.moment) && state.archives.moment.length) {
+            folders[0].items = state.archives.moment.map(m => ({
+              id: m.id || uid(),
+              title: m.title || '',
+              photo: m.photo || '',
+              memo: [m.tag, m.date, m.comment].filter(Boolean).join(' · ')
+            }));
+          }
+          state.momentFolders = folders;
+        }
+        state.momentFolders.forEach(f => {
+          if (!Array.isArray(f.items)) f.items = [];
+        });
+        return state.momentFolders;
+      }
+      if (!Array.isArray(state.archives[type])) state.archives[type] = [];
+      const arr = state.archives[type];
+      while (arr.length < 6) {
+        arr.push({ id: uid(), title: '', author: '', director: '', genre: '', publisher: '', cast: '', period: '', type: '', venue: '', performer: '', date: '', rate: 0, rewatched: false, comment: '', photo: '' });
+      }
+      return arr;
+    }
+
+    function renderArchiveView(type) {
+      if (type === 'moment') {
+        const folders = ensureArchiveSlots('moment');
+        const activeIdx = (typeof state.selectedMomentFolderIdx === 'number' && folders[state.selectedMomentFolderIdx]) ? state.selectedMomentFolderIdx : null;
+
+        const folderSvg = (fill) => `
+          <svg class="w-6 h-5 shrink-0" viewBox="0 0 28 22" fill="none">
+            <path d="M2 5.5C2 3.84 3.34 2.5 5 2.5H10.2C10.9 2.5 11.58 2.75 12.11 3.2L13.8 4.65C14.17 4.97 14.64 5.15 15.13 5.15H23C24.66 5.15 26 6.49 26 8.15V17.5C26 19.16 24.66 20.5 23 20.5H5C3.34 20.5 2 19.16 2 17.5V5.5Z" fill="${fill}"/>
+          </svg>`;
+
+        if (activeIdx === null) {
+          // Folder Index View: centered MOMENT ARCHIVE + 9 stacked gradient folders
+          return `
+            <div class="bg-white border border-[#e5e5e0] rounded-2xl px-4 py-14 sm:py-20 min-h-[72vh] flex flex-col items-center justify-center">
+              <h1 class="text-[19px] sm:text-[22px] font-medium tracking-[0.06em] text-[#222222] mb-7">MOMENT ARCHIVE</h1>
+              <div class="w-full max-w-[340px] border border-[#b8b8b4] bg-white overflow-hidden">
+                ${folders.map((f, i) => `
+                  <div class="flex items-center gap-3 px-3.5 h-[44px] ${i < folders.length - 1 ? 'border-b border-[#b8b8b4]' : ''} hover:bg-[#fafaf8] transition-colors">
+                    <button type="button" data-open-moment-folder="${i}" class="shrink-0 hover:scale-105 transition-transform" title="폴더 열기">
+                      ${folderSvg(MOMENT_FOLDER_GRAYS[i] || '#666')}
+                    </button>
+                    <input type="text" data-moment-folder-name="${i}" value="${escapeHtml(f.name || '')}"
+                      placeholder=""
+                      class="font-wish flex-1 min-w-0 bg-transparent text-[14px] text-[#333] focus:outline-none" />
+                    <button type="button" data-open-moment-folder="${i}"
+                      class="text-[11px] text-[#c5c5c0] hover:text-[#444] px-1 shrink-0" title="폴더 열기">›</button>
                   </div>
-                  <div>
-                    <h3 class="text-sm font-bold text-[#111111] leading-tight">${escapeHtml(item.title)}</h3>
-                    <p class="text-[11px] text-[#777] mt-0.5">
-                      ${type === 'book' ? `${escapeHtml(item.author || '')} · ${escapeHtml(item.genre || '')}` : ''}
-                      ${type === 'movie' ? `${escapeHtml(item.director || '')} · ${escapeHtml(item.date || '')}` : ''}
-                      ${type === 'attend' ? `${escapeHtml(item.venue || '')} · ${escapeHtml(item.date || '')}` : ''}
-                      ${type === 'moment' ? `${escapeHtml(item.tag || '메모')} · ${escapeHtml(item.date || '')}` : ''}
-                    </p>
-                  </div>
-                </div>
-                <button data-edit-archive="${item.id}" data-archive-type="${type}" class="p-1.5 rounded-lg text-[#888] hover:bg-[#f2f2ee] hover:text-[#222]">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                </button>
+                `).join('')}
               </div>
-              <div class="mt-3 pt-2.5 border-t border-[#efefe9]">
-                <div class="flex items-center justify-between mb-1">
-                  ${stars}
-                  ${item.rewatched ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#efefe9] text-[#555] font-medium">재관람</span>` : ''}
+              <p class="text-[11px] text-[#b0b0aa] mt-4">폴더 아이콘이나 오른쪽 화살표를 누르면 기록 카드로 이동해요</p>
+            </div>
+          `;
+        }
+
+        // Folder Detail View: 4-col × 2-row tabbed folder cards
+        const folder = folders[activeIdx];
+        const items = folder.items;
+        const slotCount = Math.max(8, Math.ceil(items.length / 4) * 4);
+        const cardsHtml = Array.from({ length: slotCount }, (_, ci) => {
+          const item = items[ci] || { id: '', title: '', photo: '', memo: '' };
+          return `
+            <div class="flex flex-col min-w-0">
+              <!-- Top-right folder tab -->
+              <div class="flex justify-end pr-0">
+                <div class="w-[54%] min-w-[110px] h-[24px] border border-b-0 border-[#b8b8b4] rounded-t-[6px] bg-white px-2 flex items-center">
+                  <input type="text" data-mf-card-field="title" data-mf-card-idx="${ci}" value="${escapeHtml(item.title || '')}"
+                    placeholder=""
+                    class="font-wish w-full min-w-0 bg-transparent text-[11px] text-[#333] text-center focus:outline-none" />
                 </div>
-                <p class="text-xs text-[#555] leading-relaxed">${escapeHtml(item.comment || '')}</p>
+              </div>
+              <!-- Card body -->
+              <div class="border border-[#b8b8b4] rounded-b-[6px] rounded-tl-[6px] bg-white flex flex-col overflow-hidden">
+                <div class="relative aspect-[4/3.6] bg-white flex items-center justify-center p-2.5 group">
+                  ${item.photo ? `
+                    <img src="${item.photo}" data-arch-photo-zoom="${item.photo}" class="w-full h-full object-contain cursor-zoom-in rounded-[2px]" />
+                    <button type="button" data-mf-photo-del="${ci}" class="opacity-0 group-hover:opacity-100 absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/55 text-white text-[11px] leading-none flex items-center justify-center">×</button>
+                  ` : `
+                    <label class="w-full h-full flex items-center justify-center cursor-pointer rounded hover:bg-[#f9f9f7] transition-colors" title="사진 추가">
+                      <span class="text-[18px] font-light text-[#e0e0db] group-hover:text-[#999] transition-colors">+</span>
+                      <input type="file" accept="image/*" class="hidden" data-mf-photo-input="${ci}" />
+                    </label>
+                  `}
+                </div>
+                <div class="mx-3 border-t border-[#c5c5c0]"></div>
+                <div class="p-2.5 pt-2">
+                  <textarea data-mf-card-field="memo" data-mf-card-idx="${ci}" rows="4" placeholder=""
+                    class="font-wish w-full bg-transparent text-[11px] leading-[1.48] text-[#444] focus:outline-none resize-none">${escapeHtml(item.memo || '')}</textarea>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white border border-[#e5e5e0] rounded-2xl overflow-hidden">
+            <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[#d4d4d0] bg-white">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <button type="button" id="btn-moment-back" class="flex items-center gap-2 hover:opacity-75 transition-opacity shrink-0" title="폴더 목록으로 돌아가기">
+                  ${folderSvg(MOMENT_FOLDER_GRAYS[activeIdx] || '#666')}
+                </button>
+                <input type="text" data-moment-folder-name="${activeIdx}" value="${escapeHtml(folder.name || '')}"
+                  placeholder="폴더 이름 입력..."
+                  class="font-wish flex-1 min-w-0 bg-transparent text-[15px] font-medium text-[#333] placeholder:text-[#c5c5c0] focus:outline-none" />
+              </div>
+              <button type="button" id="btn-mf-add-row" class="px-2.5 py-1 rounded-lg border border-[#e2e2de] bg-[#fafaf8] hover:bg-[#f0f0ec] text-[11px] font-medium text-[#555] shrink-0">+ 카드 줄 추가</button>
+            </div>
+            <div class="p-4 sm:p-6">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                ${cardsHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Book / Movie / Attend — exact Soram 2-column × 3-row minimalist archive layout
+      const items = ensureArchiveSlots(type);
+      const isBook = type === 'book';
+      const isMovie = type === 'movie';
+      const isAttend = type === 'attend';
+
+      const placeholderIcon = isBook
+        ? `<svg class="w-9 h-9 text-[#d4d4cf]" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"><path d="M18 7C14.5 4.5 9.5 4 4 5.5V25.5C9.5 24 14.5 24.5 18 27C21.5 24.5 26.5 24 32 25.5V5.5C26.5 4 21.5 4.5 18 7Z"/><path d="M18 7V27"/></svg>`
+        : isMovie
+        ? `<svg class="w-9 h-8 text-[#d4d4cf]" viewBox="0 0 36 28" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"><rect x="3" y="3" width="30" height="22" rx="1.5"/><path d="M3 8H33M3 20H33"/><path d="M9 3V8M15 3V8M21 3V8M27 3V8M9 20V25M15 20V25M21 20V25M27 20V25"/></svg>`
+        : `<svg class="w-9 h-7 text-[#d4d4cf]" viewBox="0 0 38 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"><path d="M3 3H35V8.5C33.1 8.5 31.5 10.1 31.5 12C31.5 13.9 33.1 15.5 35 15.5V21H3V15.5C4.9 15.5 6.5 13.9 6.5 12C6.5 10.1 4.9 8.5 3 8.5V3Z"/><path d="M25 3V21"/></svg>`;
+
+      const fields = isBook
+        ? [
+            { k: 'author', label: 'Author' },
+            { k: 'genre', label: 'Genre' },
+            { k: 'publisher', label: 'Publisher' },
+            { k: 'period', label: 'Period' }
+          ]
+        : isMovie
+        ? [
+            { k: 'director', label: 'Director' },
+            { k: 'genre', label: 'Genre' },
+            { k: 'cast', label: 'Cast' },
+            { k: 'date', label: 'Date', hasRewatch: true }
+          ]
+        : [
+            { k: 'type', label: 'Type' },
+            { k: 'venue', label: 'Venue' },
+            { k: 'performer', label: 'Performer' },
+            { k: 'date', label: 'Date', hasRewatch: true }
+          ];
+
+      const commentLabel = isAttend ? 'Impression' : 'Comment';
+
+      const cardsHtml = items.map((item, idx) => {
+        const starsHtml = Array.from({ length: 5 }, (_, s) => {
+          const val = s + 1;
+          const filled = (item.rate || 0) >= val;
+          return `<button type="button" data-arch-rate-type="${type}" data-arch-rate-idx="${idx}" data-arch-rate-val="${val}"
+            class="text-[14px] leading-none transition-transform hover:scale-110 ${filled ? 'text-[#7a7a75]' : 'text-[#cfcfc9]'}" title="${val}점">${filled ? '★' : '☆'}</button>`;
+        }).join('');
+
+        return `
+          <div class="flex flex-col gap-2 min-w-0">
+            <div class="flex gap-3.5 items-stretch">
+              <!-- Left poster / cover upload slot -->
+              <div class="relative w-[108px] sm:w-[122px] aspect-[3/4.2] bg-[#f8f8f7] shrink-0 overflow-hidden flex items-center justify-center group">
+                ${item.photo ? `
+                  <img src="${item.photo}" data-arch-photo-zoom="${item.photo}" class="w-full h-full object-cover cursor-zoom-in" />
+                  <button type="button" data-arch-photo-del-type="${type}" data-arch-photo-del-idx="${idx}"
+                    class="opacity-0 group-hover:opacity-100 absolute top-1 right-1 w-5 h-5 rounded-full bg-black/55 text-white text-[11px] leading-none flex items-center justify-center">×</button>
+                ` : `
+                  <label class="w-full h-full flex items-center justify-center cursor-pointer hover:bg-[#f2f2ef] transition-colors" title="이미지 추가">
+                    ${placeholderIcon}
+                    <input type="file" accept="image/*" class="hidden" data-arch-photo-type="${type}" data-arch-photo-idx="${idx}" />
+                  </label>
+                `}
+              </div>
+              <!-- Right Title + Metadata -->
+              <div class="flex-1 min-w-0 flex flex-col justify-between pt-3">
+                <div class="border-b border-[#9d9d98] pb-1.5">
+                  <input type="text" data-arch-field-type="${type}" data-arch-field-idx="${idx}" data-arch-field="title"
+                    value="${escapeHtml(item.title || '')}" placeholder=""
+                    class="font-wish w-full min-w-0 bg-transparent text-[14px] font-medium text-[#222] focus:outline-none" />
+                </div>
+                <div class="border-b border-[#9d9d98] py-2 flex flex-col gap-1.5">
+                  ${fields.map(f => `
+                    <div class="flex items-center gap-2 text-[11px] leading-tight">
+                      <span class="w-[54px] shrink-0 text-right text-[#444] font-normal">${f.label}</span>
+                      <span class="text-[#333] text-[7px] shrink-0 leading-none">◆</span>
+                      <input type="text" data-arch-field-type="${type}" data-arch-field-idx="${idx}" data-arch-field="${f.k}"
+                        value="${escapeHtml(item[f.k] || '')}" placeholder=""
+                        class="font-wish flex-1 min-w-0 bg-transparent text-[11.5px] text-[#333] focus:outline-none" />
+                      ${f.hasRewatch ? `
+                        <label class="inline-flex items-center gap-1 shrink-0 cursor-pointer text-[10.5px] text-[#444] select-none ml-1">
+                          <input type="checkbox" data-arch-rewatch-type="${type}" data-arch-rewatch-idx="${idx}" ${item.rewatched ? 'checked' : ''}
+                            class="w-3 h-3 rounded-[2px] border border-[#888] accent-[#656565]" />
+                          <span>Re-watched</span>
+                        </label>
+                      ` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+            <!-- Bottom Rate + Comment / Impression row -->
+            <div class="flex items-center gap-3 border-t border-b border-[#b8b8b4] py-1.5 px-1">
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[11px] text-[#444] mr-1">Rate</span>
+                <div class="flex items-center gap-1">${starsHtml}</div>
+              </div>
+              <div class="flex items-center gap-2 flex-1 min-w-0 pl-2">
+                <span class="text-[11px] text-[#444] shrink-0">${commentLabel}</span>
+                <input type="text" data-arch-field-type="${type}" data-arch-field-idx="${idx}" data-arch-field="comment"
+                  value="${escapeHtml(item.comment || '')}" placeholder=""
+                  class="font-wish flex-1 min-w-0 bg-transparent text-[11.5px] text-[#333] focus:outline-none" />
               </div>
             </div>
           </div>
@@ -2973,23 +3167,16 @@
       }).join('');
 
       return `
-        <div class="space-y-4">
-          <div class="bg-white border border-[#e8e8e4] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 class="text-xl font-bold text-[#111111] flex items-center gap-2">
-                <i data-lucide="${meta.icon}" class="w-5 h-5"></i> ${meta.title}
-              </h1>
-              <p class="text-xs text-[#777] mt-0.5">${meta.sub}</p>
-            </div>
-            <button data-add-archive="${type}" class="px-4 py-2 rounded-xl bg-[#111111] text-white text-xs font-semibold hover:bg-[#1f1f1e] flex items-center gap-1.5">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> 새 기록 추가
+        <div class="bg-white border border-[#e5e5e0] rounded-2xl p-5 sm:p-7">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-8">
+            ${cardsHtml}
+          </div>
+          <div class="mt-6 flex justify-end">
+            <button type="button" data-arch-add-pair="${type}"
+              class="px-3 py-1.5 rounded-lg border border-[#e2e2de] bg-[#fafaf8] hover:bg-[#f0f0ec] text-[11px] font-medium text-[#666] transition-colors">
+              + 기록 칸 2개 추가
             </button>
           </div>
-          ${items.length ? `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">${cards}</div>` : `
-            <div class="bg-white border border-dashed border-[#d4d4cf] rounded-2xl py-14 text-center text-xs text-[#888]">
-              아직 등록된 기록이 없습니다. 우측 상단 <strong>새 기록 추가</strong> 버튼을 눌러보세요.
-            </div>
-          `}
         </div>
       `;
     }
@@ -3363,9 +3550,165 @@
 
     /* ---------------- Dynamic Events ---------------- */
     function bindDynamicEvents() {
+      // --- Book / Movie / Attend / Moment Archive Inline Bindings ---
+      const compressArchImg = (file, cb) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 960;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            cb(c.toDataURL('image/jpeg', 0.84));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      document.querySelectorAll('[data-arch-field]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const type = inp.dataset.archFieldType;
+          const idx = Number(inp.dataset.archFieldIdx);
+          const field = inp.dataset.archField;
+          const arr = ensureArchiveSlots(type);
+          if (arr[idx]) { arr[idx][field] = inp.value; saveState(); }
+        });
+      });
+      document.querySelectorAll('[data-arch-rate-val]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.archRateType;
+          const idx = Number(btn.dataset.archRateIdx);
+          const val = Number(btn.dataset.archRateVal);
+          const arr = ensureArchiveSlots(type);
+          if (arr[idx]) {
+            arr[idx].rate = (arr[idx].rate === val) ? 0 : val;
+            saveState(); render();
+          }
+        });
+      });
+      document.querySelectorAll('[data-arch-rewatch-idx]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const arr = ensureArchiveSlots(chk.dataset.archRewatchType);
+          const idx = Number(chk.dataset.archRewatchIdx);
+          if (arr[idx]) { arr[idx].rewatched = chk.checked; saveState(); }
+        });
+      });
+      document.querySelectorAll('[data-arch-photo-idx]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const file = inp.files && inp.files[0];
+          if (!file) return;
+          const arr = ensureArchiveSlots(inp.dataset.archPhotoType);
+          const idx = Number(inp.dataset.archPhotoIdx);
+          compressArchImg(file, (dataUrl) => {
+            if (arr[idx]) { arr[idx].photo = dataUrl; saveState(); render(); }
+          });
+        });
+      });
+      document.querySelectorAll('[data-arch-photo-del-idx]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const arr = ensureArchiveSlots(btn.dataset.archPhotoDelType);
+          const idx = Number(btn.dataset.archPhotoDelIdx);
+          if (arr[idx]) { arr[idx].photo = ''; saveState(); render(); }
+        });
+      });
+      document.querySelectorAll('[data-arch-add-pair]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const arr = ensureArchiveSlots(btn.dataset.archAddPair);
+          for (let k = 0; k < 2; k++) {
+            arr.push({ id: uid(), title: '', author: '', director: '', genre: '', publisher: '', cast: '', period: '', type: '', venue: '', performer: '', date: '', rate: 0, rewatched: false, comment: '', photo: '' });
+          }
+          saveState(); render();
+        });
+      });
+      document.querySelectorAll('[data-arch-photo-zoom]').forEach(el => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const srcUrl = el.dataset.archPhotoZoom;
+          if (!srcUrl) return;
+          document.querySelectorAll('.hb-lightbox').forEach(x => x.remove());
+          const lb = document.createElement('div');
+          lb.className = 'hb-lightbox fixed inset-0 z-[10050] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5 cursor-zoom-out';
+          lb.innerHTML = `<div class="flex flex-col items-center max-w-[90vw] max-h-[86vh]"><img src="${srcUrl}" class="max-w-[85vw] max-h-[78vh] object-contain rounded shadow-2xl bg-white" /><button type="button" class="mt-3 px-3 py-1 rounded-full bg-white/90 text-[#222] text-xs font-medium shadow">닫기</button></div>`;
+          lb.addEventListener('click', () => lb.remove());
+          document.body.appendChild(lb);
+        });
+      });
+      // Moment Archive folders
+      document.querySelectorAll('[data-open-moment-folder]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedMomentFolderIdx = Number(btn.dataset.openMomentFolder);
+          saveState(); render();
+        });
+      });
+      const btnMomBack = document.getElementById('btn-moment-back');
+      if (btnMomBack) btnMomBack.addEventListener('click', () => {
+        state.selectedMomentFolderIdx = null;
+        saveState(); render();
+      });
+      document.querySelectorAll('[data-moment-folder-name]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const folders = ensureArchiveSlots('moment');
+          const i = Number(inp.dataset.momentFolderName);
+          if (folders[i]) { folders[i].name = inp.value; saveState(); }
+        });
+      });
+      document.querySelectorAll('[data-mf-card-field]').forEach(el => {
+        el.addEventListener('input', () => {
+          const folders = ensureArchiveSlots('moment');
+          const f = folders[state.selectedMomentFolderIdx];
+          if (!f) return;
+          const ci = Number(el.dataset.mfCardIdx);
+          while (f.items.length <= ci) f.items.push({ id: uid(), title: '', photo: '', memo: '' });
+          f.items[ci][el.dataset.mfCardField] = el.value;
+          saveState();
+        });
+      });
+      document.querySelectorAll('[data-mf-photo-input]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const file = inp.files && inp.files[0];
+          if (!file) return;
+          const folders = ensureArchiveSlots('moment');
+          const f = folders[state.selectedMomentFolderIdx];
+          if (!f) return;
+          const ci = Number(inp.dataset.mfPhotoInput);
+          compressArchImg(file, (dataUrl) => {
+            while (f.items.length <= ci) f.items.push({ id: uid(), title: '', photo: '', memo: '' });
+            f.items[ci].photo = dataUrl;
+            saveState(); render();
+          });
+        });
+      });
+      document.querySelectorAll('[data-mf-photo-del]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const folders = ensureArchiveSlots('moment');
+          const f = folders[state.selectedMomentFolderIdx];
+          const ci = Number(btn.dataset.mfPhotoDel);
+          if (f && f.items[ci]) { f.items[ci].photo = ''; saveState(); render(); }
+        });
+      });
+      const btnMfAddRow = document.getElementById('btn-mf-add-row');
+      if (btnMfAddRow) btnMfAddRow.addEventListener('click', () => {
+        const folders = ensureArchiveSlots('moment');
+        const f = folders[state.selectedMomentFolderIdx];
+        if (!f) return;
+        const target = Math.max(8, Math.ceil(f.items.length / 4) * 4) + 4;
+        while (f.items.length < target) f.items.push({ id: uid(), title: '', photo: '', memo: '' });
+        saveState(); render();
+      });
+
       // --- KPT Daily Review & Live Weekly Summary Bindings ---
       document.querySelectorAll('[data-kpt-date]').forEach(el => {
         const autoGrow = () => {
+          if (el.dataset.kptFixed === '1') return;
           if (!el.value || !el.value.includes('\n') && el.value.length < 18) {
             el.style.height = '20px';
             if (el.scrollHeight > 22) el.style.height = `${el.scrollHeight}px`;
@@ -4846,6 +5189,20 @@
           render();
         });
       });
+      document.querySelectorAll('[data-wk-tdel-id]').forEach(el => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const wds = el.dataset.wkTdelDate;
+          const tid = el.dataset.wkTdelId;
+          const list = getTaskList('daily', wds);
+          const idx = list.findIndex(x => x.id === tid);
+          if (idx >= 0) {
+            list.splice(idx, 1);
+            saveState();
+            render();
+          }
+        });
+      });
       document.querySelectorAll('[data-wk-qdel-id]').forEach(el => {
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
@@ -6007,6 +6364,9 @@
       state.view = btn.dataset.nav;
       if (btn.dataset.nav === 'weekly') {
         state.weeklySubMode = 'week';
+      }
+      if (btn.dataset.nav === 'moment') {
+        state.selectedMomentFolderIdx = null;
       }
       saveState();
       render();
