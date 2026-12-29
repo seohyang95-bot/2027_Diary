@@ -32,6 +32,8 @@
       font-display: swap;
     }
     .font-wish { font-family: 'HakgyoansimGeurimilgi', 'Gowun Dodum', 'Pretendard', -apple-system, sans-serif; letter-spacing: -0.01em; font-weight: 400; }
+        .wk-note-ce:empty::before { content: attr(data-placeholder); color: #c4c4c4; pointer-events: none; }
+    .wk-note-ce { outline: none; word-break: break-word; white-space: pre-wrap; }
     .wk-brush-hi {
       display: inline;
       box-decoration-break: clone;
@@ -1065,6 +1067,9 @@
         state.quarterlyBlackMigrated = true;
       }
       if (!state.monthlyFocus) state.monthlyFocus = {};
+      if (!state.notePenColors) {
+        state.notePenColors = { blue: '#1f72ff', red: '#e5484d', gray: '#6b7280' };
+      }
       if (!Array.isArray(state.wishCategories) || !state.wishCategories.length) {
         state.wishCategories = [
           { id: 'wc_work', name: '일/학위/커리어', color: '#f4a3a3' },
@@ -2400,10 +2405,23 @@
           }
           return '';
         };
+        const getNotePenHex = (key) => {
+          const map = (state.notePenColors || { blue: '#1f72ff', red: '#e5484d', gray: '#6b7280' });
+          return map[key || 'blue'] || map.blue || '#1f72ff';
+        };
         const wkCheckSvg = (done, catColor) => {
           if (!done) return '';
           const stroke = catColor || '#383834';
           return `<svg class="w-[15px] h-[15px] shrink-0" viewBox="0 0 24 22" fill="${stroke}" aria-hidden="true"><path d="M3.1 11.4c-.3-.3-.2-.7.2-.8.4-.1.9.1 1.3.5l3.6 4.1c.2.2.4.2.5-.1 2.7-4.5 6.8-9.6 12.1-13.2.4-.2.8-.1.9.2.1.3-.1.6-.4.9-5 4-8.8 9.2-11.5 14.9-.3.7-1.1.8-1.6.2L3.1 11.4z"/></svg>`;
+        };
+        const wkMemoIconHtml = (hasNote) => hasNote
+          ? `<svg class="w-[10.5px] h-[10.5px] shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.6" fill="#111111"/><path d="M4.8 6h6.4M4.8 8.3h6.4M4.8 10.6h4.2" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/></svg>`
+          : `<svg class="w-[10.5px] h-[10.5px] shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.25" y="2.75" width="11.5" height="10.5" rx="1.5" stroke="#b5b5b5" stroke-width="1.1"/><path d="M5 6.2h6M5 8.5h6M5 10.8h3.8" stroke="#b5b5b5" stroke-width="1.0" stroke-linecap="round"/></svg>`;
+        const getNoteInitialHtml = (item) => {
+          if (item.noteHtml) return item.noteHtml;
+          if (!item.note) return '';
+          const hex = getNotePenHex(item.noteColor);
+          return `<span style="color:${hex}">${escapeHtml(item.note).replace(/\n/g, '<br>')}</span>`;
         };
 
         const renderWeekTopTasks = (list, wds) => {
@@ -2462,7 +2480,7 @@
                     <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                       <span class="text-[10.5px] font-medium tabular-nums text-[#8a8a85] shrink-0 w-3.5 text-left leading-none select-none">${idx + 1}.</span>
                       <button type="button" data-wk-dot-date="${wds}" data-wk-dot-id="${t.id}" data-wk-dot-kind="top"
-                        class="w-3 h-3 -mx-0.5 rounded-full flex items-center justify-center shrink-0 hover:bg-[#efefeb] transition-colors"
+                        class="w-3 h-3 -mx-0.5 rounded-full flex items-center justify-center shrink-0 bg-transparent focus:outline-none" style="-webkit-tap-highlight-color:transparent;"
                         title="탭: 카테고리 색 변경">
                         <span class="w-[6px] h-[6px] rounded-full ${tCol ? '' : 'border border-[#d0d0ca] bg-white'}" style="${tCol ? `background:${tCol};` : ''}"></span>
                       </button>
@@ -2479,31 +2497,40 @@
                         </button>
                       ` : ''}
                       ${!lassoMode ? `<button type="button" data-wk-note-toggle="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
-                        class="${t.noteOpen ? 'bg-[#efefeb] opacity-100' : (t.note ? 'opacity-95' : 'opacity-45 hover:opacity-100')} w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 hover:bg-[#efefeb] transition-opacity"
-                        title="속마음 사담 메모 열기/닫기">
-                        ${t.note
-                          ? `<span class="w-[5px] h-[5px] rounded-full" style="background:${t.noteColor === 'red' ? '#e5484d' : t.noteColor === 'gray' ? '#6b7280' : '#1f72ff'};"></span>`
-                          : `<span class="text-[9px] text-[#b0b0aa] leading-none">✎</span>`}
-                      </button>
+                        class="${t.noteOpen ? 'bg-[#efefef] opacity-100' : (t.note ? 'opacity-90 hover:opacity-100' : 'opacity-50 hover:opacity-100')} w-3.5 h-3.5 rounded-[3px] flex items-center justify-center shrink-0 hover:bg-[#f2f2f2] transition-opacity"
+                        title="사담 메모 열기/닫기">${wkMemoIconHtml(!!(t.note && t.note.trim()))}</button>
                       <button data-wk-tdel-date="${wds}" data-wk-tdel-id="${t.id}"
                         class="${addTaskMode ? 'opacity-65 hover:opacity-100' : 'opacity-0 group-hover/row:opacity-100'} text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.4] transition-opacity"
                         title="삭제">×</button>` : ''}
                     </div>
                   </div>
                   ${t.noteOpen ? `
-                    <div class="flex items-start gap-1 px-1.5 py-1 bg-[#fbfbfa] border-b border-[#efefef]">
-                      <span class="text-[9.5px] leading-[16px] shrink-0 select-none" style="color:${t.noteColor === 'red' ? '#e5484d' : t.noteColor === 'gray' ? '#6b7280' : '#1f72ff'};">└</span>
-                      <textarea data-wk-note-input="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top" rows="2" placeholder="사담 메모..."
-                        style="color:${t.noteColor === 'red' ? '#e5484d' : t.noteColor === 'gray' ? '#6b7280' : '#1f72ff'};"
-                        class="font-wish flex-1 min-w-0 bg-transparent text-[10px] leading-[1.38] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(t.note || '')}</textarea>
-                      <div class="flex flex-col gap-1 pt-0.5 shrink-0">
-                        ${['blue','red','gray'].map(nc => {
-                          const hex = nc === 'red' ? '#e5484d' : nc === 'gray' ? '#6b7280' : '#1f72ff';
-                          const on = (t.noteColor || 'blue') === nc;
-                          return `<button type="button" data-wk-note-color="${nc}" data-wk-note-id="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
-                            class="w-2.5 h-2.5 rounded-full transition-transform ${on ? 'scale-110 ring-1 ring-offset-1 ring-[#ccc]' : 'opacity-45 hover:opacity-100'}"
-                            style="background:${hex};" title="${nc === 'blue' ? '파랑펜' : nc === 'red' ? '빨강펜' : '회색펜'}"></button>`;
-                        }).join('')}
+                    <div class="wk-note-box px-1.5 py-1 border-b border-[#f0f0f0] bg-white">
+                      <div class="border border-[#222222] rounded-[5px] bg-white overflow-hidden">
+                        <div contenteditable="true" data-wk-note-input="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top" data-placeholder="사담 메모..."
+                          spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+                          style="color:${getNotePenHex(t.noteColor)}; caret-color:#111111; line-height:13px; min-height:26px; max-height:42px; overflow-y:auto; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 11px, #e5e5e5 11px, #e5e5e5 12px); background-attachment:local; font-weight:300; letter-spacing:-0.01em;"
+                          class="wk-note-ce font-wish block w-full bg-white px-1.5 py-[2px] text-[8.5px]">${getNoteInitialHtml(t)}</div>
+                        <div class="flex items-center justify-end gap-1 px-1.5 py-[2.5px] bg-white border-t border-[#f3f3f3]">
+                          <div class="flex items-center gap-[4px] shrink-0">
+                            ${['blue','red','gray'].map(nc => {
+                              const hex = getNotePenHex(nc);
+                              const on = (t.noteColor || 'blue') === nc;
+                              return `<button type="button" data-wk-note-color="${nc}" data-wk-note-id="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
+                                class="w-[10px] h-[10px] rounded-full flex items-center justify-center transition-transform ${on ? 'scale-105' : 'opacity-55 hover:opacity-100'}"
+                                style="background:${hex};" title="펜 전환 (선택 영역 또는 다음 글자부터 적용)">${on ? `<svg class="w-[6.5px] h-[6.5px] pointer-events-none" viewBox="0 0 16 16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.1 6.5-6.6"/></svg>` : ''}</button>`;
+                            }).join('')}
+                            <label class="relative w-[10px] h-[10px] rounded-full border border-dashed border-[#888] hover:border-[#111] flex items-center justify-center cursor-pointer shrink-0 transition-colors" title="선택된 펜 색상 변경">
+                              <span class="text-[8px] leading-none text-[#777] pointer-events-none">+</span>
+                              <input type="color" data-wk-pen-edit="${t.noteColor || 'blue'}" value="${getNotePenHex(t.noteColor)}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+                            </label>
+                          </div>
+                          <button type="button" data-wk-note-close="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
+                            class="w-3.5 h-3.5 rounded flex items-center justify-center text-[#333] hover:text-[#111] hover:bg-[#f0f0f0] transition-colors shrink-0 ml-0.5"
+                            title="저장하고 닫기 (Enter)">
+                            <svg class="w-2.5 h-2.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ` : ''}
@@ -2603,7 +2630,7 @@
                     title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(q.done, qCol)}</button>
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                     <button type="button" data-wk-dot-date="${wds}" data-wk-dot-id="${q.id}" data-wk-dot-kind="bottom"
-                      class="w-3 h-3 -mx-0.5 rounded-full flex items-center justify-center shrink-0 hover:bg-[#efefeb] transition-colors"
+                      class="w-3 h-3 -mx-0.5 rounded-full flex items-center justify-center shrink-0 bg-transparent focus:outline-none" style="-webkit-tap-highlight-color:transparent;"
                       title="탭: 카테고리 색 변경">
                       <span class="w-[6px] h-[6px] rounded-full ${qCol ? '' : 'border border-[#d0d0ca] bg-white'}" style="${qCol ? `background:${qCol};` : ''}"></span>
                     </button>
@@ -2620,30 +2647,39 @@
                       </button>
                     ` : ''}
                     ${!lassoMode ? `<button type="button" data-wk-note-toggle="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom"
-                      class="${q.noteOpen ? 'bg-[#efefeb] opacity-100' : (q.note ? 'opacity-95' : 'opacity-45 hover:opacity-100')} w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 hover:bg-[#efefeb] transition-opacity"
-                      title="속마음 사담 메모 열기/닫기">
-                      ${q.note
-                        ? `<span class="w-[5px] h-[5px] rounded-full" style="background:${q.noteColor === 'red' ? '#e5484d' : q.noteColor === 'gray' ? '#6b7280' : '#1f72ff'};"></span>`
-                        : `<span class="text-[9px] text-[#b0b0aa] leading-none">✎</span>`}
-                    </button>
+                      class="${q.noteOpen ? 'bg-[#efefef] opacity-100' : (q.note ? 'opacity-90 hover:opacity-100' : 'opacity-50 hover:opacity-100')} w-3.5 h-3.5 rounded-[3px] flex items-center justify-center shrink-0 hover:bg-[#f2f2f2] transition-opacity"
+                      title="사담 메모 열기/닫기">${wkMemoIconHtml(!!(q.note && q.note.trim()))}</button>
                     <button data-wk-qdel-date="${wds}" data-wk-qdel-id="${q.id}"
                       class="${addTaskMode ? 'opacity-65 hover:opacity-100' : 'opacity-0 group-hover:opacity-100'} text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.35] transition-opacity" title="삭제">×</button>` : ''}
                   </div>
                 </div>
                 ${q.noteOpen ? `
-                  <div class="flex items-start gap-1 px-1.5 py-1 bg-[#fbfbfa] border-b border-[#efefef]">
-                    <span class="text-[9.5px] leading-[16px] shrink-0 select-none" style="color:${q.noteColor === 'red' ? '#e5484d' : q.noteColor === 'gray' ? '#6b7280' : '#1f72ff'};">└</span>
-                    <textarea data-wk-note-input="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom" rows="2" placeholder="사담 메모..."
-                      style="color:${q.noteColor === 'red' ? '#e5484d' : q.noteColor === 'gray' ? '#6b7280' : '#1f72ff'};"
-                      class="font-wish flex-1 min-w-0 bg-transparent text-[10px] leading-[1.38] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(q.note || '')}</textarea>
-                    <div class="flex flex-col gap-1 pt-0.5 shrink-0">
-                      ${['blue','red','gray'].map(nc => {
-                        const hex = nc === 'red' ? '#e5484d' : nc === 'gray' ? '#6b7280' : '#1f72ff';
-                        const on = (q.noteColor || 'blue') === nc;
-                        return `<button type="button" data-wk-note-color="${nc}" data-wk-note-id="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom"
-                          class="w-2.5 h-2.5 rounded-full transition-transform ${on ? 'scale-110 ring-1 ring-offset-1 ring-[#ccc]' : 'opacity-45 hover:opacity-100'}"
-                          style="background:${hex};" title="${nc === 'blue' ? '파랑펜' : nc === 'red' ? '빨강펜' : '회색펜'}"></button>`;
-                      }).join('')}
+                  <div class="wk-note-box px-1.5 py-1 border-b border-[#f0f0f0] bg-white">
+                    <div class="border border-[#222222] rounded-[5px] bg-white overflow-hidden">
+                      <div contenteditable="true" data-wk-note-input="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom" data-placeholder="사담 메모..."
+                        spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+                        style="color:${getNotePenHex(q.noteColor)}; caret-color:#111111; line-height:13px; min-height:26px; max-height:42px; overflow-y:auto; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 11px, #e5e5e5 11px, #e5e5e5 12px); background-attachment:local; font-weight:300; letter-spacing:-0.01em;"
+                        class="wk-note-ce font-wish block w-full bg-white px-1.5 py-[2px] text-[8.5px]">${getNoteInitialHtml(q)}</div>
+                      <div class="flex items-center justify-end gap-1 px-1.5 py-[2.5px] bg-white border-t border-[#f3f3f3]">
+                        <div class="flex items-center gap-[4px] shrink-0">
+                          ${['blue','red','gray'].map(nc => {
+                            const hex = getNotePenHex(nc);
+                            const on = (q.noteColor || 'blue') === nc;
+                            return `<button type="button" data-wk-note-color="${nc}" data-wk-note-id="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom"
+                              class="w-[10px] h-[10px] rounded-full flex items-center justify-center transition-transform ${on ? 'scale-105' : 'opacity-55 hover:opacity-100'}"
+                              style="background:${hex};" title="펜 전환 (선택 영역 또는 다음 글자부터 적용)">${on ? `<svg class="w-[6.5px] h-[6.5px] pointer-events-none" viewBox="0 0 16 16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.1 6.5-6.6"/></svg>` : ''}</button>`;
+                          }).join('')}
+                          <label class="relative w-[10px] h-[10px] rounded-full border border-dashed border-[#888] hover:border-[#111] flex items-center justify-center cursor-pointer shrink-0 transition-colors" title="선택된 펜 색상 변경">
+                            <span class="text-[8px] leading-none text-[#777] pointer-events-none">+</span>
+                            <input type="color" data-wk-pen-edit="${q.noteColor || 'blue'}" value="${getNotePenHex(q.noteColor)}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+                          </label>
+                        </div>
+                        <button type="button" data-wk-note-close="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom"
+                          class="w-3.5 h-3.5 rounded flex items-center justify-center text-[#333] hover:text-[#111] hover:bg-[#f0f0f0] transition-colors shrink-0 ml-0.5"
+                          title="저장하고 닫기 (Enter)">
+                          <svg class="w-2.5 h-2.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ` : ''}
@@ -2743,7 +2779,11 @@
           `;
         };
 
-        const cols = weekDates.map((wds, i) => {
+        const expandedWds = (state.wkExpandedDate && weekDates.includes(state.wkExpandedDate)) ? state.wkExpandedDate : null;
+        const visibleWeekDates = expandedWds ? [expandedWds] : weekDates;
+        const cols = visibleWeekDates.map((wds) => {
+          const i = weekDates.indexOf(wds);
+          const isExpCol = !!expandedWds;
           const wd = parseDateStr(wds);
           const tasks = state.dailyTasks[wds] || [];
           const qtasks = state.quickTasks[wds] || [];
@@ -2751,17 +2791,24 @@
           const totalMin = blocks.reduce((a, b) => a + Math.max(0, b.endMin - b.startMin), 0);
           const isSel = wds === ds;
           const isToday = wds === getTodayStr();
-          const borderRight = i < 6 ? 'border-r border-[#e4e4e4]' : '';
+          const borderRight = (!isExpCol && i < 6) ? 'border-r border-[#e4e4e4]' : '';
 
           return `
             <div class="flex flex-col min-w-0 ${borderRight} bg-white">
-              <button data-open-day-grid="${wds}" class="flex items-center justify-between px-2 h-[42px] ${isToday ? 'bg-white border-b-2 border-b-[#111111]' : 'border-b border-[#d4d4d4] hover:bg-[#f7f7f5]'} transition-colors text-left shrink-0">
-                <div class="flex items-center gap-1.5 min-w-0">
+              <div class="flex items-center justify-between pl-2 pr-1.5 h-[42px] ${isToday ? 'bg-white border-b-2 border-b-[#111111]' : 'border-b border-[#d4d4d4] hover:bg-[#f7f7f5]'} transition-colors shrink-0">
+                <button data-open-day-grid="${wds}" class="flex items-center gap-1.5 min-w-0 flex-1 text-left">
                   <span class="${isToday ? 'inline-flex items-center justify-center w-[22px] h-[22px] rounded-full bg-[#111111] text-white text-[11.5px] font-semibold leading-none' : `text-[14px] font-medium tracking-tight ${isSel ? 'text-[#222222]' : 'text-[#8a8a85]'}`} tabular-nums shrink-0">${wd.getDate()}</span>
                   <span class="text-[11.5px] ${isToday ? 'font-semibold text-[#111111]' : 'font-medium text-[#999994]'}">${DAYS_MON_EN[i]}</span>
+                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${totalMin > 0 ? `<span class="text-[9.5px] text-[#999999] tabular-nums">${(totalMin/60).toFixed(1)}h</span>` : ''}
+                  ${isExpCol ? `
+                    <button type="button" data-wk-exp-nav="${toDateStr(new Date(parseDateStr(wds).getTime() - 86400000))}" class="w-5 h-5 rounded flex items-center justify-center text-[13px] text-[#777] hover:text-[#111] hover:bg-[#f0f0f0] leading-none" title="이전 날">‹</button>
+                    <button type="button" data-wk-exp-nav="${toDateStr(new Date(parseDateStr(wds).getTime() + 86400000))}" class="w-5 h-5 rounded flex items-center justify-center text-[13px] text-[#777] hover:text-[#111] hover:bg-[#f0f0f0] leading-none" title="다음 날">›</button>
+                    <button type="button" data-wk-day-modal-open="${wds}" class="px-1.5 h-5 rounded flex items-center gap-0.5 text-[10px] font-medium text-[#111] bg-[#f2f2f2] hover:bg-[#e5e5e5] transition-colors leading-none" title="7일 주간으로 돌아가기">⤡ 7일</button>
+                  ` : `<button type="button" data-wk-day-modal-open="${wds}" class="w-5 h-5 rounded flex items-center justify-center text-[10.5px] text-[#9a9a95] hover:text-[#111] hover:bg-[#efefef] transition-colors leading-none" title="이 요일 칸만 크게 펼치기">⤢</button>`}
                 </div>
-                <span class="text-[10px] text-[#999999] tabular-nums shrink-0">${totalMin > 0 ? (totalMin/60).toFixed(1)+'h' : ''}</span>
-              </button>
+              </div>
 
               <!-- TOP TASK ZONE: 1..6 Core Tasks -->
               <div data-lasso-zone="${wds}" data-lasso-kind="top"
@@ -2806,7 +2853,7 @@
 
         return `
           <!-- GoodNotes-style Floating Tool Pill (follows scroll!) -->
-          <div id="wk-floating-pill" class="fixed bottom-5 right-6 z-50 flex flex-col-reverse items-end gap-1.5 pointer-events-none origin-bottom-right will-change-transform">
+          <div id="wk-floating-pill" class="fixed bottom-6 left-6 z-[9990] flex flex-col-reverse items-start gap-1.5 pointer-events-none origin-bottom-left will-change-transform">
             <div class="pointer-events-auto flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/95 backdrop-blur border border-[#e3e3e3] shadow-[0_6px_22px_rgba(0,0,0,0.09)]">
               <button id="wk-lasso-btn" class="h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium transition-colors ${lassoMode ? 'bg-[#656565] text-white' : 'text-[#444] hover:bg-[#f2f2f2]'}" title="올가미 선택 및 이동">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><path d="M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
@@ -2838,7 +2885,7 @@
               <!-- RIGHT (Main): 7-Column Weekly Table (Today highlight + 1~6/general split + DayGrid + KPT) -->
               <div class="order-1 xl:order-2 bg-white border border-[#cfcfcf] rounded-2xl overflow-hidden min-w-0">
                 <div class="overflow-x-auto custom-scroll">
-                  <div class="grid grid-cols-7 min-w-[910px]">
+                  <div class="${expandedWds ? 'grid grid-cols-1 w-full' : 'grid grid-cols-7 min-w-[910px]'}">
                     ${cols}
                   </div>
                 </div>
@@ -3736,7 +3783,7 @@
       const weekDates = Array.from({ length: 7 }, (_, i) => {
         const d = new Date(weekStart);
         d.setDate(d.getDate() + i);
-        return fmtDate(d);
+        return toDateStr(d);
       });
       let chosenDate = weekDates.includes(defaultDate) ? defaultDate : weekDates[0];
       let chosenZone = 'top';
@@ -3810,11 +3857,17 @@
       draw();
       setTimeout(() => {
         const inp = overlay.querySelector('#wtm-input');
-        if (inp) inp.focus();
+        if (inp) inp.focus({ preventScroll: true });
       }, 30);
     }
 
     function render(preserveScroll = false) {
+      const vpBefore = document.getElementById('diary-zoom-viewport');
+      const sameView = window.__lastRenderedView === state.view;
+      const vpScrollTop = (sameView && vpBefore) ? vpBefore.scrollTop : 0;
+      const vpScrollLeft = (sameView && vpBefore) ? vpBefore.scrollLeft : 0;
+      const winScrollY = sameView ? window.scrollY : 0;
+      const winScrollX = sameView ? window.scrollX : 0;
       let gridScrollTop = 0, taskScrollTop = 0;
       if (preserveScroll) {
         const gs = document.getElementById('daygrid-scroll');
@@ -3852,6 +3905,23 @@
       bindDynamicEvents();
       syncFloatingPillToViewport();
       if (diaryZoom > 1.005) updateZoomLayout();
+      if (sameView) {
+        const vpAfter = document.getElementById('diary-zoom-viewport');
+        if (vpAfter) {
+          vpAfter.scrollTop = vpScrollTop;
+          vpAfter.scrollLeft = vpScrollLeft;
+        }
+        if (winScrollY || winScrollX) window.scrollTo(winScrollX, winScrollY);
+        requestAnimationFrame(() => {
+          const vpRaf = document.getElementById('diary-zoom-viewport');
+          if (vpRaf) {
+            vpRaf.scrollTop = vpScrollTop;
+            vpRaf.scrollLeft = vpScrollLeft;
+          }
+          if (winScrollY || winScrollX) window.scrollTo(winScrollX, winScrollY);
+        });
+      }
+      window.__lastRenderedView = state.view;
     }
 
     /* ---------------- GoodNotes-style GPU Pinch-to-Zoom (80% ~ 400%, zero snap on release!) ---------------- */
@@ -3963,12 +4033,13 @@
         document.body.appendChild(pill);
       }
       pill.style.position = 'fixed';
-      pill.style.left = 'auto';
-      pill.style.right = '24px';
+      pill.style.left = '24px';
+      pill.style.right = 'auto';
       pill.style.top = 'auto';
-      pill.style.bottom = '20px';
+      pill.style.bottom = '24px';
+      pill.style.zIndex = '9990';
       pill.style.transform = 'none';
-      pill.style.transformOrigin = 'bottom right';
+      pill.style.transformOrigin = 'bottom left';
 
       updateZoomBadge();
       const resetBtn = document.getElementById('wk-zoom-reset-btn');
@@ -4319,7 +4390,7 @@
           render();
           setTimeout(() => {
             const inp = document.getElementById('input-yg-inline');
-            if (inp) inp.focus();
+            if (inp) inp.focus({ preventScroll: true });
           }, 0);
         });
       }
@@ -4651,7 +4722,7 @@
           setTimeout(() => {
             const inp = document.querySelector(`[data-yg-edit="${idx}"]`);
             if (inp) {
-              inp.focus();
+              inp.focus({ preventScroll: true });
               inp.setSelectionRange(inp.value.length, inp.value.length);
               inp.addEventListener('blur', () => {
                 window.__editingYgIdx = null;
@@ -4671,7 +4742,7 @@
           render();
           setTimeout(() => {
             const inp = document.getElementById(`input-yg-sub-${idx}`);
-            if (inp) inp.focus();
+            if (inp) inp.focus({ preventScroll: true });
           }, 0);
         });
       });
@@ -5294,17 +5365,28 @@
       if (!lassoMode) {
         document.querySelectorAll('[data-lasso-zone]').forEach(zone => {
           let pdX = 0, pdY = 0, pdType = '';
+          let lastTouchTapTime = 0, lastTouchX = 0, lastTouchY = 0;
           zone.addEventListener('pointerdown', (ev) => {
             pdX = ev.clientX;
             pdY = ev.clientY;
             pdType = ev.pointerType || '';
           }, { passive: true });
           zone.addEventListener('pointerup', (ev) => {
-            // Finger touch never opens keyboard/cursor in normal mode (zoom/scroll only!)
-            if (ev.pointerType === 'touch' && !addTaskMode) return;
             if (ev.pointerType === 'mouse' && ev.button !== 0) return;
             // Ignore drags/scrolls
             if (Math.hypot(ev.clientX - pdX, ev.clientY - pdY) > 10) return;
+            // Finger touch in normal mode: require a quick double-tap (<320ms) so zoom/scroll stays effortless!
+            if (ev.pointerType === 'touch' && !addTaskMode) {
+              const now = Date.now();
+              const isDouble = (now - lastTouchTapTime < 320) && (Math.hypot(ev.clientX - lastTouchX, ev.clientY - lastTouchY) < 28);
+              if (!isDouble) {
+                lastTouchTapTime = now;
+                lastTouchX = ev.clientX;
+                lastTouchY = ev.clientY;
+                return;
+              }
+              lastTouchTapTime = 0;
+            }
             if (ev.target.closest('button[data-wk-fold-id]')) return;
             if (ev.target.closest('button[data-wk-toggle-id]')) return;
             if (ev.target.closest('button[data-wk-tdel-id]')) return;
@@ -5313,7 +5395,8 @@
             if (ev.target.closest('button[data-wk-dot-id]')) return;
             if (ev.target.closest('button[data-wk-note-toggle]')) return;
             if (ev.target.closest('button[data-wk-note-color]')) return;
-            if (ev.target.closest('textarea[data-wk-note-input]')) return;
+            if (ev.target.closest('input[data-wk-pen-edit]')) return;
+            if (ev.target.closest('[data-wk-note-input]')) return;
             if (ev.target.closest('#wk-inline-add-input')) return;
             // If tapping an existing task row without addTaskMode, let toggle/edit handle it
             if (!addTaskMode && ev.target.closest('[data-wk-task-row]')) return;
@@ -5395,6 +5478,73 @@
       });
 
       // Weekly Task category color popover (long-press 420ms or right-click on left check gutter)
+      const openWishCatSettingsModal = () => {
+        const old = document.getElementById('wk-cat-settings-modal');
+        if (old) old.remove();
+        ensureExtraState();
+        const modal = document.createElement('div');
+        modal.id = 'wk-cat-settings-modal';
+        modal.className = 'fixed inset-0 z-[10060] bg-black/25 backdrop-blur-[1px] flex items-center justify-center p-4';
+        const draw = () => {
+          const cats = state.wishCategories || [];
+          modal.innerHTML = `
+            <div class="bg-white border border-[#cfcfcf] rounded-2xl shadow-[0_18px_50px_rgba(0,0,0,0.16)] w-full max-w-[360px] p-4 space-y-3">
+              <div class="flex items-center justify-between border-b border-[#ececec] pb-2">
+                <div>
+                  <h3 class="text-[13.5px] font-semibold text-[#111]">카테고리 설정</h3>
+                  <p class="text-[10px] text-[#888]">수정 내용은 Yearly·Weekly 전체에 자동 연동됩니다.</p>
+                </div>
+                <button type="button" data-cs-close="1" class="w-7 h-7 rounded-lg hover:bg-[#f2f2f2] text-[#777] hover:text-[#111] flex items-center justify-center text-[17px] leading-none">×</button>
+              </div>
+              <div class="space-y-1.5 max-h-[260px] overflow-y-auto custom-scroll pr-1">
+                ${cats.map((c, idx) => `
+                  <div class="flex items-center gap-2 py-1 px-1.5 rounded-lg hover:bg-[#fafafa]">
+                    <input type="color" data-cs-col="${idx}" value="${escapeHtml(c.color)}" class="w-5 h-5 rounded-full border border-[#d4d4d4] p-0 cursor-pointer shrink-0 bg-transparent" />
+                    <input type="text" data-cs-name="${idx}" value="${escapeHtml(c.name)}" spellcheck="false"
+                      class="flex-1 min-w-0 h-7 px-2 rounded-md border border-[#e5e5e5] text-[12px] text-[#222] focus:outline-none focus:border-[#111]" />
+                    <button type="button" data-cs-del="${idx}" class="w-6 h-6 rounded hover:bg-[#f0f0f0] text-[#aaa] hover:text-[#111] flex items-center justify-center text-[13px]" title="삭제">×</button>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="flex items-center gap-1.5 pt-2 border-t border-[#ececec]">
+                <input type="color" id="cs-new-col" value="#6b7280" class="w-6 h-6 rounded-full border border-[#d4d4d4] p-0 cursor-pointer shrink-0" />
+                <input type="text" id="cs-new-name" placeholder="새 카테고리 이름..." spellcheck="false"
+                  class="flex-1 min-w-0 h-8 px-2.5 rounded-lg border border-[#e0e0e0] text-[12px] focus:outline-none focus:border-[#111]" />
+                <button type="button" id="cs-add-btn" class="h-8 px-3 rounded-lg bg-[#111] text-white text-[11px] font-medium hover:bg-[#333] shrink-0">추가</button>
+              </div>
+            </div>
+          `;
+          modal.querySelectorAll('[data-cs-close]').forEach(b => b.addEventListener('click', () => { modal.remove(); render(); }));
+          modal.querySelectorAll('[data-cs-col]').forEach(inp => inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.csCol);
+            if (state.wishCategories[idx]) { state.wishCategories[idx].color = inp.value; saveState(); }
+          }));
+          modal.querySelectorAll('[data-cs-name]').forEach(inp => inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.csName);
+            if (state.wishCategories[idx]) { state.wishCategories[idx].name = inp.value; saveState(); }
+          }));
+          modal.querySelectorAll('[data-cs-del]').forEach(btn => btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.csDel);
+            state.wishCategories.splice(idx, 1);
+            saveState(); draw();
+          }));
+          const addBtn = modal.querySelector('#cs-add-btn');
+          const newName = modal.querySelector('#cs-new-name');
+          const newCol = modal.querySelector('#cs-new-col');
+          const doAdd = () => {
+            const nm = (newName && newName.value || '').trim();
+            if (!nm) return;
+            state.wishCategories.push({ id: uid(), name: nm, color: (newCol && newCol.value) || '#6b7280' });
+            saveState(); draw();
+          };
+          if (addBtn) addBtn.addEventListener('click', doAdd);
+          if (newName) newName.addEventListener('keydown', (ke) => { if (ke.key === 'Enter' && !ke.isComposing) { ke.preventDefault(); doAdd(); } });
+        };
+        modal.addEventListener('click', (ev) => { if (ev.target === modal) { modal.remove(); render(); } });
+        document.body.appendChild(modal);
+        draw();
+      };
+
       const openWkTaskCatPopover = (anchorEl, wds, tid, kind) => {
         const old = document.getElementById('wk-task-cat-pop');
         if (old) old.remove();
@@ -5404,22 +5554,44 @@
         if (!found) return;
         const pop = document.createElement('div');
         pop.id = 'wk-task-cat-pop';
-        pop.className = 'fixed z-[9999] bg-white border border-[#e2e2dd] rounded-xl shadow-[0_8px_28px_rgba(0,0,0,0.12)] p-2 flex flex-col gap-1 min-w-[148px]';
+        pop.className = 'fixed z-[9999] bg-white/95 backdrop-blur-sm border border-[#e3e3e3] rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.06)] px-1.5 py-[3.5px] flex items-center gap-1 max-w-[164px]';
         const r = anchorEl.getBoundingClientRect();
-        pop.style.left = `${Math.min(window.innerWidth - 164, Math.max(8, r.left))}px`;
-        pop.style.top = `${Math.min(window.innerHeight - 240, Math.max(8, r.bottom + 4))}px`;
-        const rowBtn = (cid, col, label) => {
+        const left = Math.min(window.innerWidth - 172, Math.max(8, r.left - 14));
+        const top = Math.min(window.innerHeight - 40, Math.max(8, r.bottom + 6));
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+        const arrowLeft = Math.min(142, Math.max(10, (r.left + r.width / 2) - left - 3.5));
+        const dotBtn = (cid, col, label) => {
           const active = (found.node.catId || '') === cid;
-          return `<button type="button" data-pick-wk-cat="${cid}" class="flex items-center gap-2 px-2 py-1 rounded-lg text-[11px] hover:bg-[#f5f5f2] text-left ${active ? 'bg-[#f2f2ee] font-semibold' : 'text-[#444]'}">
-            <span class="w-3 h-3 rounded-full shrink-0" style="background:${col};"></span><span class="truncate">${escapeHtml(label)}</span>
-          </button>`;
+          const checkSvg = active
+            ? `<svg class="w-[7.5px] h-[7.5px] pointer-events-none" viewBox="0 0 16 16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.1 6.5-6.6"/></svg>`
+            : '';
+          return `<button type="button" data-pick-wk-cat="${cid}" title="${escapeHtml(label)}"
+            class="w-[13px] h-[13px] rounded-full shrink-0 flex items-center justify-center transition-transform active:scale-95"
+            style="background:${col}; -webkit-tap-highlight-color:transparent;">${checkSvg}</button>`;
         };
-        pop.innerHTML = `<div class="text-[9.5px] font-semibold text-[#999] px-1.5 pb-0.5">카테고리 색</div>` +
-          rowBtn('', '#c5c5bf', '기본 (연회색)') +
-          cats.map(c => rowBtn(c.id, c.color, c.name)).join('');
+        pop.innerHTML = `
+          <span style="left:${arrowLeft}px;" class="absolute -top-[4px] w-[7px] h-[7px] bg-white border-t border-l border-[#e3e3e3] rotate-45 pointer-events-none"></span>
+          <div class="flex items-center gap-[5px] overflow-x-auto no-scrollbar py-[2px] pl-1 pr-2.5 flex-1 min-w-0"
+            style="scroll-behavior:smooth; -webkit-overflow-scrolling:touch; -webkit-mask-image:linear-gradient(to right, transparent 0px, black 5px, black calc(100% - 14px), transparent 100%); mask-image:linear-gradient(to right, transparent 0px, black 5px, black calc(100% - 14px), transparent 100%);">
+            ${dotBtn('', '#cfcfc9', '기본 (연회색)')}
+            ${cats.map(c => dotBtn(c.id, c.color, c.name)).join('')}
+          </div>
+          <span class="w-px h-[11px] bg-[#eaeaea] shrink-0"></span>
+          <button type="button" data-open-cat-settings="1" title="카테고리 색·이름 설정 (Yearly 연동)"
+            class="w-[13.5px] h-[13.5px] rounded-full border border-dashed border-[#b8b8b8] hover:border-[#666] text-[#888] hover:text-[#333] flex items-center justify-center text-[10px] leading-none shrink-0 transition-colors"
+            style="-webkit-tap-highlight-color:transparent;">+</button>
+        `;
         document.body.appendChild(pop);
         const closePop = (ev) => { if (!pop.contains(ev.target)) { pop.remove(); document.removeEventListener('pointerdown', closePop, true); } };
         setTimeout(() => document.addEventListener('pointerdown', closePop, true), 0);
+        const setBtn = pop.querySelector('[data-open-cat-settings]');
+        if (setBtn) setBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          pop.remove();
+          document.removeEventListener('pointerdown', closePop, true);
+          openWishCatSettingsModal();
+        });
         pop.querySelectorAll('[data-pick-wk-cat]').forEach(b => {
           b.addEventListener('click', () => {
             found.node.catId = b.dataset.pickWkCat;
@@ -5466,29 +5638,415 @@
           }
         });
       });
+      document.querySelectorAll('[data-wk-note-close]').forEach(el => {
+        el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        el.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const t = findWkTaskForNote(el.dataset.wkNoteDate, el.dataset.wkNoteClose, el.dataset.wkNoteKind);
+          if (!t) return;
+          t.noteOpen = false;
+          saveState();
+          render();
+        });
+      });
       document.querySelectorAll('[data-wk-note-input]').forEach(el => {
         el.addEventListener('click', (ev) => ev.stopPropagation());
         el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
         el.addEventListener('input', () => {
           const t = findWkTaskForNote(el.dataset.wkNoteDate, el.dataset.wkNoteInput, el.dataset.wkNoteKind);
           if (!t) return;
-          t.note = el.value;
+          t.noteHtml = el.innerHTML;
+          t.note = (el.innerText || '').trim();
           saveState();
         });
+        el.addEventListener('keydown', (ke) => {
+          if (ke.key === 'Enter' && !ke.shiftKey && !ke.isComposing) {
+            ke.preventDefault();
+            const t = findWkTaskForNote(el.dataset.wkNoteDate, el.dataset.wkNoteInput, el.dataset.wkNoteKind);
+            if (t) {
+              t.noteHtml = el.innerHTML;
+              t.note = (el.innerText || '').trim();
+              t.noteOpen = false;
+              saveState();
+              render();
+            }
+          }
+        });
       });
+      if (!window.__wkNoteOutsideBound) {
+        window.__wkNoteOutsideBound = true;
+        document.addEventListener('pointerdown', (ev) => {
+          const openBoxes = document.querySelectorAll('.wk-note-box');
+          if (!openBoxes.length) return;
+          if (ev.target.closest('.wk-note-box') || ev.target.closest('[data-wk-note-toggle]')) return;
+          let changed = false;
+          document.querySelectorAll('[data-wk-note-input]').forEach(ce => {
+            const list = ce.dataset.wkNoteKind === 'bottom' ? ((state.quickTasks && state.quickTasks[ce.dataset.wkNoteDate]) || []) : getTaskList('daily', ce.dataset.wkNoteDate);
+            const found = findTaskNode(list, ce.dataset.wkNoteInput);
+            if (found && found.node.noteOpen) {
+              found.node.noteHtml = ce.innerHTML;
+              found.node.note = (ce.innerText || '').trim();
+              found.node.noteOpen = false;
+              changed = true;
+            }
+          });
+          if (changed) { saveState(); render(); }
+        }, true);
+      }
+      document.querySelectorAll('[data-wk-pen-edit]').forEach(el => {
+        el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        el.addEventListener('click', (ev) => ev.stopPropagation());
+        el.addEventListener('input', () => {
+          ensureExtraState();
+          const slot = el.dataset.wkPenEdit || 'blue';
+          state.notePenColors[slot] = el.value;
+          saveState();
+          document.querySelectorAll(`[data-wk-note-color="${slot}"]`).forEach(btn => {
+            btn.style.background = el.value;
+          });
+        });
+      });
+
       document.querySelectorAll('[data-wk-note-color]').forEach(el => {
+        el.addEventListener('mousedown', (ev) => { ev.preventDefault(); ev.stopPropagation(); });
+        el.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); });
         el.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
-          const t = findWkTaskForNote(el.dataset.wkNoteDate, el.dataset.wkNoteId, el.dataset.wkNoteKind);
+          const slot = el.dataset.wkNoteColor;
+          const id = el.dataset.wkNoteId;
+          const wds = el.dataset.wkNoteDate;
+          const kind = el.dataset.wkNoteKind;
+          const t = findWkTaskForNote(wds, id, kind);
           if (!t) return;
-          t.noteColor = el.dataset.wkNoteColor;
+          t.noteColor = slot;
+          const map = state.notePenColors || { blue: '#1f72ff', red: '#e5484d', gray: '#6b7280' };
+          const hex = map[slot] || map.blue || '#1f72ff';
+          const ce = document.querySelector(`[data-wk-note-input="${id}"][data-wk-note-date="${wds}"][data-wk-note-kind="${kind}"]`);
+          // Update active pen ring visually without losing cursor/selection!
+          const dotGroup = el.parentElement;
+          if (dotGroup) {
+            dotGroup.querySelectorAll('[data-wk-note-color]').forEach(btn => {
+              const isOn = btn.dataset.wkNoteColor === slot;
+              btn.className = `w-[10px] h-[10px] rounded-full flex items-center justify-center transition-transform ${isOn ? 'scale-105' : 'opacity-55 hover:opacity-100'}`;
+              btn.innerHTML = isOn ? `<svg class="w-[6.5px] h-[6.5px] pointer-events-none" viewBox="0 0 16 16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.1 6.5-6.6"/></svg>` : '';
+            });
+            const picker = dotGroup.querySelector('[data-wk-pen-edit]');
+            if (picker) { picker.dataset.wkPenEdit = slot; picker.value = hex; }
+          }
+          if (ce) {
+            if (document.activeElement !== ce) ce.focus({ preventScroll: true });
+            try {
+              document.execCommand('styleWithCSS', false, true);
+              document.execCommand('foreColor', false, hex);
+            } catch (e) {}
+            t.noteHtml = ce.innerHTML;
+            t.note = (ce.innerText || '').trim();
+          }
+          saveState();
+        });
+      });
+
+      // KPT Expandable Popup Modal
+      const openWeeklyDayModal = (wds) => {
+        const old = document.getElementById('wk-day-expand-modal');
+        if (old) old.remove();
+        ensureExtraState();
+        state.dailyTasks = state.dailyTasks || {};
+        state.quickTasks = state.quickTasks || {};
+
+        const modal = document.createElement('div');
+        modal.id = 'wk-day-expand-modal';
+        modal.className = 'fixed inset-0 z-[10050] bg-black/30 backdrop-blur-[1px] flex items-center justify-center p-4';
+
+        const getPenHex = (key) => {
+          const map = (state.notePenColors || { blue: '#1f72ff', red: '#e5484d', gray: '#6b7280' });
+          return map[key || 'blue'] || map.blue || '#1f72ff';
+        };
+        const getCatCol = (item) => {
+          if (item && item.catId) {
+            const wc = (state.wishCategories || []).find(c => c.id === item.catId);
+            if (wc && wc.color) return wc.color;
+          }
+          return '';
+        };
+        const checkSvg = (done, catColor) => {
+          if (!done) return '';
+          const stroke = catColor || '#383834';
+          return `<svg class="w-[15px] h-[15px] shrink-0" viewBox="0 0 24 22" fill="${stroke}" aria-hidden="true"><path d="M3.1 11.4c-.3-.3-.2-.7.2-.8.4-.1.9.1 1.3.5l3.6 4.1c.2.2.4.2.5-.1 2.7-4.5 6.8-9.6 12.1-13.2.4-.2.8-.1.9.2.1.3-.1.6-.4.9-5 4-8.8 9.2-11.5 14.9-.3.7-1.1.8-1.6.2L3.1 11.4z"/></svg>`;
+        };
+        const renderItemRow = (item, kind, idx, depth = 0) => {
+          const listCol = getCatCol(item);
+          const hi = item.done ? `--hi-col:${(listCol || '#d8d8d0')}68;` : '';
+          const kidsHtml = (item.children && item.children.length)
+            ? item.children.map((ch, ci) => renderItemRow(ch, kind, ci, depth + 1)).join('')
+            : '';
+          const numBadge = depth > 0
+            ? `<span class="text-[#b0b0aa] text-[11px] leading-[22px] shrink-0">└</span>`
+            : (kind === 'top'
+                ? `<span class="text-[11.5px] font-medium tabular-nums text-[#888] leading-[22px] w-4 shrink-0">${idx + 1}.</span>`
+                : `<span class="text-[11.5px] text-[#aaa] leading-[22px] w-4 text-center shrink-0">-</span>`);
+          const dotColor = listCol || '#d4d4d0';
+          const penHex = getPenHex(item.noteColor);
+          return `
+            <div class="border-b border-[#efefef] last:border-b-0 py-1.5" style="padding-left:${depth * 18}px;">
+              <div class="flex items-start gap-2">
+                <button type="button" data-dm-toggle="${item.id}" data-dm-kind="${kind}"
+                  class="mt-[2px] w-[20px] h-[20px] rounded-[4px] border ${item.done ? 'border-[#cfcfca] bg-[#fafaf8]' : 'border-[#d6d6d0] bg-white hover:bg-[#f7f7f5]'} shrink-0 flex items-center justify-center transition-colors"
+                  title="완료 체크">${checkSvg(item.done, listCol)}</button>
+                ${numBadge}
+                <button type="button" data-dm-dot="${item.id}" data-dm-kind="${kind}"
+                  class="mt-[7px] w-[7px] h-[7px] rounded-full shrink-0"
+                  style="${listCol ? `background:${listCol};` : 'border:1px solid #c5c5bf;background:transparent;'}"
+                  title="카테고리 색 변경"></button>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-start gap-1.5">
+                    <button type="button" data-dm-edit="${item.id}" data-dm-kind="${kind}"
+                      class="font-wish text-left text-[13px] leading-[22px] flex-1 min-w-0 whitespace-pre-wrap break-words ${item.done ? 'text-[#7c7872]' : 'text-[#222220]'} hover:text-[#111]">
+                      <span class="${item.done ? 'wk-brush-hi' : ''}" style="${hi}">${escapeHtml(item.title)}</span>
+                    </button>
+                    <button type="button" data-dm-note-toggle="${item.id}" data-dm-kind="${kind}"
+                      class="mt-[2px] w-6 h-6 rounded flex items-center justify-center shrink-0 hover:bg-[#f2f2ee] transition-colors ${item.noteOpen ? 'bg-[#efefeb]' : ''}"
+                      title="사담 메모 열기/닫기">
+                      ${item.note ? `<span class="w-[6px] h-[6px] rounded-full" style="background:${penHex};"></span>` : `<span class="text-[11px] text-[#999]">✎</span>`}
+                    </button>
+                    <button type="button" data-dm-del="${item.id}" data-dm-kind="${kind}"
+                      class="mt-[2px] w-6 h-6 rounded flex items-center justify-center text-[13px] text-[#bbb] hover:text-[#111] hover:bg-[#f2f2ee] shrink-0 transition-colors" title="삭제">×</button>
+                  </div>
+                  ${item.noteOpen ? `
+                    <div class="mt-1.5 border border-[#d4d4d4] rounded-[6px] bg-white overflow-hidden">
+                      <textarea data-dm-note-input="${item.id}" data-dm-kind="${kind}" rows="3" placeholder="└ 사담 메모..."
+                        spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+                        style="color:${penHex}; caret-color:#111111; line-height:19px; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 18px, #e5e5e5 18px, #e5e5e5 19px); background-attachment:local; font-weight:300;"
+                        class="font-wish block w-full bg-white px-2.5 pt-[1px] pb-0 text-[12px] placeholder:text-[#bdbdbd] focus:outline-none resize-none">${escapeHtml(item.note || '')}</textarea>
+                      <div class="flex items-center justify-between gap-2 px-2 py-1 border-t border-[#ededed] bg-white">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          ${['blue','red','gray'].map(nc => {
+                            const hex = getPenHex(nc);
+                            const on = (item.noteColor || 'blue') === nc;
+                            return `<button type="button" data-dm-note-color="${nc}" data-dm-note-id="${item.id}" data-dm-kind="${kind}"
+                              class="w-2.5 h-2.5 rounded-full transition-transform ${on ? 'scale-105 ring-1 ring-offset-1 ring-[#111]' : 'opacity-45 hover:opacity-100'}"
+                              style="background:${hex};"></button>`;
+                          }).join('')}
+                        </div>
+                        <button type="button" data-dm-note-close="${item.id}" data-dm-kind="${kind}"
+                          class="w-5 h-5 rounded flex items-center justify-center text-[#777] hover:text-[#111] hover:bg-[#f2f2f2] transition-colors"
+                          title="자동 저장됨 · 닫기">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-6.5"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+              ${kidsHtml}
+            </div>
+          `;
+        };
+
+        const renderModalContent = () => {
+          const curDt = parseDateStr(wds);
+          const dowEn = DAYS_MON_EN[(curDt.getDay() + 6) % 7];
+          const isToday = wds === getTodayStr();
+          const topList = state.dailyTasks[wds] || [];
+          const botList = state.quickTasks[wds] || [];
+          const topDone = countAllTasks(topList);
+          const botDone = countAllTasks(botList);
+          const shiftDate = (delta) => {
+            const d = parseDateStr(wds);
+            d.setDate(d.getDate() + delta);
+            return toDateStr(d);
+          };
+
+          modal.innerHTML = `
+            <div class="bg-white border border-[#cfcfcf] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.16)] w-full max-w-[540px] max-h-[85vh] flex flex-col overflow-hidden">
+              <div class="flex items-center justify-between px-4 py-3 border-b border-[#e5e5e1] bg-white shrink-0">
+                <div class="flex items-center gap-2">
+                  <button type="button" data-dm-nav="${shiftDate(-1)}" class="w-7 h-7 rounded-lg hover:bg-[#f2f2ee] text-[#666] hover:text-[#111] flex items-center justify-center text-[15px] leading-none">‹</button>
+                  <div class="flex items-center gap-2">
+                    <span class="${isToday ? 'inline-flex items-center justify-center w-[26px] h-[26px] rounded-full bg-[#111] text-white text-[13px] font-semibold' : 'text-[17px] font-semibold text-[#111]'} tabular-nums">${curDt.getDate()}</span>
+                    <div class="leading-tight">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[13px] font-semibold text-[#111]">${dowEn}</span>
+                        ${isToday ? `<span class="text-[9px] font-semibold px-1.5 py-[1px] rounded bg-[#111] text-white">TODAY</span>` : ''}
+                      </div>
+                      <div class="text-[10px] text-[#999] tabular-nums">${wds}</div>
+                    </div>
+                  </div>
+                  <button type="button" data-dm-nav="${shiftDate(1)}" class="w-7 h-7 rounded-lg hover:bg-[#f2f2ee] text-[#666] hover:text-[#111] flex items-center justify-center text-[15px] leading-none">›</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-dm-jump="day" class="px-2.5 py-1 rounded-lg border border-[#e0e0dc] text-[11px] text-[#555] hover:bg-[#f4f4f0] hover:text-[#111]">일간 →</button>
+                  <button type="button" data-dm-jump="diary" class="px-2.5 py-1 rounded-lg border border-[#e0e0dc] text-[11px] text-[#555] hover:bg-[#f4f4f0] hover:text-[#111]">일기 →</button>
+                  <button type="button" data-dm-close="1" class="w-7 h-7 rounded-lg hover:bg-[#f2f2ee] text-[#888] hover:text-[#111] flex items-center justify-center text-[17px] leading-none ml-0.5">×</button>
+                </div>
+              </div>
+
+              <div class="flex-1 overflow-y-auto custom-scroll px-4 py-3 space-y-4">
+                <section>
+                  <div class="flex items-center justify-between mb-1.5 pb-1 border-b border-[#d8d8d4]">
+                    <span class="text-[10.5px] font-bold tracking-wider uppercase text-[#444]">핵심 할 일</span>
+                    <span class="text-[10.5px] text-[#999] tabular-nums">${topDone.done}/${topDone.total}</span>
+                  </div>
+                  <div>
+                    ${topList.length ? topList.map((it, idx) => renderItemRow(it, 'top', idx, 0)).join('') : `<p class="text-[12px] text-[#bbb] py-2 font-wish">등록된 핵심 할 일이 없어요.</p>`}
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-2">
+                    <input type="text" data-dm-add-input="top" placeholder="+ 핵심 할 일 추가 (Enter)"
+                      spellcheck="false" autocomplete="off"
+                      class="font-wish flex-1 min-w-0 h-8 px-2.5 rounded-lg border border-[#e2e2dd] text-[12px] text-[#222] placeholder:text-[#bbb] focus:outline-none focus:border-[#111]" />
+                    <button type="button" data-dm-add-btn="top" class="h-8 px-3 rounded-lg bg-[#111] text-white text-[11px] font-medium hover:bg-[#333] shrink-0">추가</button>
+                  </div>
+                </section>
+
+                <section>
+                  <div class="flex items-center justify-between mb-1.5 pb-1 border-b border-[#d8d8d4]">
+                    <span class="text-[10.5px] font-bold tracking-wider uppercase text-[#444]">일반 할 일</span>
+                    <span class="text-[10.5px] text-[#999] tabular-nums">${botDone.done}/${botDone.total}</span>
+                  </div>
+                  <div>
+                    ${botList.length ? botList.map((it, idx) => renderItemRow(it, 'bottom', idx, 0)).join('') : `<p class="text-[12px] text-[#bbb] py-2 font-wish">등록된 일반 할 일이 없어요.</p>`}
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-2">
+                    <input type="text" data-dm-add-input="bottom" placeholder="+ 일반 할 일 추가 (Enter)"
+                      spellcheck="false" autocomplete="off"
+                      class="font-wish flex-1 min-w-0 h-8 px-2.5 rounded-lg border border-[#e2e2dd] text-[12px] text-[#222] placeholder:text-[#bbb] focus:outline-none focus:border-[#111]" />
+                    <button type="button" data-dm-add-btn="bottom" class="h-8 px-3 rounded-lg border border-[#cfcfca] bg-white text-[#222] text-[11px] font-medium hover:bg-[#f4f4f0] shrink-0">추가</button>
+                  </div>
+                </section>
+              </div>
+            </div>
+          `;
+
+          const getList = (kind) => (kind === 'top' ? (state.dailyTasks[wds] = state.dailyTasks[wds] || []) : (state.quickTasks[wds] = state.quickTasks[wds] || []));
+          const syncAll = () => { saveState(); render(); renderModalContent(); };
+
+          modal.querySelectorAll('[data-dm-close]').forEach(b => b.addEventListener('click', () => modal.remove()));
+          modal.querySelectorAll('[data-dm-nav]').forEach(b => b.addEventListener('click', () => { wds = b.dataset.dmNav; renderModalContent(); }));
+          modal.querySelectorAll('[data-dm-jump]').forEach(b => b.addEventListener('click', () => {
+            state.selectedDate = wds;
+            if (b.dataset.dmJump === 'day') { state.view = 'weekly'; state.weeklySubMode = 'day'; }
+            else { state.view = 'diary'; }
+            modal.remove();
+            saveState();
+            render();
+          }));
+          modal.querySelectorAll('[data-dm-toggle]').forEach(b => b.addEventListener('click', () => {
+            const found = findTaskNode(getList(b.dataset.dmKind), b.dataset.dmToggle);
+            if (!found) return;
+            found.node.done = !found.node.done;
+            syncAll();
+          }));
+          modal.querySelectorAll('[data-dm-del]').forEach(b => b.addEventListener('click', () => {
+            const found = findTaskNode(getList(b.dataset.dmKind), b.dataset.dmDel);
+            if (!found) return;
+            found.parentList.splice(found.index, 1);
+            syncAll();
+          }));
+          modal.querySelectorAll('[data-dm-dot]').forEach(b => b.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const found = findTaskNode(getList(b.dataset.dmKind), b.dataset.dmDot);
+            if (!found) return;
+            const cats = state.wishCategories || [];
+            if (!cats.length) return;
+            const curIdx = cats.findIndex(c => c.id === found.node.catId);
+            found.node.catId = curIdx === -1 ? cats[0].id : (curIdx + 1 < cats.length ? cats[curIdx + 1].id : '');
+            syncAll();
+          }));
+          modal.querySelectorAll('[data-dm-edit]').forEach(b => b.addEventListener('click', () => {
+            const found = findTaskNode(getList(b.dataset.dmKind), b.dataset.dmEdit);
+            if (!found) return;
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.value = found.node.title || '';
+            inp.spellcheck = false;
+            inp.className = 'font-wish flex-1 min-w-0 bg-white border-b border-[#111] text-[13px] leading-[22px] text-[#111] px-0.5 focus:outline-none';
+            b.replaceWith(inp);
+            inp.focus({ preventScroll: true });
+            inp.setSelectionRange(inp.value.length, inp.value.length);
+            let done = false;
+            const finish = (save) => {
+              if (done) return; done = true;
+              const v = inp.value.trim();
+              if (save && v) found.node.title = v;
+              syncAll();
+            };
+            inp.addEventListener('blur', () => finish(true));
+            inp.addEventListener('keydown', (ke) => {
+              if (ke.key === 'Enter') { ke.preventDefault(); finish(true); }
+              else if (ke.key === 'Escape') { ke.preventDefault(); finish(false); }
+            });
+          }));
+          modal.querySelectorAll('[data-dm-note-toggle]').forEach(b => b.addEventListener('click', () => {
+            const found = findTaskNode(getList(b.dataset.dmKind), b.dataset.dmNoteToggle);
+            if (!found) return;
+            found.node.noteOpen = !found.node.noteOpen;
+            if (found.node.noteOpen && !found.node.noteColor) found.node.noteColor = 'blue';
+            syncAll();
+          }));
+          modal.querySelectorAll('[data-dm-note-close]').forEach(b => b.addEventListener('click', () => {
+            const found = findTaskNode(getList(b.dataset.dmKind), b.dataset.dmNoteClose);
+            if (!found) return;
+            found.node.noteOpen = false;
+            syncAll();
+          }));
+          modal.querySelectorAll('[data-dm-note-color]').forEach(b => b.addEventListener('click', () => {
+            const found = findTaskNode(getList(b.dataset.dmKind), b.dataset.dmNoteId);
+            if (!found) return;
+            found.node.noteColor = b.dataset.dmNoteColor;
+            syncAll();
+          }));
+          modal.querySelectorAll('[data-dm-note-input]').forEach(ta => ta.addEventListener('input', () => {
+            const found = findTaskNode(getList(ta.dataset.dmKind), ta.dataset.dmNoteInput);
+            if (!found) return;
+            found.node.note = ta.value;
+            saveState();
+          }));
+          ['top', 'bottom'].forEach(kind => {
+            const addInp = modal.querySelector(`[data-dm-add-input="${kind}"]`);
+            const addBtn = modal.querySelector(`[data-dm-add-btn="${kind}"]`);
+            const doAdd = () => {
+              const v = (addInp && addInp.value || '').trim();
+              if (!v) return;
+              getList(kind).push({ id: uid(), title: v, done: false, expanded: true, children: [] });
+              syncAll();
+              const nextInp = modal.querySelector(`[data-dm-add-input="${kind}"]`);
+              if (nextInp) nextInp.focus({ preventScroll: true });
+            };
+            if (addBtn) addBtn.addEventListener('click', doAdd);
+            if (addInp) addInp.addEventListener('keydown', (ke) => { if (ke.key === 'Enter' && !ke.isComposing) { ke.preventDefault(); doAdd(); } });
+          });
+        };
+
+        modal.addEventListener('click', (ev) => { if (ev.target === modal) modal.remove(); });
+        document.body.appendChild(modal);
+        renderModalContent();
+      };
+      document.querySelectorAll('[data-wk-day-modal-open]').forEach(el => {
+        el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        el.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const target = el.dataset.wkDayModalOpen;
+          state.wkExpandedDate = (state.wkExpandedDate === target) ? null : target;
+          saveState();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-wk-exp-nav]').forEach(el => {
+        el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        el.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const next = el.dataset.wkExpNav;
+          state.wkExpandedDate = next;
+          state.selectedDate = next;
           saveState();
           render();
         });
       });
 
-      // KPT Expandable Popup Modal
       const openKptModal = (wds) => {
         const old = document.getElementById('wk-kpt-modal');
         if (old) old.remove();
@@ -5611,9 +6169,9 @@
             const inp = document.createElement('input');
             inp.type = 'text';
             inp.value = found.node.title || '';
-            inp.className = 'wk-inline-edit font-wish w-full min-w-0 flex-1 bg-transparent border-b border-[#111] text-[10px] font-normal leading-[1.35] text-[#111] px-0 focus:outline-none';
+            inp.spellcheck = false; inp.className = 'wk-inline-edit font-wish w-full min-w-0 flex-1 bg-transparent border-b border-[#111] text-[10px] font-normal leading-[1.35] text-[#111] px-0 focus:outline-none';
             el.replaceWith(inp);
-            inp.focus();
+            inp.focus({ preventScroll: true });
             inp.setSelectionRange(inp.value.length, inp.value.length);
             let doneEdit = false;
             const finish = (save) => {
@@ -5665,9 +6223,9 @@
             const inp = document.createElement('input');
             inp.type = 'text';
             inp.value = found.node.title || '';
-            inp.className = 'wk-inline-edit font-wish w-full min-w-0 flex-1 bg-transparent border-b border-[#111] text-[10px] font-normal leading-[1.35] text-[#111] px-0 focus:outline-none';
+            inp.spellcheck = false; inp.className = 'wk-inline-edit font-wish w-full min-w-0 flex-1 bg-transparent border-b border-[#111] text-[10px] font-normal leading-[1.35] text-[#111] px-0 focus:outline-none';
             el.replaceWith(inp);
-            inp.focus();
+            inp.focus({ preventScroll: true });
             inp.setSelectionRange(inp.value.length, inp.value.length);
             let doneEdit = false;
             const finish = (save) => {
@@ -7036,7 +7594,7 @@
         `;
         host.appendChild(form);
         const inp = form.querySelector('input');
-        inp.focus();
+        inp.focus({ preventScroll: true });
         form.querySelector('.cancel-sub').addEventListener('click', () => form.remove());
         form.addEventListener('submit', (ev) => {
           ev.preventDefault();
@@ -7056,7 +7614,7 @@
         inp.value = orig;
         inp.className = 'px-1.5 py-0.5 text-[13px] border border-[#111111] rounded bg-white w-full focus:outline-none';
         span.replaceWith(inp);
-        inp.focus();
+        inp.focus({ preventScroll: true });
         inp.select();
         const commit = () => {
           const val = inp.value.trim();
@@ -7626,7 +8184,14 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (r) { r.unregister(); });
+        }).catch(function () {});
+        if (window.caches && caches.keys) {
+          caches.keys().then(function (keys) {
+            keys.forEach(function (k) { caches.delete(k); });
+          }).catch(function () {});
+        }
       });
     }
   </script>
