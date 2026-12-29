@@ -898,6 +898,12 @@
                     <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
                   </button>
                 ` : ''}
+                <button data-action="toggle-task-lock" data-scope="${scope}" data-key="${key}" data-id="${node.id}" title="${node.locked ? '주간 뷰 숨김 해제' : '주간 뷰에서 블러로 숨기기'}"
+                        class="h-6 w-6 rounded-md ${node.locked ? 'bg-[#efefef] text-[#111]' : 'text-[#bbb] hover:bg-[#f2f2f2] hover:text-[#555]'} flex items-center justify-center transition-colors">
+                  ${node.locked
+                    ? `<svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>`
+                    : `<svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.7-1.2"/></svg>`}
+                </button>
                 <button data-action="delete-task" data-scope="${scope}" data-key="${key}" data-id="${node.id}" title="삭제"
                         class="h-6 w-6 rounded-md text-[#999] hover:bg-[#fdf2f2] hover:text-[#b35a5a] flex items-center justify-center">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
@@ -2456,8 +2462,8 @@
                   <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[2px]" style="padding-left:${6 + Math.min(depth * 8, 20)}px;">
                     <span class="text-[#b0b0b0] text-[10px] leading-[1.35] shrink-0">└</span>
                     <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${k.id}"
-                      data-wk-title="1" title="${escapeHtml(k.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
-                      <span class="${k.done ? 'wk-brush-hi' : ''}" style="${kHi}">${escapeHtml(k.title)}</span>
+                      data-wk-title="1" title="${k.locked ? '잠금된 할 일' : escapeHtml(k.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                      <span class="${k.done ? 'wk-brush-hi' : ''}" style="${kHi}${k.locked ? 'filter:blur(4px);-webkit-filter:blur(4px);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(k.title)}</span>
                     </button>
                     ${hasGrand ? `
                       <button data-wk-fold-date="${wds}" data-wk-fold-id="${k.id}"
@@ -2496,7 +2502,7 @@
                   style="-webkit-tap-highlight-color:transparent; color:${tCol || '#b8b8b2'};"
                   title="탭: 카테고리 색 변경">★</button>`
               : `<button type="button" data-wk-dot-date="${wds}" data-wk-dot-id="${t.id}" data-wk-dot-kind="top"
-                  class="w-3 h-3 -mx-0.5 rounded-full flex items-center justify-center shrink-0 bg-transparent focus:outline-none" style="-webkit-tap-highlight-color:transparent;"
+                  class="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 bg-transparent focus:outline-none" style="-webkit-tap-highlight-color:transparent;"
                   title="탭: 카테고리 색 변경">
                   <span class="w-[6px] h-[6px] rounded-full ${tCol ? '' : 'border border-[#d0d0ca] bg-white'}" style="${tCol ? `background:${tCol};` : ''}"></span>
                 </button>`;
@@ -2510,8 +2516,8 @@
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                     ${markerBtn}
                     <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
-                      data-wk-title="1" title="${escapeHtml(t.title)}" class="font-wish text-left text-[10px] font-normal leading-[1.38] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
-                      <span class="${t.done ? 'wk-brush-hi' : ''}" style="${tHi}">${escapeHtml(t.title)}</span>
+                      data-wk-title="1" title="${t.locked ? '잠금된 할 일' : escapeHtml(t.title)}" class="font-wish text-left text-[10px] font-normal leading-[1.38] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                      <span class="${t.done ? 'wk-brush-hi' : ''}" style="${tHi}${t.locked ? 'filter:blur(4px);-webkit-filter:blur(4px);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(t.title)}</span>
                     </button>
                     ${hasKids ? `
                       <button data-wk-fold-date="${wds}" data-wk-fold-id="${t.id}"
@@ -2601,7 +2607,7 @@
           }
 
           // GROUP 2: Regular Today Tasks (below dashed line — completely independent from ★ BIG 3!)
-          const regSlots = Math.max(3, regItems.length + (addInReg ? 1 : 0));
+          const regSlots = Math.max(3, regItems.length + 1);
           for (let r = 0; r < regSlots; r++) {
             const t = regItems[r];
             if (t) {
@@ -2611,7 +2617,7 @@
                 <div class="flex items-stretch h-[23px] border-b border-[#d4d4d4] bg-[#fafafa]">
                   <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
-                    <span class="w-3 h-3 -mx-0.5 flex items-center justify-center shrink-0"><span class="w-[6px] h-[6px] rounded-full border border-[#d0d0ca] bg-white"></span></span>
+                    <span class="w-3.5 h-3.5 flex items-center justify-center shrink-0"><span class="w-[6px] h-[6px] rounded-full border border-[#d0d0ca] bg-white"></span></span>
                     <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" data-inline-big3="0" type="text" spellcheck="false" autocomplete="off"
                       placeholder="할 일 입력..."
                       class="font-wish w-full min-w-0 h-full bg-transparent text-[10px] font-normal text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-none py-0 m-0" />
@@ -2646,8 +2652,8 @@
                   <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[2px]" style="padding-left:${6 + Math.min(depth * 8, 20)}px;">
                     <span class="text-[#b0b0b0] text-[10px] leading-[1.35] shrink-0">└</span>
                     <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${k.id}"
-                      data-wk-title="1" title="${escapeHtml(k.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
-                      <span class="${k.done ? 'wk-brush-hi' : ''}" style="${kHi}">${escapeHtml(k.title)}</span>
+                      data-wk-title="1" title="${k.locked ? '잠금된 할 일' : escapeHtml(k.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                      <span class="${k.done ? 'wk-brush-hi' : ''}" style="${kHi}${k.locked ? 'filter:blur(4px);-webkit-filter:blur(4px);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(k.title)}</span>
                     </button>
                     ${hasGrand ? `
                       <button data-wk-fold-date="${wds}" data-wk-fold-id="${k.id}"
@@ -2683,8 +2689,8 @@
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                     <span class="text-[10.5px] text-[#aaa] leading-none shrink-0 select-none w-2 text-center">-</span>
                     <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
-                      data-wk-title="1" title="${escapeHtml(q.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
-                      <span class="${q.done ? 'wk-brush-hi' : ''}" style="${qHi}">${escapeHtml(q.title)}</span>
+                      data-wk-title="1" title="${q.locked ? '잠금된 할 일' : escapeHtml(q.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                      <span class="${q.done ? 'wk-brush-hi' : ''}" style="${qHi}${q.locked ? 'filter:blur(4px);-webkit-filter:blur(4px);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(q.title)}</span>
                     </button>
                     ${hasKids ? `
                       <button data-wk-fold-date="${wds}" data-wk-fold-id="${q.id}"
@@ -2748,7 +2754,7 @@
               </div>
             `);
           }
-          const emptyCount = Math.max(0, 4 - allQ.length - (hasInlineQ ? 1 : 0));
+          const emptyCount = hasInlineQ ? Math.max(0, 4 - allQ.length - 1) : Math.max(1, 4 - allQ.length);
           for (let e = 0; e < emptyCount; e++) {
             qRows.push(`
               <div class="flex items-stretch h-[23px] border-b border-[#ecece8] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
@@ -3495,10 +3501,11 @@
       }).join('');
 
       const prompts = [
-        { k: 'q1', title: 'What stayed with me today?' },
-        { k: 'q2', title: 'How did I feel then?' },
-        { k: 'q3', title: 'What did I need in that moment?' },
-        { k: 'q4', title: 'What would I say to myself now?' }
+        { k: 'q1', title: 'What stayed with me today?', ph: '오늘 마음에 남은 순간은?' },
+        { k: 'q2', title: 'How did I feel then?', ph: '그때 어떤 기분이었나요?' },
+        { k: 'q3', title: 'What did I need in that moment?', ph: '그 순간 나에게 필요했던 것은?' },
+        { k: 'q4', title: 'What would I say to myself now?', ph: '지금의 나에게 해주고 싶은 말은?' },
+        { k: 'q5', title: "One thing I'm grateful for", ph: '오늘 감사한 점 1가지...' }
       ];
 
       return `
@@ -3562,12 +3569,12 @@
             </div>
 
             <!-- Right 3-Minute Journal -->
-            <div class="p-4 sm:p-5 space-y-4 bg-white">
+            <div class="p-4 sm:p-5 space-y-3 bg-white">
               <div class="text-[11px] font-semibold tracking-wider uppercase text-[#555] pb-2 border-b border-[#f0f0ec]">3-Minute Journal</div>
               ${prompts.map(p => `
-                <div class="space-y-1.5">
+                <div class="space-y-1">
                   <div class="text-[11px] font-medium text-[#666]">${p.title}</div>
-                  <textarea data-dm-date="${curDate}" data-dm-journal="${p.k}" rows="3" placeholder="한 줄로 남겨보세요..."
+                  <textarea data-dm-date="${curDate}" data-dm-journal="${p.k}" rows="2" placeholder="${p.ph}"
                     class="font-wish w-full bg-white border border-[#ebebea] focus:border-[#111] rounded-xl px-3 py-2 text-[12px] text-[#222] placeholder:text-[#c8c8c2] focus:outline-none resize-none transition-colors">${escapeHtml((dm.journal && dm.journal[p.k]) || '')}</textarea>
                 </div>
               `).join('')}
@@ -7711,6 +7718,9 @@
         const dgCats = getDaygridCats();
         const ci = dgCats.findIndex(c => c.id === found.node.cat);
         found.node.cat = dgCats[(ci + 1) % dgCats.length].id;
+        saveState(); render(true);
+      } else if (action === 'toggle-task-lock') {
+        found.node.locked = !found.node.locked;
         saveState(); render(true);
       } else if (action === 'delete-task') {
         found.parentList.splice(found.index, 1);
