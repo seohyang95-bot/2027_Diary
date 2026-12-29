@@ -1067,6 +1067,10 @@
         state.quarterlyBlackMigrated = true;
       }
       if (!state.monthlyFocus) state.monthlyFocus = {};
+      if (Array.isArray(state.wishCategories) && state.wishCategories.length && !state.wishLangAdded && !state.wishCategories.some(c => c.id === 'wc_lang' || (c.name || '').includes('외국어'))) {
+        state.wishCategories.push({ id: 'wc_lang', name: '제2외국어', color: '#6d839e' });
+        state.wishLangAdded = true;
+      }
       if (!state.notePenColors) {
         state.notePenColors = { blue: '#1f72ff', red: '#e5484d', gray: '#6b7280' };
       }
@@ -1078,7 +1082,8 @@
           { id: 'wc_money', name: '재테크(공부/가계부)', color: '#b7e4b6' },
           { id: 'wc_mental', name: '정신건강', color: '#a9d4f5' },
           { id: 'wc_rel', name: '인간관계', color: '#d6b8f5' },
-          { id: 'wc_style', name: '스타일/여행', color: '#f6b8d8' }
+          { id: 'wc_style', name: '스타일/여행', color: '#f6b8d8' },
+          { id: 'wc_lang', name: '제2외국어', color: '#6d839e' }
         ];
       } else if (!state.wishPastelMigrated) {
         const pastelMap = {
@@ -1973,6 +1978,17 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div class="flex items-center gap-2.5 flex-wrap">
               <h1 class="text-[20px] font-bold tracking-tight text-[#3d3d3b] leading-none">Habit Chart</h1>
+              ${state.habits.length > 1 ? `
+                <div class="flex items-center gap-0.5 select-none" title="습관 순서 변경 (주간에도 자동 반영)">
+                  <button id="btn-habit-move-left" type="button" ${idx === 0 ? 'disabled' : ''}
+                    class="w-4 h-4 flex items-center justify-center text-[14px] leading-none bg-transparent border-0 ${idx === 0 ? 'text-[#dedede] cursor-default' : 'text-[#888] hover:text-[#111]'}"
+                    title="앞으로 이동">‹</button>
+                  <span class="text-[10px] text-[#aaa] tabular-nums leading-none">${idx + 1}/${state.habits.length}</span>
+                  <button id="btn-habit-move-right" type="button" ${idx === state.habits.length - 1 ? 'disabled' : ''}
+                    class="w-4 h-4 flex items-center justify-center text-[14px] leading-none bg-transparent border-0 ${idx === state.habits.length - 1 ? 'text-[#dedede] cursor-default' : 'text-[#888] hover:text-[#111]'}"
+                    title="뒤로 이동">›</button>
+                </div>
+              ` : ''}
               <div class="flex items-center gap-1.5">${dotBtns}</div>
               <button id="btn-habit-add" type="button"
                 class="bg-transparent border-0 p-0 text-[16px] font-light text-[#9a9a94] hover:text-[#111] leading-none transition-colors"
@@ -2459,92 +2475,144 @@
           };
 
           const allItems = list || [];
-          const rows = [];
-          const renderCount = Math.max(6, allItems.length);
-          for (let idx = 0; idx < renderCount; idx++) {
-            const t = allItems[idx];
-            if (t) {
-              const hasKids = t.children && t.children.length > 0;
-              const isExp = t.expanded !== false;
-              const isLassoSel = lassoMode && lassoSelectedDate === wds && lassoSelectedKind === 'top' && lassoSelectedIds.has(t.id);
-              const subCount = hasKids ? countSubtree(t).total : 0;
-              const tCol = getWkTaskCatColor(t);
-              const tHi = t.done ? `--hi-col:${(tCol || '#d8d8d0')}68;` : '';
-              rows.push(`
-                <div data-wk-task-row="${t.id}" data-wk-task-date="${wds}" data-wk-task-kind="top" data-wk-task-idx="${idx}"
-                  class="wk-task-row ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
-                  <div class="group/row flex items-stretch h-[23px] overflow-hidden border-b border-[#ecece8] ${t.done ? 'text-[#5b5650]' : 'text-[#222222]'}">
-                    <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${t.id}" data-wk-cat-kind="top"
-                      class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
-                      title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(t.done, tCol)}</button>
-                    <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
-                      <span class="text-[10.5px] font-medium tabular-nums text-[#8a8a85] shrink-0 w-3.5 text-left leading-none select-none">${idx + 1}.</span>
-                      <button type="button" data-wk-dot-date="${wds}" data-wk-dot-id="${t.id}" data-wk-dot-kind="top"
-                        class="w-3 h-3 -mx-0.5 rounded-full flex items-center justify-center shrink-0 bg-transparent focus:outline-none" style="-webkit-tap-highlight-color:transparent;"
-                        title="탭: 카테고리 색 변경">
-                        <span class="w-[6px] h-[6px] rounded-full ${tCol ? '' : 'border border-[#d0d0ca] bg-white'}" style="${tCol ? `background:${tCol};` : ''}"></span>
+          const hasExplicit = allItems.some(it => typeof it.isBig3 === 'boolean');
+          const starItems = hasExplicit
+            ? allItems.filter(it => it.isBig3 === true)
+            : allItems.slice(0, 3);
+          const regItems = hasExplicit
+            ? allItems.filter(it => it.isBig3 !== true)
+            : allItems.slice(3);
+
+          const renderOneTopTask = (t, isStar, isDashBottom, origIdx) => {
+            const hasKids = t.children && t.children.length > 0;
+            const isExp = t.expanded !== false;
+            const isLassoSel = lassoMode && lassoSelectedDate === wds && lassoSelectedKind === 'top' && lassoSelectedIds.has(t.id);
+            const subCount = hasKids ? countSubtree(t).total : 0;
+            const tCol = getWkTaskCatColor(t);
+            const tHi = t.done ? `--hi-col:${(tCol || '#d8d8d0')}68;` : '';
+            const markerBtn = isStar
+              ? `<button type="button" data-wk-dot-date="${wds}" data-wk-dot-id="${t.id}" data-wk-dot-kind="top"
+                  class="w-3.5 h-3.5 flex items-center justify-center shrink-0 bg-transparent focus:outline-none text-[10px] leading-none"
+                  style="-webkit-tap-highlight-color:transparent; color:${tCol || '#b8b8b2'};"
+                  title="탭: 카테고리 색 변경">★</button>`
+              : `<button type="button" data-wk-dot-date="${wds}" data-wk-dot-id="${t.id}" data-wk-dot-kind="top"
+                  class="w-3 h-3 -mx-0.5 rounded-full flex items-center justify-center shrink-0 bg-transparent focus:outline-none" style="-webkit-tap-highlight-color:transparent;"
+                  title="탭: 카테고리 색 변경">
+                  <span class="w-[6px] h-[6px] rounded-full ${tCol ? '' : 'border border-[#d0d0ca] bg-white'}" style="${tCol ? `background:${tCol};` : ''}"></span>
+                </button>`;
+            return `
+              <div data-wk-task-row="${t.id}" data-wk-task-date="${wds}" data-wk-task-kind="top" data-wk-task-idx="${origIdx}"
+                class="wk-task-row ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
+                <div class="group/row flex items-stretch h-[23px] overflow-hidden border-b ${isDashBottom ? 'border-dashed border-[#cfcfca]' : 'border-[#ecece8]'} ${t.done ? 'text-[#5b5650]' : 'text-[#222222]'}">
+                  <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${t.id}" data-wk-cat-kind="top"
+                    class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
+                    title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(t.done, tCol)}</button>
+                  <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
+                    ${markerBtn}
+                    <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
+                      data-wk-title="1" title="${escapeHtml(t.title)}" class="font-wish text-left text-[10px] font-normal leading-[1.38] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                      <span class="${t.done ? 'wk-brush-hi' : ''}" style="${tHi}">${escapeHtml(t.title)}</span>
+                    </button>
+                    ${hasKids ? `
+                      <button data-wk-fold-date="${wds}" data-wk-fold-id="${t.id}"
+                        class="shrink-0 flex items-center justify-center gap-0.5 h-[19px] px-1 rounded-[5px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
+                        title="${isExp ? '하위 접기' : '하위 펼치기'}">
+                        ${!isExp ? `<span class="text-[9.5px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
+                        <svg class="w-3 h-3 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
                       </button>
-                      <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
-                        data-wk-title="1" title="${escapeHtml(t.title)}" class="font-wish text-left text-[10px] font-normal leading-[1.38] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
-                        <span class="${t.done ? 'wk-brush-hi' : ''}" style="${tHi}">${escapeHtml(t.title)}</span>
-                      </button>
-                      ${hasKids ? `
-                        <button data-wk-fold-date="${wds}" data-wk-fold-id="${t.id}"
-                          class="shrink-0 flex items-center justify-center gap-0.5 h-[19px] px-1 rounded-[5px] bg-white hover:bg-[#f2f2f2] active:bg-[#e5e5e5] text-[#999999] hover:text-[#333333] leading-none transition-colors"
-                          title="${isExp ? '하위 접기' : '하위 펼치기'}">
-                          ${!isExp ? `<span class="text-[9.5px] font-medium tabular-nums text-[#888]">${subCount}</span>` : ''}
-                          <svg class="w-3 h-3 transition-transform ${isExp ? '' : '-rotate-90'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
-                        </button>
-                      ` : ''}
-                      ${!lassoMode ? `<button type="button" data-wk-note-toggle="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
-                        class="${t.noteOpen ? 'bg-[#efefef] opacity-100' : (t.note ? 'opacity-90 hover:opacity-100' : 'opacity-50 hover:opacity-100')} w-3.5 h-3.5 rounded-[3px] flex items-center justify-center shrink-0 hover:bg-[#f2f2f2] transition-opacity"
-                        title="사담 메모 열기/닫기">${wkMemoIconHtml(!!(t.note && t.note.trim()))}</button>
-                      <button data-wk-tdel-date="${wds}" data-wk-tdel-id="${t.id}"
-                        class="${addTaskMode ? 'opacity-65 hover:opacity-100' : 'opacity-0 group-hover/row:opacity-100'} text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.4] transition-opacity"
-                        title="삭제">×</button>` : ''}
-                    </div>
+                    ` : ''}
+                    ${!lassoMode ? `<button type="button" data-wk-note-toggle="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
+                      class="${t.noteOpen ? 'bg-[#efefef] opacity-100' : (t.note ? 'opacity-90 hover:opacity-100' : 'opacity-50 hover:opacity-100')} w-3.5 h-3.5 rounded-[3px] flex items-center justify-center shrink-0 hover:bg-[#f2f2f2] transition-opacity"
+                      title="사담 메모 열기/닫기">${wkMemoIconHtml(!!(t.note && t.note.trim()))}</button>
+                    <button data-wk-tdel-date="${wds}" data-wk-tdel-id="${t.id}"
+                      class="${addTaskMode ? 'opacity-65 hover:opacity-100' : 'opacity-0 group-hover/row:opacity-100'} text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.4] transition-opacity"
+                      title="삭제">×</button>` : ''}
                   </div>
-                  ${t.noteOpen ? `
-                    <div class="wk-note-box px-1.5 py-1 border-b border-[#f0f0f0] bg-white">
-                      <div class="border border-[#222222] rounded-[5px] bg-white overflow-hidden">
-                        <div contenteditable="true" data-wk-note-input="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top" data-placeholder="사담 메모..."
-                          spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
-                          style="color:${getNotePenHex(t.noteColor)}; caret-color:#111111; line-height:13px; min-height:26px; max-height:42px; overflow-y:auto; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 11px, #e5e5e5 11px, #e5e5e5 12px); background-attachment:local; font-weight:300; letter-spacing:-0.01em;"
-                          class="wk-note-ce font-wish block w-full bg-white px-1.5 py-[2px] text-[8.5px]">${getNoteInitialHtml(t)}</div>
-                        <div class="flex items-center justify-end gap-1 px-1.5 py-[2.5px] bg-white border-t border-[#f3f3f3]">
-                          <div class="flex items-center gap-[4px] shrink-0">
-                            ${['blue','red','gray'].map(nc => {
-                              const hex = getNotePenHex(nc);
-                              const on = (t.noteColor || 'blue') === nc;
-                              return `<button type="button" data-wk-note-color="${nc}" data-wk-note-id="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
-                                class="w-[10px] h-[10px] rounded-full flex items-center justify-center transition-transform ${on ? 'scale-105' : 'opacity-55 hover:opacity-100'}"
-                                style="background:${hex};" title="펜 전환 (선택 영역 또는 다음 글자부터 적용)">${on ? `<svg class="w-[6.5px] h-[6.5px] pointer-events-none" viewBox="0 0 16 16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.1 6.5-6.6"/></svg>` : ''}</button>`;
-                            }).join('')}
-                            <label class="relative w-[10px] h-[10px] rounded-full border border-dashed border-[#888] hover:border-[#111] flex items-center justify-center cursor-pointer shrink-0 transition-colors" title="선택된 펜 색상 변경">
-                              <span class="text-[8px] leading-none text-[#777] pointer-events-none">+</span>
-                              <input type="color" data-wk-pen-edit="${t.noteColor || 'blue'}" value="${getNotePenHex(t.noteColor)}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
-                            </label>
-                          </div>
-                          <button type="button" data-wk-note-close="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
-                            class="w-3.5 h-3.5 rounded flex items-center justify-center text-[#333] hover:text-[#111] hover:bg-[#f0f0f0] transition-colors shrink-0 ml-0.5"
-                            title="저장하고 닫기 (Enter)">
-                            <svg class="w-2.5 h-2.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
-                          </button>
+                </div>
+                ${t.noteOpen ? `
+                  <div class="wk-note-box px-1.5 py-1 border-b border-[#f0f0f0] bg-white">
+                    <div class="border border-[#222222] rounded-[5px] bg-white overflow-hidden">
+                      <div contenteditable="true" data-wk-note-input="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top" data-placeholder="사담 메모..."
+                        spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+                        style="color:${getNotePenHex(t.noteColor)}; caret-color:#111111; line-height:13px; min-height:26px; max-height:42px; overflow-y:auto; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 11px, #e5e5e5 11px, #e5e5e5 12px); background-attachment:local; font-weight:300; letter-spacing:-0.01em;"
+                        class="wk-note-ce font-wish block w-full bg-white px-1.5 py-[2px] text-[8.5px]">${getNoteInitialHtml(t)}</div>
+                      <div class="flex items-center justify-end gap-1 px-1.5 py-[2.5px] bg-white border-t border-[#f3f3f3]">
+                        <div class="flex items-center gap-[4px] shrink-0">
+                          ${['blue','red','gray'].map(nc => {
+                            const hex = getNotePenHex(nc);
+                            const on = (t.noteColor || 'blue') === nc;
+                            return `<button type="button" data-wk-note-color="${nc}" data-wk-note-id="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
+                              class="w-[10px] h-[10px] rounded-full flex items-center justify-center transition-transform ${on ? 'scale-105' : 'opacity-55 hover:opacity-100'}"
+                              style="background:${hex};" title="펜 전환 (선택 영역 또는 다음 글자부터 적용)">${on ? `<svg class="w-[6.5px] h-[6.5px] pointer-events-none" viewBox="0 0 16 16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.1 6.5-6.6"/></svg>` : ''}</button>`;
+                          }).join('')}
+                          <label class="relative w-[10px] h-[10px] rounded-full border border-dashed border-[#888] hover:border-[#111] flex items-center justify-center cursor-pointer shrink-0 transition-colors" title="선택된 펜 색상 변경">
+                            <span class="text-[8px] leading-none text-[#777] pointer-events-none">+</span>
+                            <input type="color" data-wk-pen-edit="${t.noteColor || 'blue'}" value="${getNotePenHex(t.noteColor)}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+                          </label>
                         </div>
+                        <button type="button" data-wk-note-close="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
+                          class="w-3.5 h-3.5 rounded flex items-center justify-center text-[#333] hover:text-[#111] hover:bg-[#f0f0f0] transition-colors shrink-0 ml-0.5"
+                          title="저장하고 닫기 (Enter)">
+                          <svg class="w-2.5 h-2.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
+                        </button>
                       </div>
                     </div>
-                  ` : ''}
-                  ${hasKids && isExp ? renderKids(t.children, 1) : ''}
+                  </div>
+                ` : ''}
+                ${hasKids && isExp ? renderKids(t.children, 1) : ''}
+              </div>
+            `;
+          };
+
+          const rows = [];
+          const isAddingTop = !!(activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top');
+          const addInStar = isAddingTop && (typeof activeInlineAdd.slot === 'number' ? activeInlineAdd.slot < 3 : starItems.length < 3);
+          const addInReg = isAddingTop && !addInStar;
+
+          // GROUP 1: ★ BIG 3 (always 3 rows, dashed bottom divider on row 3)
+          const starCount = Math.max(3, starItems.length);
+          for (let s = 0; s < starCount; s++) {
+            const isDash = (s === starCount - 1);
+            const t = starItems[s];
+            if (t) {
+              rows.push(renderOneTopTask(t, true, isDash, allItems.indexOf(t)));
+            } else if (addInStar && s === starItems.length) {
+              rows.push(`
+                <div class="flex items-stretch h-[23px] border-b ${isDash ? 'border-dashed border-[#cfcfca]' : 'border-[#d4d4d4]'} bg-[#fafafa]">
+                  <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
+                  <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
+                    <span class="w-3.5 shrink-0 flex items-center justify-center text-[10px] text-[#555] leading-none">★</span>
+                    <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" data-inline-big3="1" type="text" spellcheck="false" autocomplete="off"
+                      placeholder="중요 할 일..."
+                      class="font-wish w-full min-w-0 h-full bg-transparent text-[10px] font-normal text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-none py-0 m-0" />
+                  </div>
                 </div>
               `);
-            } else if (activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && idx === allItems.length) {
+            } else {
+              rows.push(`
+                <div data-top-slot="${s}" class="flex items-stretch h-[23px] border-b ${isDash ? 'border-dashed border-[#cfcfca]' : 'border-[#ecece8]'} text-[#d5d5d0] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
+                  <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
+                  <div class="flex items-center flex-1 min-w-0 px-1.5">
+                    <span class="w-3.5 shrink-0 flex items-center justify-center text-[10px] leading-none">★</span>
+                  </div>
+                </div>
+              `);
+            }
+          }
+
+          // GROUP 2: Regular Today Tasks (below dashed line — completely independent from ★ BIG 3!)
+          const regSlots = Math.max(3, regItems.length + (addInReg ? 1 : 0));
+          for (let r = 0; r < regSlots; r++) {
+            const t = regItems[r];
+            if (t) {
+              rows.push(renderOneTopTask(t, false, false, allItems.indexOf(t)));
+            } else if (addInReg && r === regItems.length) {
               rows.push(`
                 <div class="flex items-stretch h-[23px] border-b border-[#d4d4d4] bg-[#fafafa]">
                   <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
-                    <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-none">${idx + 1}.</span>
                     <span class="w-3 h-3 -mx-0.5 flex items-center justify-center shrink-0"><span class="w-[6px] h-[6px] rounded-full border border-[#d0d0ca] bg-white"></span></span>
-                    <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
+                    <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" data-inline-big3="0" type="text" spellcheck="false" autocomplete="off"
                       placeholder="할 일 입력..."
                       class="font-wish w-full min-w-0 h-full bg-transparent text-[10px] font-normal text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-none py-0 m-0" />
                   </div>
@@ -2552,28 +2620,12 @@
               `);
             } else {
               rows.push(`
-                <div class="flex items-stretch h-[23px] border-b border-[#ecece8] text-[#d0d0cb] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
+                <div data-top-slot="${3 + r}" class="flex items-stretch h-[23px] border-b border-[#ecece8] select-none ${addTaskMode ? 'hover:bg-[#fafafa]' : ''}">
                   <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
-                  <div class="flex items-center flex-1 min-w-0 px-1.5">
-                    <span class="text-[10.5px] font-medium tabular-nums w-3.5 shrink-0">${idx + 1}.</span>
-                  </div>
+                  <div class="flex items-center flex-1 min-w-0 px-1.5"></div>
                 </div>
               `);
             }
-          }
-          if (activeInlineAdd && activeInlineAdd.wds === wds && activeInlineAdd.kind === 'top' && allItems.length >= 6) {
-            rows.push(`
-              <div class="flex items-stretch h-[23px] border-b border-[#d4d4d4] bg-[#fafafa]">
-                <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
-                <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
-                  <span class="text-[10.5px] font-medium tabular-nums text-[#656565] shrink-0 w-3.5 text-left leading-none">${allItems.length + 1}.</span>
-                  <span class="w-3 h-3 -mx-0.5 flex items-center justify-center shrink-0"><span class="w-[6px] h-[6px] rounded-full border border-[#d0d0ca] bg-white"></span></span>
-                  <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="top" type="text"
-                    placeholder="할 일 입력..."
-                    class="font-wish w-full min-w-0 h-full bg-transparent text-[10px] font-normal text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-none py-0 m-0" />
-                </div>
-              </div>
-            `);
           }
           return rows.join('');
         };
@@ -2619,21 +2671,17 @@
             const isExp = q.expanded !== false;
             const subCount = hasKids ? countSubtree(q).total : 0;
             const isLassoSel = lassoMode && lassoSelectedDate === wds && lassoSelectedKind === 'bottom' && lassoSelectedIds.has(q.id);
-            const qCol = getWkTaskCatColor(q);
-            const qHi = q.done ? `--hi-col:${(qCol || '#d8d8d0')}68;` : '';
+            const qCol = '#8a8a85';
+            const qHi = q.done ? `--hi-col:#e2e2de90;` : '';
             return `
               <div data-wk-task-row="${q.id}" data-wk-task-date="${wds}" data-wk-task-kind="bottom" data-wk-task-idx="${idx}"
                 class="wk-task-row group ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
                 <div class="group/row flex items-stretch h-[23px] overflow-hidden border-b border-[#ecece8] ${q.done ? 'text-[#5b5650]' : 'text-[#333333]'}">
                   <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${q.id}" data-wk-cat-kind="bottom"
                     class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
-                    title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(q.done, qCol)}</button>
+                    title="탭: 완료 체크">${wkCheckSvg(q.done, qCol)}</button>
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
-                    <button type="button" data-wk-dot-date="${wds}" data-wk-dot-id="${q.id}" data-wk-dot-kind="bottom"
-                      class="w-3 h-3 -mx-0.5 rounded-full flex items-center justify-center shrink-0 bg-transparent focus:outline-none" style="-webkit-tap-highlight-color:transparent;"
-                      title="탭: 카테고리 색 변경">
-                      <span class="w-[6px] h-[6px] rounded-full ${qCol ? '' : 'border border-[#d0d0ca] bg-white'}" style="${qCol ? `background:${qCol};` : ''}"></span>
-                    </button>
+                    <span class="text-[10.5px] text-[#aaa] leading-none shrink-0 select-none w-2 text-center">-</span>
                     <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
                       data-wk-title="1" title="${escapeHtml(q.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
                       <span class="${q.done ? 'wk-brush-hi' : ''}" style="${qHi}">${escapeHtml(q.title)}</span>
@@ -2692,8 +2740,8 @@
               <div class="flex items-stretch h-[23px] border-b border-[#d4d4d4] bg-[#fafafa]">
                 <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
                 <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
-                  <span class="w-3 h-3 -mx-0.5 flex items-center justify-center shrink-0"><span class="w-[6px] h-[6px] rounded-full border border-[#d0d0ca] bg-white"></span></span>
-                  <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="bottom" type="text"
+                  <span class="text-[10.5px] text-[#999] leading-none shrink-0 select-none w-2 text-center">-</span>
+                  <input id="wk-inline-add-input" data-inline-wds="${wds}" data-inline-kind="bottom" type="text" spellcheck="false" autocomplete="off"
                     placeholder="일반 할 일 입력..."
                     class="font-wish w-full min-w-0 bg-transparent text-[11px] text-[#111] placeholder:text-[#b8b8b8] focus:outline-none leading-[1.35]" />
                 </div>
@@ -2991,13 +3039,15 @@
                       </div>
 
                       <div class="bg-white border border-[#cfcfcf] rounded-xl p-2 flex flex-col min-h-[168px]">
-                        <div class="text-[9.5px] font-medium text-[#666] mb-1">Weekly goals</div>
+                        <div class="text-[9.5px] font-medium text-[#555] mb-1">Weekly goals</div>
                         <textarea data-wf-simple="${weekStart}:focus" rows="3" placeholder="이번 주 목표..."
-                          class="font-wish w-full flex-1 bg-transparent text-[10px] leading-[1.35] text-[#444] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(wf.focus || '')}</textarea>
+                          spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+                          class="font-wish w-full flex-1 bg-transparent text-[10px] leading-[1.35] text-[#333] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(wf.focus || '')}</textarea>
                         <div class="border-t border-dashed border-[#dcdcd8] my-1.5"></div>
-                        <div class="text-[9.5px] font-medium text-[#777] mb-1">▸ Next week</div>
+                        <div class="text-[9.5px] font-medium text-[#a0a09b] mb-1">▸ Next week</div>
                         <textarea data-wf-simple="${weekStart}:nextWeek" rows="2" placeholder="다음 주 미리보기..."
-                          class="font-wish w-full bg-transparent text-[10px] leading-[1.35] text-[#444] placeholder:text-[#ccc] focus:outline-none resize-none">${escapeHtml(wf.nextWeek || '')}</textarea>
+                          spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+                          class="font-wish w-full bg-transparent text-[10px] leading-[1.35] text-[#9a9a95] placeholder:text-[#d0d0cb] focus:outline-none resize-none">${escapeHtml(wf.nextWeek || '')}</textarea>
                       </div>
                     </div>
 
@@ -3206,7 +3256,9 @@
                   const prev = Array.isArray(state.dailyBig3[ds]) ? state.dailyBig3[ds] : [];
                   state.dailyBig3[ds] = [prev[0] || '', prev[1] || '', prev[2] || ''];
                 }
-                const big3 = state.dailyBig3[ds];
+                const dTopTasks = state.dailyTasks[ds] || [];
+                const big3 = [0, 1, 2].map(bi => (dTopTasks[bi] && dTopTasks[bi].title) ? dTopTasks[bi].title : (state.dailyBig3[ds][bi] || ''));
+                state.dailyBig3[ds] = big3;
                 return `
                   <div class="px-4 pt-3.5 pb-3 border-b border-[#ecece6]">
                     <div class="flex items-center justify-between mb-2">
@@ -5402,7 +5454,9 @@
             if (!addTaskMode && ev.target.closest('[data-wk-task-row]')) return;
             const wds = zone.dataset.lassoZone;
             const kind = zone.dataset.lassoKind;
-            activeInlineAdd = { wds, kind };
+            const slotEl = ev.target.closest('[data-top-slot]');
+            const slot = (kind === 'top' && slotEl) ? Number(slotEl.dataset.topSlot) : undefined;
+            activeInlineAdd = (typeof slot === 'number' && !Number.isNaN(slot)) ? { wds, kind, slot } : { wds, kind };
             render();
           });
         });
@@ -5427,14 +5481,22 @@
           const kind = inlineInp.dataset.inlineKind;
           if (kind === 'top') {
             const list = getTaskList('daily', wds);
-            list.push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', children: [] });
+            const isBig3Flag = inlineInp.dataset.inlineBig3 === '1';
+            // Migrate existing items once if none have explicit isBig3 flag yet
+            if (list.length && !list.some(it => typeof it.isBig3 === 'boolean')) {
+              list.forEach((it, idx) => { it.isBig3 = idx < 3; });
+            }
+            list.push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', isBig3: isBig3Flag, children: [] });
+            const stars = list.filter(it => it.isBig3 === true);
+            if (!state.dailyBig3) state.dailyBig3 = {};
+            state.dailyBig3[wds] = [0, 1, 2].map(bi => (stars[bi] && stars[bi].title) ? stars[bi].title : '');
           } else {
             state.quickTasks = state.quickTasks || {};
             if (!state.quickTasks[wds]) state.quickTasks[wds] = [];
             state.quickTasks[wds].push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', children: [] });
           }
           saveState();
-          activeInlineAdd = keepOpen ? { wds, kind } : null;
+          activeInlineAdd = keepOpen ? { wds, kind, slot: (inlineInp.dataset.inlineBig3 === '1' ? 0 : 3) } : null;
           render();
         };
         inlineInp.addEventListener('keydown', (ev) => {
@@ -5459,6 +5521,42 @@
             }
           }, 90);
         });
+      }
+      if (!window.__wkInlineOutsideBound) {
+        window.__wkInlineOutsideBound = true;
+        document.addEventListener('pointerdown', (ev) => {
+          const inp = document.getElementById('wk-inline-add-input');
+          if (!inp) return;
+          if (ev.target === inp || inp.contains(ev.target)) return;
+          const title = (inp.value || '').trim();
+          const wds = inp.dataset.inlineWds;
+          const kind = inp.dataset.inlineKind;
+          const isBig3Flag = inp.dataset.inlineBig3 === '1';
+          if (title && wds) {
+            if (kind === 'top') {
+              const list = getTaskList('daily', wds);
+              if (list.length && !list.some(it => typeof it.isBig3 === 'boolean')) {
+                list.forEach((it, idx) => { it.isBig3 = idx < 3; });
+              }
+              list.push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', isBig3: isBig3Flag, children: [] });
+              const stars = list.filter(it => it.isBig3 === true);
+              if (!state.dailyBig3) state.dailyBig3 = {};
+              state.dailyBig3[wds] = [0, 1, 2].map(bi => (stars[bi] && stars[bi].title) ? stars[bi].title : '');
+            } else {
+              state.quickTasks = state.quickTasks || {};
+              if (!state.quickTasks[wds]) state.quickTasks[wds] = [];
+              state.quickTasks[wds].push({ id: uid(), title, done: false, expanded: true, cat: state.activeCategory || 'work', children: [] });
+            }
+            saveState();
+            inp.value = '';
+          }
+          // If clicking another blank slot in the same/other zone, let pointerup open that new slot cleanly
+          const clickedZone = ev.target.closest && ev.target.closest('[data-lasso-zone]');
+          if (!clickedZone) {
+            activeInlineAdd = null;
+            render();
+          }
+        }, true);
       }
 
       document.querySelectorAll('[data-wk-fold-id]').forEach(el => {
@@ -6180,6 +6278,9 @@
               const v = inp.value.trim();
               if (save && v) {
                 found.node.title = v;
+                const dTop = state.dailyTasks[wds] || [];
+                if (!state.dailyBig3) state.dailyBig3 = {};
+                state.dailyBig3[wds] = [0, 1, 2].map(bi => (dTop[bi] && dTop[bi].title) ? dTop[bi].title : '');
                 saveState();
               }
               render();
@@ -6701,6 +6802,16 @@
           if (!state.dailyBig3) state.dailyBig3 = {};
           if (!Array.isArray(state.dailyBig3[dKey])) state.dailyBig3[dKey] = ['', '', ''];
           state.dailyBig3[dKey][idx] = inp.value;
+          const tList = getTaskList('daily', dKey);
+          const vTrim = inp.value.trim();
+          if (tList[idx]) {
+            if (vTrim) tList[idx].title = vTrim;
+          } else if (vTrim) {
+            while (tList.length < idx) {
+              tList.push({ id: uid(), title: ' ', done: false, expanded: true, children: [] });
+            }
+            tList.push({ id: uid(), title: vTrim, done: false, expanded: true, children: [] });
+          }
           saveState();
         });
       });
@@ -7261,6 +7372,28 @@
         render();
         setTimeout(() => { const ni = document.getElementById('habit-name-input'); if (ni) { ni.focus(); ni.select(); } }, 0);
       });
+            const btnHMoveL = document.getElementById('btn-habit-move-left');
+      if (btnHMoveL) btnHMoveL.addEventListener('click', () => {
+        const i = state.selectedHabitIdx;
+        if (i > 0 && state.habits[i]) {
+          const tmp = state.habits[i - 1];
+          state.habits[i - 1] = state.habits[i];
+          state.habits[i] = tmp;
+          state.selectedHabitIdx = i - 1;
+          saveState(); render();
+        }
+      });
+      const btnHMoveR = document.getElementById('btn-habit-move-right');
+      if (btnHMoveR) btnHMoveR.addEventListener('click', () => {
+        const i = state.selectedHabitIdx;
+        if (i < state.habits.length - 1 && state.habits[i]) {
+          const tmp = state.habits[i + 1];
+          state.habits[i + 1] = state.habits[i];
+          state.habits[i] = tmp;
+          state.selectedHabitIdx = i + 1;
+          saveState(); render();
+        }
+      });
       const btnHDel = document.getElementById('btn-habit-del');
       if (btnHDel) btnHDel.addEventListener('click', () => {
         if (state.habits.length <= 1) return;
@@ -7488,7 +7621,20 @@
           const next = (curNum + 1) % 3;
           if (next === 0) delete h.checks[ds];
           else h.checks[ds] = next;
-          saveState(); render(true);
+          saveState();
+          // Update ONLY the tapped button in-place so the page & sidebar NEVER jump or flash!
+          const catObj = h.catId ? (state.wishCategories || []).find(x => x.id === h.catId) : null;
+          const hc = catObj ? catObj.color : '#c5c5bf';
+          const dt = parseDateStr(ds);
+          const dayNames = ['S','M','T','W','T','F','S'];
+          const dayL = dayNames[dt.getDay()];
+          if (next === 1) {
+            btn.innerHTML = `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="${hc}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+          } else if (next === 2) {
+            btn.innerHTML = `<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="#d68c84" stroke-width="4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
+          } else {
+            btn.innerHTML = `<span class="text-[8.5px] font-medium text-[#b5b5b0] leading-none">${dayL}</span>`;
+          }
         }
         return;
       }
