@@ -2392,8 +2392,8 @@
       const wsObj = parseDateStr(weekDates[0]);
       const weObj = parseDateStr(weekDates[6]);
       const rangeTitle = wsObj.getMonth() === weObj.getMonth()
-        ? `${MONTHS_EN[wsObj.getMonth()]} ${wsObj.getDate()} – ${weObj.getDate()}, ${wsObj.getFullYear()}`
-        : `${MONTHS_EN[wsObj.getMonth()].slice(0,3)} ${wsObj.getDate()} – ${MONTHS_EN[weObj.getMonth()].slice(0,3)} ${weObj.getDate()}, ${weObj.getFullYear()}`;
+        ? `${wsObj.getMonth() + 1}월 · ${wsObj.getDate()} - ${weObj.getDate()}`
+        : `${wsObj.getMonth() + 1}월 · ${wsObj.getDate()} - ${weObj.getMonth() + 1}월 · ${weObj.getDate()}`;
 
       const dayStrip = weekDates.map((wds, i) => {
         const wd = parseDateStr(wds);
@@ -2417,7 +2417,7 @@
 
       if (state.weeklySubMode === 'review') {
         return `
-          <div class="space-y-2">
+          <div class="space-y-1">
             ${renderWeeklyHeader(rangeTitle, weekStart, ds)}
             ${buildKptReviewDashboardHtml(weekStart, ds)}
           </div>
@@ -2945,7 +2945,7 @@
             ` : '')}
           </div>
 
-          <div class="space-y-2">
+          <div class="space-y-1">
             ${renderWeeklyHeader(rangeTitle, weekStart, ds)}
             <div class="grid grid-cols-1 xl:grid-cols-[268px_1fr] gap-3 items-start">
               <!-- RIGHT (Main): 7-Column Weekly Table (Today highlight + 1~6/general split + DayGrid + KPT) -->
@@ -3422,14 +3422,14 @@
       }).join('');
 
       return `
-        <div class="px-1 pt-0.5 pb-1.5 space-y-2">
+        <div class="px-1 pt-0 pb-0 space-y-1">
           <div class="flex flex-wrap items-center justify-between gap-2 min-h-[38px]">
-            <div class="flex flex-wrap items-center gap-3 min-w-0">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
               <button type="button" data-month="${mIdx}" title="월간 페이지로 돌아가기"
-                class="w-[140px] xl:w-[260px] text-left xl:text-center text-[22px] font-bold tracking-tight text-[#111111] hover:opacity-70 transition-opacity cursor-pointer shrink-0 leading-none">${MONTHS_EN[mIdx]}</button>
-              <div class="flex items-center gap-2 shrink-0">
+                class="w-[148px] xl:w-[258px] text-left xl:text-center text-[26px] font-bold tracking-tight text-[#111111] hover:opacity-70 transition-opacity cursor-pointer shrink-0 leading-none">${MONTHS_EN[mIdx]}</button>
+              <div class="flex items-center gap-1.5 shrink-0 xl:ml-1">
                 <button type="button" id="btn-wk-range-home" title="주간 한눈에 템플릿으로 이동"
-                  class="w-[238px] text-left text-[17px] sm:text-[18px] font-semibold tracking-tight text-[#333] hover:text-[#111] transition-colors cursor-pointer whitespace-nowrap tabular-nums">${rangeTitle}</button>
+                  class="w-[148px] text-left text-[15px] font-semibold tracking-tight text-[#333] hover:text-[#111] transition-colors cursor-pointer whitespace-nowrap tabular-nums leading-none">${rangeTitle}</button>
                 <div class="flex items-center gap-1 shrink-0">
                   <button data-select-date="${addDays(weekStart, -7)}" class="h-7 w-7 rounded-full text-[#888] hover:bg-[#f4f4f2] hover:text-[#222] flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
                   <button data-select-date="${getTodayStr()}" class="h-7 px-2 rounded-md text-[11.5px] font-semibold text-[#666] hover:text-[#111] hover:bg-[#f2f2ee] transition-colors whitespace-nowrap">Today</button>
