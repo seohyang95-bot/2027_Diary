@@ -32,6 +32,14 @@
       font-display: swap;
     }
     .font-wish { font-family: 'HakgyoansimGeurimilgi', 'Gowun Dodum', 'Pretendard', -apple-system, sans-serif; letter-spacing: -0.01em; font-weight: 400; }
+    @font-face {
+      font-family: 'LeftHandedPeopleAreBeautifulToo';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/naverfont_09@1.0/Pretty_Left_handed.woff') format('woff');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+    .font-memo { font-family: 'LeftHandedPeopleAreBeautifulToo', 'HakgyoansimGeurimilgi', 'Gowun Dodum', sans-serif; letter-spacing: 0; font-weight: 400; }
         .wk-note-ce:empty::before { content: attr(data-placeholder); color: #c4c4c4; pointer-events: none; }
     .wk-note-ce { outline: none; word-break: break-word; white-space: pre-wrap; }
     .wk-brush-hi {
@@ -1085,8 +1093,10 @@
         state.wishLangAdded = true;
       }
       if (!state.notePenColors) {
-        state.notePenColors = { blue: '#1f72ff', red: '#e5484d', gray: '#6b7280' };
+        state.notePenColors = { black: '#111111', red: '#e5484d', blue: '#1f72ff', gray: '#111111' };
       }
+      if (!state.notePenColors.black) state.notePenColors.black = '#111111';
+      if (!state.lastNotePenColor) state.lastNotePenColor = 'black';
       if (!Array.isArray(state.wishCategories) || !state.wishCategories.length) {
         state.wishCategories = [
           { id: 'wc_work', name: '일/학위/커리어', color: '#f4a3a3' },
@@ -2435,8 +2445,8 @@
           return '';
         };
         const getNotePenHex = (key) => {
-          const map = (state.notePenColors || { blue: '#1f72ff', red: '#e5484d', gray: '#6b7280' });
-          return map[key || 'blue'] || map.blue || '#1f72ff';
+          const map = { black: '#111111', red: '#e5484d', blue: '#1f72ff', gray: '#111111', ...(state.notePenColors || {}) };
+          return map[key || state.lastNotePenColor || 'black'] || map.black || '#111111';
         };
         const wkCheckSvg = (done, catColor) => {
           if (!done) return '';
@@ -2470,7 +2480,7 @@
                     <span class="text-[#b0b0b0] text-[10px] leading-[1.35] shrink-0">└</span>
                     <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${k.id}"
                       data-wk-title="1" title="${k.locked ? '잠금된 할 일' : escapeHtml(k.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
-                      <span class="${k.done ? 'wk-brush-hi' : ''}" style="${kHi}${k.locked ? 'filter:blur(4px);-webkit-filter:blur(4px);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(k.title)}</span>
+                      <span class="${k.done ? 'wk-brush-hi' : ''}" style="${kHi}${k.locked ? 'filter:blur(4.2px);-webkit-filter:blur(4.2px);display:inline-block;padding:1px 10px;margin-left:-6px;border-radius:9999px;opacity:0.82;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(k.title)}</span>
                     </button>
                     ${hasGrand ? `
                       <button data-wk-fold-date="${wds}" data-wk-fold-id="${k.id}"
@@ -2515,7 +2525,7 @@
                 </button>`;
             return `
               <div data-wk-task-row="${t.id}" data-wk-task-date="${wds}" data-wk-task-kind="top" data-wk-task-idx="${origIdx}"
-                class="wk-task-row ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
+                class="wk-task-row ${isLassoSel ? 'bg-[#f4f4f1] shadow-[inset_2px_0_0_#111111] cursor-grab touch-none' : ''}">
                 <div class="group/row flex items-stretch h-[23px] overflow-hidden border-b ${isDashBottom ? 'border-dashed border-[#cfcfca]' : 'border-[#ecece8]'} ${t.done ? 'text-[#5b5650]' : 'text-[#222222]'}">
                   <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${t.id}" data-wk-cat-kind="top"
                     class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
@@ -2524,7 +2534,7 @@
                     ${markerBtn}
                     <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
                       data-wk-title="1" title="${t.locked ? '잠금된 할 일' : escapeHtml(t.title)}" class="font-wish text-left text-[10px] font-normal leading-[1.38] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
-                      <span class="${t.done ? 'wk-brush-hi' : ''}" style="${tHi}${t.locked ? 'filter:blur(4px);-webkit-filter:blur(4px);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(t.title)}</span>
+                      <span class="${t.done ? 'wk-brush-hi' : ''}" style="${tHi}${t.locked ? 'filter:blur(4.2px);-webkit-filter:blur(4.2px);display:inline-block;padding:1px 10px;margin-left:-6px;border-radius:9999px;opacity:0.82;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(t.title)}</span>
                     </button>
                     ${hasKids ? `
                       <button data-wk-fold-date="${wds}" data-wk-fold-id="${t.id}"
@@ -2542,25 +2552,29 @@
                       title="삭제">×</button>` : ''}
                   </div>
                 </div>
-                ${(!t.noteOpen && showAllMemos && ((t.note && t.note.trim()) || (t.noteHtml && t.noteHtml.trim()))) ? `<div data-wk-note-toggle="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top" class="flex items-stretch border-b border-[#f0f0ec] bg-[#fafaf8] cursor-pointer hover:bg-[#f2f2ee]"><span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span><div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[3px] pl-[18px] text-[9.5px] leading-[1.35] font-wish" style="color:${getNotePenHex(t.noteColor)};"><span class="shrink-0 leading-[1.35] opacity-85">└</span><span class="whitespace-pre-wrap break-words min-w-0 flex-1" style="${t.locked ? 'filter:blur(4px);-webkit-filter:blur(4px);user-select:none;' : ''}">${t.noteHtml ? t.noteHtml : escapeHtml(t.note)}</span></div></div>` : ''}${t.noteOpen ? `
-                  <div class="wk-note-box px-1.5 py-1 border-b border-[#f0f0f0] bg-white">
-                    <div class="border border-[#222222] rounded-[5px] bg-white overflow-hidden">
-                      <div contenteditable="true" data-wk-note-input="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top" data-placeholder="사담 메모..."
+                ${(!t.noteOpen && showAllMemos && ((t.note && t.note.trim()) || (t.noteHtml && t.noteHtml.trim()))) ? `<div data-wk-note-toggle="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top" class="flex items-start gap-1 border-b border-[#f0f0ec] bg-white cursor-pointer hover:bg-[#fafaf8] pl-[26px] pr-1.5 py-[3px] text-[10.5px] leading-[1.35] font-memo" style="color:${getNotePenHex(t.noteColor || state.lastNotePenColor || 'black')};"><span class="shrink-0 leading-[1.35]">ㄴ</span><span class="whitespace-pre-wrap break-words min-w-0 flex-1" style="${t.locked ? 'filter:blur(4.2px);-webkit-filter:blur(4.2px);display:inline-block;padding:1px 10px;margin-left:-6px;border-radius:9999px;opacity:0.82;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${t.noteHtml ? t.noteHtml : escapeHtml(t.note)}</span></div>` : ''}${t.noteOpen ? `
+                  <div class="wk-note-box pl-[22px] pr-1.5 py-1 border-b border-[#f0f0ec] bg-white">
+                    <div class="bg-white overflow-hidden">
+                      <div contenteditable="true" data-wk-note-input="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top" data-placeholder="ㄴ 사담 메모..."
                         spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
-                        style="color:${getNotePenHex(t.noteColor)}; caret-color:#111111; line-height:13px; min-height:26px; max-height:42px; overflow-y:auto; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 11px, #e5e5e5 11px, #e5e5e5 12px); background-attachment:local; font-weight:300; letter-spacing:-0.01em;"
-                        class="wk-note-ce font-wish block w-full bg-white px-1.5 py-[2px] text-[8.5px]">${getNoteInitialHtml(t)}</div>
-                      <div class="flex items-center justify-end gap-1 px-1.5 py-[2.5px] bg-white border-t border-[#f3f3f3]">
-                        <div class="flex items-center gap-[4px] shrink-0">
-                          ${['blue','red','gray'].map(nc => {
+                        style="color:${getNotePenHex(t.noteColor || state.lastNotePenColor || 'black')}; caret-color:#111111; line-height:15px; min-height:30px; max-height:48px; overflow-y:auto; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 14px, #ecece8 14px, #ecece8 15px); background-attachment:local;"
+                        class="wk-note-ce font-memo block w-full bg-white px-1 py-[1px] text-[10.5px]">${getNoteInitialHtml(t)}</div>
+                      <div class="flex items-center justify-end gap-1 px-1 py-[2px] bg-white">
+                        <div class="flex items-center gap-[5px] shrink-0">
+                          ${['black','red','blue'].map(nc => {
                             const hex = getNotePenHex(nc);
-                            const on = (t.noteColor || 'blue') === nc;
+                            const activeSlot = (t.noteColor === 'gray' ? 'black' : (t.noteColor || state.lastNotePenColor || 'black'));
+                            const on = activeSlot === nc;
                             return `<button type="button" data-wk-note-color="${nc}" data-wk-note-id="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
-                              class="w-[10px] h-[10px] rounded-full flex items-center justify-center transition-transform ${on ? 'scale-105' : 'opacity-55 hover:opacity-100'}"
+                              class="w-[11px] h-[11px] rounded-full flex items-center justify-center transition-transform ${on ? 'scale-105' : 'hover:scale-105'}"
                               style="background:${hex};" title="펜 전환 (선택 영역 또는 다음 글자부터 적용)">${on ? `<svg class="w-[6.5px] h-[6.5px] pointer-events-none" viewBox="0 0 16 16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.1 6.5-6.6"/></svg>` : ''}</button>`;
                           }).join('')}
-                          <label class="relative w-[10px] h-[10px] rounded-full border border-dashed border-[#888] hover:border-[#111] flex items-center justify-center cursor-pointer shrink-0 transition-colors" title="선택된 펜 색상 변경">
-                            <span class="text-[8px] leading-none text-[#777] pointer-events-none">+</span>
-                            <input type="color" data-wk-pen-edit="${t.noteColor || 'blue'}" value="${getNotePenHex(t.noteColor)}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+                          <label class="relative w-[12px] h-[12px] flex items-center justify-center cursor-pointer shrink-0 text-[#999] hover:text-[#333] transition-colors" title="선택된 펜 색상 변경">
+                            <svg class="w-[12px] h-[12px] pointer-events-none" viewBox="0 0 16 16" fill="none">
+                              <circle cx="8" cy="8" r="6.8" stroke="#c8c8c3" stroke-width="0.9" stroke-dasharray="2.1 1.7"/>
+                              <path d="M8 5.4v5.2M5.4 8h5.2" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+                            </svg>
+                            <input type="color" data-wk-pen-edit="${t.noteColor || state.lastNotePenColor || 'black'}" value="${getNotePenHex(t.noteColor || state.lastNotePenColor || 'black')}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
                           </label>
                         </div>
                         <button type="button" data-wk-note-close="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top"
@@ -2582,14 +2596,28 @@
           const addInStar = isAddingTop && (typeof activeInlineAdd.slot === 'number' ? activeInlineAdd.slot < 3 : starItems.length < 3);
           const addInReg = isAddingTop && !addInStar;
 
-          // GROUP 1: ★ BIG 3 (always 3 rows, dashed bottom divider on row 3)
+          // GROUP 1: ★ BIG 3 (always 3 rows, honors pinned big3Slot 0/1/2!)
           const starCount = Math.max(3, starItems.length);
+          const starSlots = new Array(starCount).fill(null);
+          const unslottedStars = [];
+          starItems.forEach(st => {
+            if (typeof st.big3Slot === 'number' && st.big3Slot >= 0 && st.big3Slot < starCount && !starSlots[st.big3Slot]) {
+              starSlots[st.big3Slot] = st;
+            } else {
+              unslottedStars.push(st);
+            }
+          });
+          let uIdx = 0;
+          for (let s = 0; s < starCount && uIdx < unslottedStars.length; s++) {
+            if (!starSlots[s]) starSlots[s] = unslottedStars[uIdx++];
+          }
+          const firstEmptyStarSlot = starSlots.findIndex(x => !x);
           for (let s = 0; s < starCount; s++) {
             const isDash = (s === starCount - 1);
-            const t = starItems[s];
+            const t = starSlots[s];
             if (t) {
               rows.push(renderOneTopTask(t, true, isDash, allItems.indexOf(t)));
-            } else if (addInStar && s === starItems.length) {
+            } else if (addInStar && s === (firstEmptyStarSlot === -1 ? starCount : firstEmptyStarSlot)) {
               rows.push(`
                 <div class="flex items-stretch h-[23px] border-b ${isDash ? 'border-dashed border-[#cfcfca]' : 'border-[#d4d4d4]'} bg-[#fafafa]">
                   <span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span>
@@ -2660,7 +2688,7 @@
                     <span class="text-[#b0b0b0] text-[10px] leading-[1.35] shrink-0">└</span>
                     <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${k.id}"
                       data-wk-title="1" title="${k.locked ? '잠금된 할 일' : escapeHtml(k.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
-                      <span class="${k.done ? 'wk-brush-hi' : ''}" style="${kHi}${k.locked ? 'filter:blur(4px);-webkit-filter:blur(4px);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(k.title)}</span>
+                      <span class="${k.done ? 'wk-brush-hi' : ''}" style="${kHi}${k.locked ? 'filter:blur(4.2px);-webkit-filter:blur(4.2px);display:inline-block;padding:1px 10px;margin-left:-6px;border-radius:9999px;opacity:0.82;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(k.title)}</span>
                     </button>
                     ${hasGrand ? `
                       <button data-wk-fold-date="${wds}" data-wk-fold-id="${k.id}"
@@ -2688,7 +2716,7 @@
             const qHi = q.done ? `--hi-col:#e2e2de90;` : '';
             return `
               <div data-wk-task-row="${q.id}" data-wk-task-date="${wds}" data-wk-task-kind="bottom" data-wk-task-idx="${idx}"
-                class="wk-task-row group ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
+                class="wk-task-row group ${isLassoSel ? 'bg-[#f4f4f1] shadow-[inset_2px_0_0_#111111] cursor-grab touch-none' : ''}">
                 <div class="group/row flex items-stretch h-[23px] overflow-hidden border-b border-[#ecece8] ${q.done ? 'text-[#5b5650]' : 'text-[#333333]'}">
                   <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
                     class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
@@ -2697,7 +2725,7 @@
                     <span class="text-[10.5px] text-[#aaa] leading-none shrink-0 select-none w-2 text-center">-</span>
                     <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
                       data-wk-title="1" title="${q.locked ? '잠금된 할 일' : escapeHtml(q.title)}" class="font-wish text-left text-[10px] leading-[1.4] truncate min-w-0 flex-1 hover:text-[#111111] ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
-                      <span class="${q.done ? 'wk-brush-hi' : ''}" style="${qHi}${q.locked ? 'filter:blur(4px);-webkit-filter:blur(4px);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(q.title)}</span>
+                      <span class="${q.done ? 'wk-brush-hi' : ''}" style="${qHi}${q.locked ? 'filter:blur(4.2px);-webkit-filter:blur(4.2px);display:inline-block;padding:1px 10px;margin-left:-6px;border-radius:9999px;opacity:0.82;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(q.title)}</span>
                     </button>
                     ${hasKids ? `
                       <button data-wk-fold-date="${wds}" data-wk-fold-id="${q.id}"
@@ -2714,25 +2742,29 @@
                       class="${addTaskMode ? 'opacity-65 hover:opacity-100' : 'opacity-0 group-hover:opacity-100'} text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.35] transition-opacity" title="삭제">×</button>` : ''}
                   </div>
                 </div>
-                ${(!q.noteOpen && showAllMemos && ((q.note && q.note.trim()) || (q.noteHtml && q.noteHtml.trim()))) ? `<div data-wk-note-toggle="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom" class="flex items-stretch border-b border-[#f0f0ec] bg-[#fafaf8] cursor-pointer hover:bg-[#f2f2ee]"><span class="w-[22px] shrink-0 border-r border-dotted border-[#d8d8d4]"></span><div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[3px] pl-[18px] text-[9.5px] leading-[1.35] font-wish" style="color:${getNotePenHex(q.noteColor)};"><span class="shrink-0 leading-[1.35] opacity-85">└</span><span class="whitespace-pre-wrap break-words min-w-0 flex-1" style="${q.locked ? 'filter:blur(4px);-webkit-filter:blur(4px);user-select:none;' : ''}">${q.noteHtml ? q.noteHtml : escapeHtml(q.note)}</span></div></div>` : ''}${q.noteOpen ? `
-                  <div class="wk-note-box px-1.5 py-1 border-b border-[#f0f0f0] bg-white">
-                    <div class="border border-[#222222] rounded-[5px] bg-white overflow-hidden">
-                      <div contenteditable="true" data-wk-note-input="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom" data-placeholder="사담 메모..."
+                ${(!q.noteOpen && showAllMemos && ((q.note && q.note.trim()) || (q.noteHtml && q.noteHtml.trim()))) ? `<div data-wk-note-toggle="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom" class="flex items-start gap-1 border-b border-[#f0f0ec] bg-white cursor-pointer hover:bg-[#fafaf8] pl-[26px] pr-1.5 py-[3px] text-[10.5px] leading-[1.35] font-memo" style="color:${getNotePenHex(q.noteColor || state.lastNotePenColor || 'black')};"><span class="shrink-0 leading-[1.35]">ㄴ</span><span class="whitespace-pre-wrap break-words min-w-0 flex-1" style="${q.locked ? 'filter:blur(4.2px);-webkit-filter:blur(4.2px);display:inline-block;padding:1px 10px;margin-left:-6px;border-radius:9999px;opacity:0.82;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${q.noteHtml ? q.noteHtml : escapeHtml(q.note)}</span></div>` : ''}${q.noteOpen ? `
+                  <div class="wk-note-box pl-[22px] pr-1.5 py-1 border-b border-[#f0f0ec] bg-white">
+                    <div class="bg-white overflow-hidden">
+                      <div contenteditable="true" data-wk-note-input="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom" data-placeholder="ㄴ 사담 메모..."
                         spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
-                        style="color:${getNotePenHex(q.noteColor)}; caret-color:#111111; line-height:13px; min-height:26px; max-height:42px; overflow-y:auto; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 11px, #e5e5e5 11px, #e5e5e5 12px); background-attachment:local; font-weight:300; letter-spacing:-0.01em;"
-                        class="wk-note-ce font-wish block w-full bg-white px-1.5 py-[2px] text-[8.5px]">${getNoteInitialHtml(q)}</div>
-                      <div class="flex items-center justify-end gap-1 px-1.5 py-[2.5px] bg-white border-t border-[#f3f3f3]">
-                        <div class="flex items-center gap-[4px] shrink-0">
-                          ${['blue','red','gray'].map(nc => {
+                        style="color:${getNotePenHex(q.noteColor || state.lastNotePenColor || 'black')}; caret-color:#111111; line-height:15px; min-height:30px; max-height:48px; overflow-y:auto; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 14px, #ecece8 14px, #ecece8 15px); background-attachment:local;"
+                        class="wk-note-ce font-memo block w-full bg-white px-1 py-[1px] text-[10.5px]">${getNoteInitialHtml(q)}</div>
+                      <div class="flex items-center justify-end gap-1 px-1 py-[2px] bg-white">
+                        <div class="flex items-center gap-[5px] shrink-0">
+                          ${['black','red','blue'].map(nc => {
                             const hex = getNotePenHex(nc);
-                            const on = (q.noteColor || 'blue') === nc;
+                            const activeSlot = (q.noteColor === 'gray' ? 'black' : (q.noteColor || state.lastNotePenColor || 'black'));
+                            const on = activeSlot === nc;
                             return `<button type="button" data-wk-note-color="${nc}" data-wk-note-id="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom"
-                              class="w-[10px] h-[10px] rounded-full flex items-center justify-center transition-transform ${on ? 'scale-105' : 'opacity-55 hover:opacity-100'}"
+                              class="w-[11px] h-[11px] rounded-full flex items-center justify-center transition-transform ${on ? 'scale-105' : 'hover:scale-105'}"
                               style="background:${hex};" title="펜 전환 (선택 영역 또는 다음 글자부터 적용)">${on ? `<svg class="w-[6.5px] h-[6.5px] pointer-events-none" viewBox="0 0 16 16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.1 6.5-6.6"/></svg>` : ''}</button>`;
                           }).join('')}
-                          <label class="relative w-[10px] h-[10px] rounded-full border border-dashed border-[#888] hover:border-[#111] flex items-center justify-center cursor-pointer shrink-0 transition-colors" title="선택된 펜 색상 변경">
-                            <span class="text-[8px] leading-none text-[#777] pointer-events-none">+</span>
-                            <input type="color" data-wk-pen-edit="${q.noteColor || 'blue'}" value="${getNotePenHex(q.noteColor)}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+                          <label class="relative w-[12px] h-[12px] flex items-center justify-center cursor-pointer shrink-0 text-[#999] hover:text-[#333] transition-colors" title="선택된 펜 색상 변경">
+                            <svg class="w-[12px] h-[12px] pointer-events-none" viewBox="0 0 16 16" fill="none">
+                              <circle cx="8" cy="8" r="6.8" stroke="#c8c8c3" stroke-width="0.9" stroke-dasharray="2.1 1.7"/>
+                              <path d="M8 5.4v5.2M5.4 8h5.2" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+                            </svg>
+                            <input type="color" data-wk-pen-edit="${q.noteColor || state.lastNotePenColor || 'black'}" value="${getNotePenHex(q.noteColor || state.lastNotePenColor || 'black')}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
                           </label>
                         </div>
                         <button type="button" data-wk-note-close="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom"
@@ -2933,7 +2965,7 @@
             </div>
             ${lassoMode ? `
               <div class="pointer-events-auto flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 backdrop-blur border border-[#e3e3e3] shadow-[0_4px_14px_rgba(0,0,0,0.06)] text-[11px] text-[#333]">
-                <span class="whitespace-nowrap">${lassoSelectedIds.size > 0 ? `${lassoSelectedIds.size}개 선택 — 점선 안을 드래그하세요` : '애플펜슬로 둘러싸 선택 (손가락: 확대·이동)'}</span>
+                <span class="whitespace-nowrap">${lassoSelectedIds.size > 0 ? `${lassoSelectedIds.size}개 선택 — 드래그해서 이동` : '탭 선택 / 펜슬로 둘러싸기'}</span>
                 ${lassoSelectedIds.size > 0 ? `<button id="wk-lasso-clear" class="text-[#888] hover:text-[#111] font-medium">해제</button>` : ''}
                 <button id="wk-lasso-done" class="px-2 py-0.5 rounded-full bg-[#656565] text-white font-medium">완료</button>
               </div>
@@ -3006,6 +3038,7 @@
                         }
                       </button>`;
                     }).join('');
+                    const wkNote = (h.weeklyNotes && h.weeklyNotes[weekStart]) || '';
                     return `
                       <div class="py-2 border-b border-[#efefef] last:border-b-0">
                         <div class="flex items-center gap-1.5 mb-1.5 px-0.5">
@@ -3016,6 +3049,12 @@
                           <button type="button" data-jump-habit="${hIdx}" class="text-[#999] hover:text-[#111] text-[10px] leading-none px-0.5 shrink-0" title="해빗 차트로 이동">▸</button>
                         </div>
                         <div class="flex items-center gap-1">${wkBtns}</div>
+                        <div class="flex items-center gap-1 mt-1 px-0.5">
+                          <span class="text-[8.5px] text-[#bbb] shrink-0">▸</span>
+                          <input type="text" data-wk-habit-note="${hIdx}:${weekStart}" value="${escapeHtml(wkNote)}" placeholder="주간 목표 · 한 줄 회고"
+                            spellcheck="false" autocomplete="off"
+                            class="font-wish w-full min-w-0 bg-transparent text-[9.5px] text-[#555] placeholder:text-[#cfcfca] focus:text-[#111] py-0 focus:outline-none" />
+                        </div>
                       </div>
                     `;
                   }).join('');
@@ -3069,8 +3108,8 @@
                       </div>
                     </div>
 
-                    <!-- Habit Tracker Card (Live synced with Habit Chart, infinite scroll) -->
-                    <div class="bg-white border border-[#cfcfcf] rounded-xl p-2.5 flex flex-col">
+                    <!-- Habit Tracker (borderless, live synced with Habit Chart) -->
+                    <div class="bg-white pt-1 px-0.5 flex flex-col">
                       <div class="flex items-center justify-between border-b border-[#ececec] pb-1.5 mb-0.5">
                         <span class="text-[11px] font-semibold text-[#333] flex-1 text-center pl-4">Habit Tracker</span>
                         <button type="button" id="btn-wk-habit-add" class="text-[#aaa] hover:text-[#111] text-[14px] font-light leading-none" title="새 습관 추가">+</button>
@@ -3514,25 +3553,54 @@
         </button>`;
       }).join('');
 
-      const moodSvgs = [
-        '<circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01"/><path d="M8.5 16c1-1.2 2.2-1.8 3.5-1.8s2.5.6 3.5 1.8"/>',
-        '<circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01"/><path d="M9 15.5c.8-.6 1.8-.9 3-.9s2.2.3 3 .9"/>',
-        '<circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01"/><path d="M9 15h6"/>',
-        '<circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01"/><path d="M9 14.5c.8.8 1.8 1.2 3 1.2s2.2-.4 3-1.2"/>',
-        '<circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M15.5 10h.01"/><path d="M8 14c1 1.7 2.3 2.5 4 2.5s3-.8 4-2.5z"/>'
+      const moodFaces = [
+        '<path d="M8.7 9.5l1.6-.6M15.3 9.5l-1.6-.6"/><circle cx="9.6" cy="11.1" r="0.52" fill="currentColor" stroke="none"/><circle cx="14.4" cy="11.1" r="0.52" fill="currentColor" stroke="none"/><path d="M8.9 16.3c.9-1.1 1.9-1.7 3.1-1.7s2.2.6 3.1 1.7"/>',
+        '<circle cx="9.4" cy="10.4" r="0.52" fill="currentColor" stroke="none"/><circle cx="14.6" cy="10.4" r="0.52" fill="currentColor" stroke="none"/><path d="M9.2 15.8c.8-.7 1.7-1.1 2.8-1.1s2 .4 2.8 1.1"/>',
+        '<circle cx="9.4" cy="10.4" r="0.52" fill="currentColor" stroke="none"/><circle cx="14.6" cy="10.4" r="0.52" fill="currentColor" stroke="none"/><path d="M9.4 15.2h5.2"/>',
+        '<circle cx="9.4" cy="10.3" r="0.52" fill="currentColor" stroke="none"/><circle cx="14.6" cy="10.3" r="0.52" fill="currentColor" stroke="none"/><path d="M9.0 14.3c.8 1 1.8 1.5 3.0 1.5s2.2-.5 3.0-1.5"/>',
+        '<path d="M8.3 10.7c.5-.75 1.5-.75 2.0 0M13.7 10.7c.5-.75 1.5-.75 2.0 0"/><path d="M8.5 14.1c.85 1.7 2.0 2.5 3.5 2.5s2.65-.8 3.5-2.5z"/>'
       ];
-      const moodBtns = moodSvgs.map((path, i) => {
+      const moodMeta = [
+        { en: 'Sad', ko: '최악', bg: '#e8dcf7', bd: '#674b99', fg: '#5a3f88' },
+        { en: 'Bad', ko: '나쁨', bg: '#d8e9fc', bd: '#406ba3', fg: '#355f91' },
+        { en: 'Soso', ko: '무난', bg: '#dcf2df', bd: '#3f784a', fg: '#366940' },
+        { en: 'Good', ko: '좋음', bg: '#fdf0b3', bd: '#8a7016', fg: '#786112' },
+        { en: 'Happy', ko: '행복', bg: '#fde0e8', bd: '#a24a64', fg: '#8f3f56' }
+      ];
+      const moodBtns = moodFaces.map((face, i) => {
         const val = i + 1;
         const on = dm.mood === val;
-        return `<button data-dm-date="${curDate}" data-dm-mood="${val}" class="h-8 w-8 rounded-full flex items-center justify-center border transition-colors ${on ? 'bg-[#111] border-[#111] text-white' : 'bg-white border-[#e2e2dd] text-[#777] hover:border-[#333]'}">
-          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>
+        const mm = moodMeta[i];
+        const fillCol = on ? mm.bg : '#ffffff';
+        const strokeCol = on ? mm.bd : '#111111';
+        return `<button type="button" data-dm-date="${curDate}" data-dm-mood="${val}" class="flex flex-col items-center gap-1 group shrink-0 focus:outline-none">
+          <svg class="w-8 h-8 transition-transform duration-150 ${on ? 'scale-105' : 'group-hover:scale-105'}" viewBox="0 0 24 24" fill="none" stroke="${strokeCol}" stroke-width="0.54" stroke-linecap="round" stroke-linejoin="round" style="color:${strokeCol};">
+            <circle cx="12" cy="12" r="9.8" fill="${fillCol}" stroke="${strokeCol}" stroke-width="0.54"/>
+            ${face}
+          </svg>
+          <span class="text-[8.5px] leading-none font-medium ${on ? 'font-bold' : 'text-[#555]'}" style="${on ? `color:${mm.fg};` : ''}">${mm.en}</span>
+          <span class="font-wish text-[8px] leading-none ${on ? '' : 'text-[#888]'}" style="${on ? `color:${mm.fg}; opacity:0.85;` : ''}">${mm.ko}</span>
         </button>`;
       }).join('');
 
-      const drops = Array.from({ length: 8 }, (_, i) => {
-        const active = (i + 1) <= (dm.water || 0);
-        return `<button data-dm-date="${curDate}" data-dm-water="${i + 1}" class="transition-colors ${active ? 'text-[#111]' : 'text-[#d4d4d0] hover:text-[#888]'}" title="${(i+1)*250}ml">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${active ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+      const waterMl = (typeof dm.waterMl === 'number') ? dm.waterMl : ((dm.water || 0) * 250);
+      const waterStep = [250, 500, 1000, 2000].includes(state.waterStepMl) ? state.waterStepMl : 500;
+      const bottleCount = 4;
+      const drops = Array.from({ length: bottleCount }, (_, i) => {
+        const fillRatio = Math.max(0, Math.min(1, (waterMl - i * 500) / 500));
+        const fillH = (fillRatio * 24.4).toFixed(1);
+        const fillY = (30.4 - Number(fillH)).toFixed(1);
+        const clipId = `wbt-${curDate}-${i}`;
+        const strokeCol = fillRatio > 0 ? '#6bb4e0' : '#111111';
+        const lineCol = fillRatio > 0 ? 'rgba(107,180,224,0.32)' : 'rgba(17,17,17,0.20)';
+        return `<button type="button" data-dm-date="${curDate}" data-dm-water-ml="${(i + 1) * 500}" class="transition-transform hover:scale-105 shrink-0 flex flex-col items-center justify-center focus:outline-none" title="${(i+1)*500} ml">
+          <svg class="w-[21px] h-[36px]" viewBox="0 0 18 32" fill="none">
+            <defs><clipPath id="${clipId}"><path d="M6.4 5.2V8.1C4.5 9.1 3.6 10.6 3.6 12.6V27.6C3.6 29.1 4.6 30.1 6.1 30.1H11.9C13.4 30.1 14.4 29.1 14.4 27.6V12.6C14.4 10.6 13.5 9.1 11.6 8.1V5.2H6.4Z"/></clipPath></defs>
+            <rect x="2.8" y="${fillY}" width="12.4" height="${fillH}" fill="#d4ecfc" clip-path="url(#${clipId})"/>
+            <path d="M6.4 5.2H11.6V8.1C13.5 9.1 14.4 10.6 14.4 12.6V27.6C14.4 29.1 13.4 30.1 11.9 30.1H6.1C4.6 30.1 3.6 29.1 3.6 27.6V12.6C3.6 10.6 4.5 9.1 6.4 8.1V5.2Z" stroke="${strokeCol}" stroke-width="0.5" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M6.0 2.5C6.0 2.17 6.27 1.9 6.6 1.9H11.4C11.73 1.9 12.0 2.17 12.0 2.5V5.2H6.0V2.5Z" stroke="${strokeCol}" stroke-width="0.5" stroke-linejoin="round" fill="${fillRatio >= 1 ? '#e2f2fd' : (fillRatio > 0 ? '#f2f9fe' : 'none')}"/>
+            <path d="M3.8 15.8h10.4M3.8 20.6h10.4M3.8 25.4h10.4" stroke="${lineCol}" stroke-width="0.38" stroke-linecap="round"/>
+          </svg>
         </button>`;
       }).join('');
 
@@ -3561,57 +3629,73 @@
             <!-- Left Wellness Panel -->
             <div class="p-4 sm:p-5 space-y-5 bg-white">
               <div>
-                <div class="text-[10.5px] font-semibold tracking-wider uppercase text-[#888] mb-2.5">Today's Mood</div>
+                <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222] mb-2.5">Today's Mood</div>
                 <div class="flex items-center justify-between gap-1">${moodBtns}</div>
               </div>
-              <div class="space-y-2.5 border-t border-[#f0f0ec] pt-4">
-                <div class="text-[10.5px] font-semibold tracking-wider uppercase text-[#888]">Meals</div>
-                ${['breakfast','lunch','dinner','snacks'].map(m => `
-                  <div class="flex items-center gap-2">
-                    <span class="text-[10.5px] font-medium text-[#999] w-14 capitalize shrink-0">${m}</span>
-                    <input data-dm-date="${curDate}" data-dm-meal="${m}" type="text" value="${escapeHtml((dm.meals && dm.meals[m]) || '')}" placeholder="-"
-                      class="font-wish w-full min-w-0 bg-transparent border-b border-[#ecece8] focus:border-[#111] text-[12px] text-[#222] placeholder:text-[#ccc] py-0.5 focus:outline-none transition-colors" />
-                  </div>
-                `).join('')}
-              </div>
-              <div class="border-t border-[#f0f0ec] pt-4">
-                <div class="flex items-center justify-between mb-2.5">
-                  <span class="text-[10.5px] font-semibold tracking-wider uppercase text-[#888]">Water</span>
-                  <span class="text-[11px] font-medium tabular-nums text-[#444]">${(dm.water || 0) * 250} ml</span>
+              <div class="border-t border-[#e4e4e0] pt-4">
+                <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222] mb-1.5">Meals</div>
+                <div class="space-y-0">
+                  ${['breakfast','lunch','dinner','snacks'].map(m => m === 'snacks' ? `
+                    <div class="flex items-start gap-2">
+                      <span class="text-[10.5px] font-medium text-[#555] w-14 capitalize shrink-0 h-[28px] leading-[28px]">${m}</span>
+                      <textarea data-dm-date="${curDate}" data-dm-meal="${m}" rows="2" placeholder="-"
+                        style="background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, #e2e2de 27px, #e2e2de 28px); line-height: 28px; height: 56px;"
+                        class="font-wish w-full min-w-0 bg-transparent border-none text-[12px] text-[#111] placeholder:text-[#c8c8c2] p-0 m-0 focus:outline-none resize-none overflow-hidden">${escapeHtml((dm.meals && dm.meals[m]) || '')}</textarea>
+                    </div>
+                  ` : `
+                    <div class="flex items-start gap-2 h-[28px]">
+                      <span class="text-[10.5px] font-medium text-[#555] w-14 capitalize shrink-0 h-[28px] leading-[28px]">${m}</span>
+                      <input data-dm-date="${curDate}" data-dm-meal="${m}" type="text" value="${escapeHtml((dm.meals && dm.meals[m]) || '')}" placeholder="-"
+                        class="font-wish w-full min-w-0 h-[28px] leading-[28px] bg-transparent border-b border-[#e2e2de] focus:border-[#111] text-[12px] text-[#111] placeholder:text-[#c8c8c2] p-0 m-0 focus:outline-none transition-colors" />
+                    </div>
+                  `).join('')}
                 </div>
-                <div class="flex items-center justify-between">${drops}</div>
               </div>
-              <div class="space-y-2.5 border-t border-[#f0f0ec] pt-4">
-                <div class="text-[10.5px] font-semibold tracking-wider uppercase text-[#888]">Workout</div>
+              <div class="border-t border-[#e4e4e0] pt-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold tracking-wider uppercase text-[#222]">Water</span>
+                  <span class="text-[11px] font-semibold tabular-nums ${waterMl >= 2000 ? 'text-[#2b6f9b]' : 'text-[#222]'}">${waterMl} <span class="text-[9.5px] font-normal text-[#888]">/ 2000 ml</span></span>
+                </div>
+                <div class="flex items-center justify-between w-full px-1.5">${drops}</div>
+                <div class="flex items-center justify-between gap-1 pt-0.5">
+                  <button type="button" data-dm-water-adj="-1" data-dm-date="${curDate}" class="w-6 h-6 rounded-md bg-transparent hover:bg-[#f4f4f2] text-[#555] hover:text-[#111] text-[15px] leading-none flex items-center justify-center shrink-0 transition-colors" title="물 빼기">−</button>
+                  <div class="flex-1 min-w-0 flex items-center justify-center gap-1 overflow-x-auto no-scrollbar">
+                    ${[250, 500, 1000, 2000].map(s => `<button type="button" data-dm-water-step="${s}" class="px-1.5 py-0.5 rounded-md text-[9.5px] font-normal tabular-nums transition-colors shrink-0 ${waterStep === s ? 'bg-[#eaf5fc] text-[#2f6f95]' : 'text-[#666] hover:text-[#111] hover:bg-[#f4f4f2]'}">${s}</button>`).join('')}
+                  </div>
+                  <button type="button" data-dm-water-adj="1" data-dm-date="${curDate}" class="w-6 h-6 rounded-md bg-transparent hover:bg-[#f4f4f2] text-[#333] hover:text-[#111] text-[15px] leading-none flex items-center justify-center shrink-0 transition-colors" title="물 추가">+</button>
+                </div>
+              </div>
+              <div class="space-y-2.5 border-t border-[#e4e4e0] pt-4">
+                <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222]">Workout</div>
                 <input data-dm-date="${curDate}" data-dm-workout="activity" type="text" value="${escapeHtml((dm.workout && dm.workout.activity) || '')}" placeholder="운동 내용..."
-                  class="font-wish w-full bg-transparent border-b border-[#ecece8] focus:border-[#111] text-[12px] text-[#222] placeholder:text-[#ccc] py-0.5 focus:outline-none transition-colors" />
+                  class="font-wish w-full bg-transparent border-b border-[#e2e2de] focus:border-[#111] text-[12px] text-[#111] placeholder:text-[#c8c8c2] py-0.5 focus:outline-none transition-colors" />
                 <div class="flex items-center gap-1.5 pt-0.5">
-                  <span class="text-[10.5px] text-[#999]">Time</span>
+                  <span class="text-[10.5px] font-medium text-[#555]">Time</span>
                   <input data-dm-date="${curDate}" data-dm-workout="min" type="text" inputmode="numeric" value="${escapeHtml((dm.workout && dm.workout.min) || '')}" placeholder="0"
-                    class="w-14 bg-transparent border-b border-[#ecece8] focus:border-[#111] text-[11.5px] text-center tabular-nums text-[#222] py-0.5 focus:outline-none transition-colors" />
-                  <span class="text-[10.5px] text-[#999]">min</span>
+                    class="w-14 bg-transparent border-b border-[#e2e2de] focus:border-[#111] text-[11.5px] text-center tabular-nums text-[#111] py-0.5 focus:outline-none transition-colors" />
+                  <span class="text-[10.5px] text-[#555]">min</span>
                 </div>
               </div>
             </div>
 
             <!-- Center Ruled Diary -->
             <div class="p-5 sm:p-6 bg-white flex flex-col">
-              <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#f0f0ec]">
-                <div class="text-[11px] font-semibold tracking-wider uppercase text-[#555]">Diary</div>
-                <span class="text-[10.5px] text-[#aaa]">자동 저장</span>
+              <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#e4e4e0]">
+                <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222]">Diary</div>
+                <span class="text-[10.5px] text-[#888]">자동 저장</span>
               </div>
               <textarea id="diary-textarea" data-date="${curDate}" rows="16" placeholder="오늘의 기록을 자유롭게 적어보세요..."
-                class="font-wish w-full flex-1 diary-lines px-1 py-0 text-[14px] text-[#222] placeholder:text-[#c8c8c2] bg-transparent border-none focus:outline-none resize-y min-h-[480px]">${escapeHtml(state.diary[curDate] || '')}</textarea>
+                class="font-wish w-full flex-1 diary-lines px-1 py-0 text-[14px] text-[#111] placeholder:text-[#c8c8c2] bg-transparent border-none focus:outline-none resize-y min-h-[480px]">${escapeHtml(state.diary[curDate] || '')}</textarea>
             </div>
 
             <!-- Right 3-Minute Journal -->
             <div class="p-4 sm:p-5 space-y-3 bg-white">
-              <div class="text-[11px] font-semibold tracking-wider uppercase text-[#555] pb-2 border-b border-[#f0f0ec]">3-Minute Journal</div>
+              <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222] pb-2 border-b border-[#e4e4e0]">3-Minute Journal</div>
               ${prompts.map(p => `
                 <div class="space-y-1">
-                  <div class="text-[11px] font-medium text-[#666]">${p.title}</div>
+                  <div class="text-[11px] font-medium text-[#333]">${p.title}</div>
                   <textarea data-dm-date="${curDate}" data-dm-journal="${p.k}" rows="2" placeholder="${p.ph}"
-                    class="font-wish w-full bg-white border border-[#ebebea] focus:border-[#111] rounded-xl px-3 py-2 text-[12px] text-[#222] placeholder:text-[#c8c8c2] focus:outline-none resize-none transition-colors">${escapeHtml((dm.journal && dm.journal[p.k]) || '')}</textarea>
+                    class="font-wish w-full bg-white border border-[#e2e2de] focus:border-[#111] rounded-xl px-3 py-2 text-[12px] text-[#111] placeholder:text-[#c8c8c2] focus:outline-none resize-none transition-colors">${escapeHtml((dm.journal && dm.journal[p.k]) || '')}</textarea>
                 </div>
               `).join('')}
             </div>
@@ -4961,6 +5045,7 @@
         const idx = Number(el.dataset.ygHeart);
         const clearLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
         el.addEventListener('pointerdown', (ev) => {
+          if (lassoMode) return;
           if (ev.button === 2) return;
           lpFired = false;
           clearLp();
@@ -5372,13 +5457,36 @@
           render();
         });
       });
-      document.querySelectorAll('[data-dm-water]').forEach(el => {
+      document.querySelectorAll('[data-dm-water-ml]').forEach(el => {
         el.addEventListener('click', () => {
           const dm = getDailyMeta(el.dataset.dmDate);
-          const v = Number(el.dataset.dmWater);
-          dm.water = dm.water === v ? v - 1 : v;
+          const cur = (typeof dm.waterMl === 'number') ? dm.waterMl : ((dm.water || 0) * 250);
+          const target = Number(el.dataset.dmWaterMl);
+          const next = (cur === target) ? Math.max(0, target - 500) : target;
+          dm.waterMl = next;
+          dm.water = Math.round(next / 250);
           saveState();
-          render();
+          render(true);
+        });
+      });
+      document.querySelectorAll('[data-dm-water-step]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.waterStepMl = Number(el.dataset.dmWaterStep) || 500;
+          saveState();
+          render(true);
+        });
+      });
+      document.querySelectorAll('[data-dm-water-adj]').forEach(el => {
+        el.addEventListener('click', () => {
+          const dm = getDailyMeta(el.dataset.dmDate);
+          const cur = (typeof dm.waterMl === 'number') ? dm.waterMl : ((dm.water || 0) * 250);
+          const step = [250, 500, 1000, 2000].includes(state.waterStepMl) ? state.waterStepMl : 500;
+          const dir = Number(el.dataset.dmWaterAdj);
+          const next = Math.max(0, cur + dir * step);
+          dm.waterMl = next;
+          dm.water = Math.round(next / 250);
+          saveState();
+          render(true);
         });
       });
       document.querySelectorAll('[data-dm-meal]').forEach(el => {
@@ -5778,7 +5886,7 @@
           const t = findWkTaskForNote(el.dataset.wkNoteDate, el.dataset.wkNoteToggle, el.dataset.wkNoteKind);
           if (!t) return;
           t.noteOpen = !t.noteOpen;
-          if (t.noteOpen && !t.noteColor) t.noteColor = 'blue';
+          if (t.noteOpen && !t.noteColor) t.noteColor = (state.lastNotePenColor || 'black');
           saveState();
           render();
           if (t.noteOpen) {
@@ -5872,7 +5980,9 @@
           const t = findWkTaskForNote(wds, id, kind);
           if (!t) return;
           t.noteColor = slot;
-          const map = state.notePenColors || { blue: '#1f72ff', red: '#e5484d', gray: '#6b7280' };
+          state.lastNotePenColor = slot;
+          saveState();
+          const map = { black: '#111111', red: '#e5484d', blue: '#1f72ff', gray: '#111111', ...(state.notePenColors || {}) };
           const hex = map[slot] || map.blue || '#1f72ff';
           const ce = document.querySelector(`[data-wk-note-input="${id}"][data-wk-note-date="${wds}"][data-wk-note-kind="${kind}"]`);
           // Update active pen ring visually without losing cursor/selection!
@@ -5880,7 +5990,7 @@
           if (dotGroup) {
             dotGroup.querySelectorAll('[data-wk-note-color]').forEach(btn => {
               const isOn = btn.dataset.wkNoteColor === slot;
-              btn.className = `w-[10px] h-[10px] rounded-full flex items-center justify-center transition-transform ${isOn ? 'scale-105' : 'opacity-55 hover:opacity-100'}`;
+              btn.className = `w-[11px] h-[11px] rounded-full flex items-center justify-center transition-transform ${isOn ? 'scale-105' : 'hover:scale-105'}`;
               btn.innerHTML = isOn ? `<svg class="w-[6.5px] h-[6.5px] pointer-events-none" viewBox="0 0 16 16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.1 6.5-6.6"/></svg>` : '';
             });
             const picker = dotGroup.querySelector('[data-wk-pen-edit]');
@@ -5912,8 +6022,8 @@
         modal.className = 'fixed inset-0 z-[10050] bg-black/30 backdrop-blur-[1px] flex items-center justify-center p-4';
 
         const getPenHex = (key) => {
-          const map = (state.notePenColors || { blue: '#1f72ff', red: '#e5484d', gray: '#6b7280' });
-          return map[key || 'blue'] || map.blue || '#1f72ff';
+          const map = { black: '#111111', red: '#e5484d', blue: '#1f72ff', gray: '#111111', ...(state.notePenColors || {}) };
+          return map[key || state.lastNotePenColor || 'black'] || map.black || '#111111';
         };
         const getCatCol = (item) => {
           if (item && item.catId) {
@@ -5966,18 +6076,19 @@
                       class="mt-[2px] w-6 h-6 rounded flex items-center justify-center text-[13px] text-[#bbb] hover:text-[#111] hover:bg-[#f2f2ee] shrink-0 transition-colors" title="삭제">×</button>
                   </div>
                   ${item.noteOpen ? `
-                    <div class="mt-1.5 border border-[#d4d4d4] rounded-[6px] bg-white overflow-hidden">
-                      <textarea data-dm-note-input="${item.id}" data-dm-kind="${kind}" rows="3" placeholder="└ 사담 메모..."
+                    <div class="mt-1 bg-white overflow-hidden">
+                      <textarea data-dm-note-input="${item.id}" data-dm-kind="${kind}" rows="3" placeholder="ㄴ 사담 메모..."
                         spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
-                        style="color:${penHex}; caret-color:#111111; line-height:19px; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 18px, #e5e5e5 18px, #e5e5e5 19px); background-attachment:local; font-weight:300;"
-                        class="font-wish block w-full bg-white px-2.5 pt-[1px] pb-0 text-[12px] placeholder:text-[#bdbdbd] focus:outline-none resize-none">${escapeHtml(item.note || '')}</textarea>
-                      <div class="flex items-center justify-between gap-2 px-2 py-1 border-t border-[#ededed] bg-white">
+                        style="color:${penHex}; caret-color:#111111; line-height:20px; background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 19px, #ecece8 19px, #ecece8 20px); background-attachment:local;"
+                        class="font-memo block w-full bg-white px-2 pt-[1px] pb-0 text-[13px] placeholder:text-[#bdbdbd] focus:outline-none resize-none">${escapeHtml(item.note || '')}</textarea>
+                      <div class="flex items-center justify-between gap-2 px-2 py-1 bg-white">
                         <div class="flex items-center gap-1.5 shrink-0">
-                          ${['blue','red','gray'].map(nc => {
+                          ${['black','red','blue'].map(nc => {
                             const hex = getPenHex(nc);
-                            const on = (item.noteColor || 'blue') === nc;
+                            const activeSlot = (item.noteColor === 'gray' ? 'black' : (item.noteColor || state.lastNotePenColor || 'black'));
+                            const on = activeSlot === nc;
                             return `<button type="button" data-dm-note-color="${nc}" data-dm-note-id="${item.id}" data-dm-kind="${kind}"
-                              class="w-2.5 h-2.5 rounded-full transition-transform ${on ? 'scale-105 ring-1 ring-offset-1 ring-[#111]' : 'opacity-45 hover:opacity-100'}"
+                              class="w-2.5 h-2.5 rounded-full flex items-center justify-center transition-transform ${on ? 'scale-105 ring-1 ring-offset-1 ring-[#111]' : 'hover:scale-105'}"
                               style="background:${hex};"></button>`;
                           }).join('')}
                         </div>
@@ -6133,7 +6244,7 @@
             const found = findTaskNode(getList(b.dataset.dmKind), b.dataset.dmNoteToggle);
             if (!found) return;
             found.node.noteOpen = !found.node.noteOpen;
-            if (found.node.noteOpen && !found.node.noteColor) found.node.noteColor = 'blue';
+            if (found.node.noteOpen && !found.node.noteColor) found.node.noteColor = (state.lastNotePenColor || 'black');
             syncAll();
           }));
           modal.querySelectorAll('[data-dm-note-close]').forEach(b => b.addEventListener('click', () => {
@@ -6146,6 +6257,7 @@
             const found = findTaskNode(getList(b.dataset.dmKind), b.dataset.dmNoteId);
             if (!found) return;
             found.node.noteColor = b.dataset.dmNoteColor;
+            state.lastNotePenColor = b.dataset.dmNoteColor;
             syncAll();
           }));
           modal.querySelectorAll('[data-dm-note-input]').forEach(ta => ta.addEventListener('input', () => {
@@ -6302,6 +6414,7 @@
         el.addEventListener('pointerleave', clr);
         el.addEventListener('pointercancel', clr);
         el.addEventListener('contextmenu', (ev) => {
+          if (lassoMode) return;
           ev.preventDefault(); ev.stopPropagation(); clr();
           openWkTaskCatPopover(el, el.dataset.wkCatDate, el.dataset.wkCatId, el.dataset.wkCatKind);
         });
@@ -6312,6 +6425,7 @@
       document.querySelectorAll('[data-wk-toggle-id]').forEach(el => {
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
+          if (window.__lassoSuppressClick) return;
           const wds = el.dataset.wkToggleDate;
           const tid = el.dataset.wkToggleId;
           if (lassoMode) {
@@ -6384,6 +6498,7 @@
       document.querySelectorAll('[data-wk-qtoggle-id]').forEach(el => {
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
+          if (window.__lassoSuppressClick) return;
           const wds = el.dataset.wkQtoggleDate;
           const qid = el.dataset.wkQtoggleId;
           state.quickTasks = state.quickTasks || {};
@@ -6477,11 +6592,11 @@
 
       // Viewport-wide Lasso Draw (generous hit test!) & Persistent Loop Drag + Soft Gray Bar Preview!
       if (lassoMode) {
-        if (lassoLoopPoints && lassoSelectedIds.size > 0) {
-          renderPersistentLoop(lassoLoopPoints, 0, 0);
-        }
+        // Clean UI: no cluttered persistent loop overlapping selected rows
 
         let mode = null; // 'draw' | 'drag'
+        let activePointerId = null;
+        let didDragMove = false;
         let activeZone = null;
         let activeWds = null;
         let activeKind = null;
@@ -6493,13 +6608,31 @@
         let dropBar = null;
         let hoveredZone = null;
         let pendingInsertIdx = 0;
+        let pendingBig3Slot = null;
 
+        let dragChip = null;
         const cleanupDragArtifacts = () => {
-          document.querySelectorAll('.wk-lasso-ghost, .wk-lasso-svg, .wk-drop-bar').forEach(el => el.remove());
+          document.querySelectorAll('.wk-lasso-ghost, .wk-lasso-svg, .wk-drop-bar, .wk-drag-chip').forEach(el => el.remove());
           dropBar = null;
+          dragChip = null;
           svgOverlay = null;
           pathEl = null;
           hoveredZone = null;
+        };
+
+        const buildDragChipLabel = () => {
+          if (!lassoSelectedDate || !lassoSelectedKind || !lassoSelectedIds.size) return '';
+          const srcList = lassoSelectedKind === 'top'
+            ? getTaskList('daily', lassoSelectedDate)
+            : ((state.quickTasks && state.quickTasks[lassoSelectedDate]) || []);
+          const items = srcList.filter(x => lassoSelectedIds.has(x.id));
+          if (!items.length) return '';
+          const first = items[0];
+          const txt = first.locked ? '잠금된 할 일' : (first.title || '할 일');
+          const shortTxt = txt.length > 9 ? txt.slice(0, 9) + '…' : txt;
+          const dotCol = (first.catId && (state.wishCategories || []).find(c => c.id === first.catId)?.color) || '#d4d4ce';
+          const extra = items.length > 1 ? ` <span style="color:#888;font-size:9px;">+${items.length - 1}</span>` : '';
+          return `<span style="width:6px;height:6px;border-radius:999px;background:${dotCol};flex-shrink:0;"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px;">${escapeHtml(shortTxt)}</span>${extra}`;
         };
 
         const pointInsideLoop = (cx, cy) => {
@@ -6519,6 +6652,10 @@
           const targetZone = elUnder ? elUnder.closest('[data-lasso-zone]') : null;
           hoveredZone = targetZone;
 
+          if (dragChip) {
+            dragChip.style.left = `${cx}px`;
+            dragChip.style.top = `${cy}px`;
+          }
           if (!targetZone) {
             if (dropBar) dropBar.style.display = 'none';
             return;
@@ -6526,8 +6663,18 @@
           if (!dropBar) {
             dropBar = document.createElement('div');
             dropBar.className = 'wk-drop-bar';
-            dropBar.style.cssText = 'position:fixed;z-index:9995;pointer-events:none;height:24px;border-radius:7px;background:rgba(218,218,218,0.68);transition:top 0.08s ease,left 0.08s ease;';
+            dropBar.style.cssText = 'position:fixed;z-index:9995;pointer-events:none;height:2.5px;border-radius:999px;background:linear-gradient(to right, transparent 0%, rgba(160,160,155,0.42) 18%, rgba(140,140,136,0.46) 50%, rgba(160,160,155,0.42) 82%, transparent 100%);transition:top 0.06s ease,left 0.06s ease;';
             document.body.appendChild(dropBar);
+          }
+          if (!dragChip) {
+            const labelHtml = buildDragChipLabel();
+            if (labelHtml) {
+              dragChip = document.createElement('div');
+              dragChip.className = 'wk-drag-chip font-wish';
+              dragChip.style.cssText = 'position:fixed;z-index:9997;pointer-events:none;display:inline-flex;align-items:center;gap:5px;padding:2.5px 8px;border-radius:7px;background:#ffffff;border:1px solid #d6d6d2;box-shadow:0 2px 8px rgba(0,0,0,0.06);font-size:10px;line-height:1.35;color:#222222;transform:translate(-50%,-50%);';
+              dragChip.innerHTML = labelHtml;
+              document.body.appendChild(dragChip);
+            }
           }
 
           const dstWds = targetZone.dataset.lassoZone;
@@ -6537,42 +6684,56 @@
             .filter(r => !(dstWds === lassoSelectedDate && dstKind === lassoSelectedKind && lassoSelectedIds.has(r.dataset.wkTaskRow)));
 
           let insIdx = dstRows.length;
-          let barY = zr.top + 4;
+          let barY = zr.top - 1.5;
 
           if (dstRows.length > 0) {
             for (let i = 0; i < dstRows.length; i++) {
               const rr = dstRows[i].getBoundingClientRect();
               if (cy < rr.top + rr.height / 2) {
                 insIdx = i;
-                barY = rr.top;
+                barY = rr.top - 1.5;
                 break;
               }
             }
             if (insIdx === dstRows.length) {
               const lastR = dstRows[dstRows.length - 1].getBoundingClientRect();
-              barY = lastR.bottom + 2;
+              barY = lastR.bottom - 1.5;
             }
           } else {
-            // Empty slot snapping (26px row grid for clean placement!)
-            const rowH = 26;
+            // Snap cleanly to the exact 23px row border line!
+            const rowH = 23;
             const relY = Math.max(0, cy - zr.top);
-            const slotIdx = Math.min(5, Math.floor(relY / rowH));
-            barY = zr.top + slotIdx * rowH + 2;
+            const slotIdx = Math.min(5, Math.round(relY / rowH));
+            barY = zr.top + slotIdx * rowH - 1.5;
           }
 
-          barY = Math.max(zr.top + 2, Math.min(zr.bottom - 26, barY));
+          // For TOP zone: allow pinning directly into Big 1 / Big 2 / Big 3 slot (0, 1, 2) even across empty rows!
+          pendingBig3Slot = null;
+          if (dstKind === 'top') {
+            const relTopY = cy - zr.top + targetZone.scrollTop;
+            if (relTopY >= 0 && relTopY < 69) {
+              const slotIdx = Math.max(0, Math.min(2, Math.floor(relTopY / 23)));
+              pendingBig3Slot = slotIdx;
+              barY = zr.top + slotIdx * 23 - targetZone.scrollTop - 1.5;
+            }
+          }
+          barY = Math.max(zr.top - 1.5, Math.min(zr.bottom - 1.5, barY));
           pendingInsertIdx = insIdx;
           dropBar.style.display = 'block';
           dropBar.style.left = `${zr.left + 6}px`;
           dropBar.style.width = `${Math.max(24, zr.width - 12)}px`;
           dropBar.style.top = `${barY}px`;
+          if (dragChip) {
+            dragChip.style.left = `${Math.max(zr.left + 44, Math.min(zr.right - 44, cx))}px`;
+            dragChip.style.top = `${barY + 1.5}px`;
+          }
         };
 
         const onStart = (ev) => {
           if (ev.target.closest('button[data-wk-fold-id]')) return;
           if (ev.target.closest('#wk-floating-pill')) return;
-          if (ev.pointerType === 'touch') return; // Finger is strictly for pinch-zoom & scroll!
           if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          if (mode && activePointerId !== null && ev.pointerId !== activePointerId) return;
           const zone = ev.currentTarget;
           const wds = zone.dataset.lassoZone;
           const kind = zone.dataset.lassoKind;
@@ -6581,12 +6742,14 @@
           const cx = ev.clientX;
           const cy = ev.clientY;
 
-          cleanupDragArtifacts();
-
           // Grab either the selected row OR anywhere inside the drawn dashed lasso loop -> DRAG THE WHOLE LOOP!
+          // Works with Apple Pencil, finger (touch), AND mouse!
           const hitSelectedRow = rowId && lassoSelectedDate === wds && lassoSelectedKind === kind && lassoSelectedIds.has(rowId);
           if (lassoSelectedIds.size > 0 && (hitSelectedRow || pointInsideLoop(cx, cy))) {
+            cleanupDragArtifacts();
             mode = 'drag';
+            activePointerId = ev.pointerId;
+            didDragMove = false;
             activeZone = zone;
             dragStartX = cx;
             dragStartY = cy;
@@ -6595,8 +6758,12 @@
             return;
           }
 
-          // Otherwise -> draw a NEW freehand dashed lasso loop (soft gray, never clipped!)
+          // Drawing a NEW freehand dashed lasso loop: Apple Pencil & mouse only (finger stays free for scroll/zoom)
+          if (ev.pointerType === 'touch') return;
+          cleanupDragArtifacts();
           document.querySelectorAll('.wk-persistent-lasso').forEach(el => el.remove());
+          activePointerId = ev.pointerId;
+          didDragMove = false;
           mode = 'draw';
           activeZone = zone;
           activeWds = wds;
@@ -6618,6 +6785,7 @@
 
         const onMove = (ev) => {
           if (!mode) return;
+          if (activePointerId !== null && ev.pointerId !== activePointerId) return;
           ev.preventDefault();
           const cx = ev.clientX;
           const cy = ev.clientY;
@@ -6626,20 +6794,29 @@
             const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ') + ' Z';
             pathEl.setAttribute('d', d);
           } else if (mode === 'drag') {
-            // Move the user's EXACT drawn dashed lasso loop along with their finger!
-            if (lassoLoopPoints && lassoLoopPoints.length >= 3) {
-              renderPersistentLoop(lassoLoopPoints, cx - dragStartX, cy - dragStartY);
+            if (!didDragMove && Math.hypot(cx - dragStartX, cy - dragStartY) > 4) {
+              didDragMove = true;
             }
+            // Dim selected rows cleanly while dragging to target insertion line
+            document.querySelectorAll('.wk-task-row').forEach(el => {
+              if (lassoSelectedIds.has(el.dataset.wkTaskRow)) el.style.opacity = '0.35';
+            });
             updateDropBar(cx, cy);
           }
         };
 
         const onEnd = (ev) => {
           if (!mode) return;
+          if (activePointerId !== null && ev.pointerId !== activePointerId) return;
           const finishedMode = mode;
+          const wasDragMove = didDragMove;
           const targetZone = hoveredZone;
           const insIdx = pendingInsertIdx;
+          const dropBig3Slot = pendingBig3Slot;
+          pendingBig3Slot = null;
           mode = null;
+          activePointerId = null;
+          didDragMove = false;
           cleanupDragArtifacts();
 
           if (finishedMode === 'draw') {
@@ -6674,7 +6851,11 @@
               }
             }
           } else if (finishedMode === 'drag') {
-            if (targetZone && lassoSelectedDate && lassoSelectedKind && lassoSelectedIds.size > 0) {
+            if (wasDragMove) {
+              window.__lassoSuppressClick = true;
+              setTimeout(() => { window.__lassoSuppressClick = false; }, 100);
+            }
+            if (wasDragMove && targetZone && lassoSelectedDate && lassoSelectedKind && lassoSelectedIds.size > 0) {
               const dstWds = targetZone.dataset.lassoZone;
               const dstKind = targetZone.dataset.lassoKind;
 
@@ -6688,20 +6869,52 @@
               if (lassoSelectedKind === 'top') state.dailyTasks[lassoSelectedDate] = srcRemaining;
               else state.quickTasks[lassoSelectedDate] = srcRemaining;
 
-              const converted = moving.map(item => ({
-                id: item.id,
-                title: item.title,
-                done: !!item.done,
-                expanded: item.expanded !== false,
-                cat: item.cat || state.activeCategory || 'work',
-                children: Array.isArray(item.children) ? item.children : []
-              }));
+              const converted = moving.map((item, idx) => {
+                const next = {
+                  ...item,
+                  id: item.id,
+                  title: item.title,
+                  done: !!item.done,
+                  expanded: item.expanded !== false,
+                  cat: item.cat || state.activeCategory || 'work',
+                  children: Array.isArray(item.children) ? item.children : []
+                };
+                if (dstKind === 'top' && dropBig3Slot !== null) {
+                  next.isBig3 = true;
+                  next.big3Slot = Math.min(2, dropBig3Slot + idx);
+                } else if (dstKind === 'top' && dropBig3Slot === null) {
+                  next.isBig3 = false;
+                  delete next.big3Slot;
+                } else {
+                  delete next.big3Slot;
+                }
+                return next;
+              });
 
               const dstList = dstKind === 'top'
                 ? getTaskList('daily', dstWds)
                 : ((state.quickTasks = state.quickTasks || {}), state.quickTasks[dstWds] || (state.quickTasks[dstWds] = []));
 
-              dstList.splice(Math.min(insIdx, dstList.length), 0, ...converted);
+              if (dstKind === 'top' && dropBig3Slot !== null) {
+                // Free the targeted Big 3 slot(s) if already occupied so the dropped task lands precisely there
+                const targetSlots = new Set(converted.map(c => c.big3Slot));
+                const dstStars = dstList.filter(x => x.isBig3 === true);
+                dstStars.forEach((st, i) => {
+                  if (typeof st.big3Slot !== 'number') st.big3Slot = i;
+                  if (targetSlots.has(st.big3Slot)) {
+                    // Find first open slot 0..2
+                    for (let k = 0; k < 3; k++) {
+                      if (!targetSlots.has(k) && !dstStars.some(o => o !== st && o.big3Slot === k)) {
+                        st.big3Slot = k;
+                        break;
+                      }
+                    }
+                  }
+                });
+                dstList.push(...converted);
+              } else {
+                dstList.splice(Math.min(insIdx, dstList.length), 0, ...converted);
+              }
               // Clear loop after successful drop so screen stays super crisp
               lassoSelectedDate = null;
               lassoSelectedKind = null;
@@ -6710,8 +6923,8 @@
               saveState();
               render();
             } else {
-              // Snap back if dropped outside any valid zone
-              if (lassoLoopPoints) renderPersistentLoop(lassoLoopPoints, 0, 0);
+              // Snap back if dropped outside any valid zone or just tapped
+              document.querySelectorAll('.wk-task-row').forEach(el => { el.style.opacity = ''; });
             }
           }
           activeZone = null;
@@ -6719,13 +6932,24 @@
 
         const onCancel = () => {
           mode = null;
+          activePointerId = null;
+          didDragMove = false;
           activeZone = null;
           cleanupDragArtifacts();
           if (lassoLoopPoints) renderPersistentLoop(lassoLoopPoints, 0, 0);
         };
 
+        const onTouchBlockStylus = (ev) => {
+          if (ev.touches && ev.touches.length === 1 && ev.touches[0].touchType === 'stylus') {
+            ev.preventDefault();
+          }
+        };
         const zones = Array.from(document.querySelectorAll('[data-lasso-zone]'));
-        zones.forEach(zone => zone.addEventListener('pointerdown', onStart));
+        zones.forEach(zone => {
+          zone.addEventListener('pointerdown', onStart);
+          zone.addEventListener('touchstart', onTouchBlockStylus, { passive: false });
+          zone.addEventListener('touchmove', onTouchBlockStylus, { passive: false });
+        });
         window.addEventListener('pointermove', onMove, { passive: false });
         window.addEventListener('pointerup', onEnd);
         window.addEventListener('pointercancel', onCancel);
@@ -6733,7 +6957,11 @@
         window.__lassoCleanup = () => {
           cleanupDragArtifacts();
           document.querySelectorAll('.wk-persistent-lasso').forEach(el => el.remove());
-          zones.forEach(zone => zone.removeEventListener('pointerdown', onStart));
+          zones.forEach(zone => {
+            zone.removeEventListener('pointerdown', onStart);
+            zone.removeEventListener('touchstart', onTouchBlockStylus);
+            zone.removeEventListener('touchmove', onTouchBlockStylus);
+          });
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onEnd);
           window.removeEventListener('pointercancel', onCancel);
@@ -6977,48 +7205,48 @@
           const renderModalBody = () => {
             const list = getDaygridCats();
             ov.innerHTML = `
-              <div class="w-full max-w-md bg-white border border-[#e3e3de] rounded-2xl shadow-xl p-4 flex flex-col gap-3 max-h-[85vh]">
-                <div class="flex items-center justify-between gap-2">
+              <div class="w-full max-w-md bg-white border border-[#e6e6e2] rounded-2xl shadow-xl px-5 py-4 flex flex-col gap-3 max-h-[85vh]">
+                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[#efefef]">
                   <div>
-                    <h3 class="text-[14px] font-bold text-[#111]">DayGrid 카테고리 색·이름 설정</h3>
-                    <p class="text-[10.5px] text-[#888] mt-0.5">왼쪽 색 동그라미를 누르면 색상표·스포이드가 바로 열립니다.</p>
+                    <h3 class="text-[14px] font-bold tracking-tight text-[#111]">카테고리 색 · 이름</h3>
+                    <p class="text-[10.5px] text-[#888] mt-0.5">색 동그라미를 탭해 색상표·스포이드를 열 수 있어요.</p>
                   </div>
-                  <button type="button" id="dg-cat-close" class="w-7 h-7 rounded-full hover:bg-[#f2f2ef] text-[#888] text-base leading-none">×</button>
+                  <button type="button" id="dg-cat-close" class="w-7 h-7 rounded-full hover:bg-[#f4f4f2] text-[#777] hover:text-[#111] text-base leading-none transition-colors">×</button>
                 </div>
-                <div class="overflow-y-auto custom-scroll pr-1 space-y-2">
+                <div class="overflow-y-auto custom-scroll pr-1 divide-y divide-[#f2f2ee]">
                   ${list.map((c, idx) => `
-                    <div class="border border-[#ecece6] rounded-xl p-2 bg-[#fafaf8] space-y-1.5" data-dg-cat-row="${idx}">
-                      <div class="flex items-center gap-2">
+                    <div class="py-2.5 space-y-2 bg-white" data-dg-cat-row="${idx}">
+                      <div class="flex items-center gap-2.5">
                         <input type="color" value="${/^#[0-9a-fA-F]{6}$/.test(c.bg) ? c.bg : '#e8e8e8'}" data-dg-color-input="${idx}"
                           title="탭하여 색상표·스포이드 열기"
-                          class="dg-native-swatch w-7 h-7 shrink-0" />
+                          class="dg-native-swatch w-6 h-6 shrink-0" />
                         <input type="text" value="${escapeHtml(c.label)}" data-dg-label-input="${idx}"
-                          class="flex-1 min-w-0 px-2.5 py-1.5 text-[12px] font-medium bg-white border border-[#deded9] rounded-lg focus:outline-none focus:border-[#111]" />
+                          class="flex-1 min-w-0 px-0.5 py-1 text-[12.5px] font-medium text-[#111] bg-transparent border-b border-transparent focus:border-[#111] focus:outline-none transition-colors" />
                         <input type="text" value="${escapeHtml(c.bg)}" data-dg-hex-input="${idx}" maxlength="7" placeholder="#RRGGBB"
                           title="HEX 색상 코드 직접 입력 (예: #FFCAD4)"
-                          class="w-[74px] shrink-0 px-2 py-1.5 text-[11px] font-mono bg-white border border-[#deded9] rounded-lg text-[#333] uppercase focus:outline-none focus:border-[#111]" />
+                          class="w-[66px] shrink-0 px-0.5 py-1 text-[10.5px] font-mono text-right bg-transparent border-b border-[#e8e8e4] text-[#555] uppercase focus:outline-none focus:border-[#111]" />
                         <button type="button" data-dg-eyedrop="${idx}" title="스포이드로 화면 색 뽑기"
-                          class="w-7 h-7 shrink-0 rounded-lg border border-[#deded9] bg-white hover:bg-[#f2f2ef] text-[#555] hover:text-[#111] flex items-center justify-center transition-colors">
-                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+                          class="w-6 h-6 shrink-0 rounded-md bg-transparent hover:bg-[#f4f4f2] text-[#777] hover:text-[#111] flex items-center justify-center transition-colors">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
                         </button>
-                        ${list.length > 1 ? `<button type="button" data-dg-del="${idx}" class="px-1.5 py-1 text-[#aaa] hover:text-[#111] text-[13px] leading-none" title="삭제">×</button>` : ''}
+                        ${list.length > 1 ? `<button type="button" data-dg-del="${idx}" class="w-5 h-5 flex items-center justify-center text-[#bbb] hover:text-[#111] text-[13px] leading-none transition-colors" title="삭제">×</button>` : ''}
                       </div>
-                      <div class="flex flex-wrap items-center gap-1 pl-9">
+                      <div class="flex flex-wrap items-center gap-1.5 pl-8">
                         ${quickSwatches.map(sw => `
                           <button type="button" data-dg-swatch="${idx}" data-swatch-hex="${sw}"
-                            class="w-4 h-4 rounded-full border ${c.bg.toLowerCase() === sw.toLowerCase() ? 'ring-2 ring-offset-1 ring-[#111] border-transparent' : 'border-black/15 hover:scale-110'} transition-transform"
+                            class="w-3.5 h-3.5 rounded-full border ${c.bg.toLowerCase() === sw.toLowerCase() ? 'ring-1 ring-offset-1 ring-[#111] border-transparent' : 'border-black/15 hover:scale-110'} transition-transform"
                             style="background:${sw};" title="${sw}"></button>
                         `).join('')}
                       </div>
                     </div>
                   `).join('')}
                 </div>
-                <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#ecece6]">
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" id="dg-cat-add" class="px-2.5 py-1.5 rounded-lg border border-[#d8d8d3] bg-white text-[11px] font-semibold text-[#333] hover:bg-[#f2f2ef]">+ 추가</button>
-                    <button type="button" id="dg-cat-reset" class="px-2.5 py-1.5 rounded-lg text-[10.5px] text-[#888] hover:text-[#111] hover:bg-[#f4f4f1]">흑백 기본값</button>
+                <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[#efefef]">
+                  <div class="flex items-center gap-1">
+                    <button type="button" id="dg-cat-add" class="px-2.5 py-1.5 rounded-lg bg-transparent text-[11.5px] font-medium text-[#111] hover:bg-[#f4f4f2] transition-colors">+ 추가</button>
+                    <button type="button" id="dg-cat-reset" class="px-2.5 py-1.5 rounded-lg bg-transparent text-[11px] text-[#888] hover:text-[#111] hover:bg-[#f4f4f2] transition-colors">초기화</button>
                   </div>
-                  <button type="button" id="dg-cat-done" class="px-4 py-1.5 rounded-lg bg-[#111111] text-white text-[11.5px] font-semibold hover:bg-[#2a2a2a]">완료</button>
+                  <button type="button" id="dg-cat-done" class="px-4 py-1.5 rounded-lg bg-[#111111] text-white text-[11.5px] font-medium hover:bg-[#2a2a2a] transition-colors">완료</button>
                 </div>
               </div>
             `;
@@ -7357,6 +7585,16 @@
         state.habits.push({ name: `습관 ${state.habits.length + 1}`, note: '', checks: {}, monthNotes: {}, monthPhotos: {}, record: '', catId: '' });
         saveState();
         render(true);
+      });
+      document.querySelectorAll('[data-wk-habit-note]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const [idxStr, ws] = inp.dataset.wkHabitNote.split(':');
+          const hi = Number(idxStr);
+          if (!state.habits || !state.habits[hi]) return;
+          state.habits[hi].weeklyNotes = state.habits[hi].weeklyNotes || {};
+          state.habits[hi].weeklyNotes[ws] = inp.value;
+          saveState();
+        });
       });
       document.querySelectorAll('[data-wf-simple]').forEach(ta => {
         ta.addEventListener('input', () => {
@@ -8180,10 +8418,12 @@
       const updateBadge = () => {
         const c = getCat(editingBlock.cat);
         const badge = document.getElementById('bm-cat-badge');
-        badge.style.background = c.bg;
-        badge.style.color = c.text;
-        badge.style.border = `1px solid ${c.border}`;
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${c.text === '#ffffff' ? '#ffffff' : c.dot}"></span><span>${c.label}</span>`;
+        const accent = (c.dot && c.dot !== '#ffffff') ? c.dot : (c.border && c.border !== 'transparent' ? c.border : '#111111');
+        badge.style.background = '#ffffff';
+        badge.style.color = '#111111';
+        badge.style.border = `1.5px solid ${accent}`;
+        badge.style.boxShadow = 'none';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:${accent}"></span><span>${c.label}</span>`;
       };
 
       const colorsWrap = document.getElementById('bm-colors');
