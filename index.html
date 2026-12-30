@@ -2653,9 +2653,9 @@
               const kHi = k.done ? `--hi-col:${(kCol || '#d8d8d0')}68;` : '';
               return `
                 <div class="group/row flex items-stretch border-b border-[#f3f3f0] h-[23px] overflow-hidden ${k.done ? 'text-[#6c6862]' : 'text-[#444444]'}">
-                  <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${k.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${k.id}" data-wk-cat-kind="bottom"
+                  <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${k.id}"
                     class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
-                    title="탭: 완료 체크 / 길게 누르기: 카테고리 색">${wkCheckSvg(k.done, kCol)}</button>
+                    title="탭: 완료 체크">${wkCheckSvg(k.done, '#8a8a85')}</button>
                   <div class="flex items-start gap-1 flex-1 min-w-0 px-1.5 py-[2px]" style="padding-left:${6 + Math.min(depth * 8, 20)}px;">
                     <span class="text-[#b0b0b0] text-[10px] leading-[1.35] shrink-0">└</span>
                     <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${k.id}"
@@ -2690,7 +2690,7 @@
               <div data-wk-task-row="${q.id}" data-wk-task-date="${wds}" data-wk-task-kind="bottom" data-wk-task-idx="${idx}"
                 class="wk-task-row group ${isLassoSel ? 'outline outline-1 outline-dashed outline-[#7a7a7a] outline-offset-[-1px] rounded-[6px] bg-transparent cursor-grab' : ''}">
                 <div class="group/row flex items-stretch h-[23px] overflow-hidden border-b border-[#ecece8] ${q.done ? 'text-[#5b5650]' : 'text-[#333333]'}">
-                  <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}" data-wk-cat-date="${wds}" data-wk-cat-id="${q.id}" data-wk-cat-kind="bottom"
+                  <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
                     class="w-[22px] shrink-0 flex items-center justify-center border-r border-dotted border-[#d8d8d4] hover:bg-[#f7f7f5]"
                     title="탭: 완료 체크">${wkCheckSvg(q.done, qCol)}</button>
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
@@ -6328,7 +6328,22 @@
           }
           found.node.done = !found.node.done;
           saveState();
-          render();
+          const tWc = found.node.catId ? (state.wishCategories || []).find(c => c.id === found.node.catId) : null;
+          const tColor = (tWc && tWc.color) ? tWc.color : '';
+          el.innerHTML = found.node.done
+            ? `<svg class="w-[15px] h-[15px] shrink-0" viewBox="0 0 24 22" fill="${tColor || '#383834'}" aria-hidden="true"><path d="M3.1 11.4c-.3-.3-.2-.7.2-.8.4-.1.9.1 1.3.5l3.6 4.1c.2.2.4.2.5-.1 2.7-4.5 6.8-9.6 12.1-13.2.4-.2.8-.1.9.2.1.3-.1.6-.4.9-5 4-8.8 9.2-11.5 14.9-.3.7-1.1.8-1.6.2L3.1 11.4z"/></svg>`
+            : '';
+          const tRowEl = el.closest('.group\\/row');
+          if (tRowEl) {
+            tRowEl.classList.toggle('text-[#5b5650]', found.node.done);
+            tRowEl.classList.toggle('text-[#222222]', !found.node.done);
+            const tSpan = tRowEl.querySelector('button[data-wk-title="1"] > span');
+            if (tSpan) {
+              tSpan.classList.toggle('wk-brush-hi', found.node.done);
+              if (found.node.done) tSpan.style.setProperty('--hi-col', `${tColor || '#d8d8d0'}68`);
+              else tSpan.style.removeProperty('--hi-col');
+            }
+          }
         });
       });
 
@@ -6382,7 +6397,20 @@
           }
           found.node.done = !found.node.done;
           saveState();
-          render();
+          el.innerHTML = found.node.done
+            ? `<svg class="w-[15px] h-[15px] shrink-0" viewBox="0 0 24 22" fill="#8a8a85" aria-hidden="true"><path d="M3.1 11.4c-.3-.3-.2-.7.2-.8.4-.1.9.1 1.3.5l3.6 4.1c.2.2.4.2.5-.1 2.7-4.5 6.8-9.6 12.1-13.2.4-.2.8-.1.9.2.1.3-.1.6-.4.9-5 4-8.8 9.2-11.5 14.9-.3.7-1.1.8-1.6.2L3.1 11.4z"/></svg>`
+            : '';
+          const qRowEl = el.closest('.group\\/row');
+          if (qRowEl) {
+            qRowEl.classList.toggle('text-[#5b5650]', found.node.done);
+            qRowEl.classList.toggle('text-[#333333]', !found.node.done);
+            const qSpan = qRowEl.querySelector('button[data-wk-title="1"] > span');
+            if (qSpan) {
+              qSpan.classList.toggle('wk-brush-hi', found.node.done);
+              if (found.node.done) qSpan.style.setProperty('--hi-col', '#e2e2de90');
+              else qSpan.style.removeProperty('--hi-col');
+            }
+          }
         });
       });
 
