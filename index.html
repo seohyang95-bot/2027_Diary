@@ -2545,7 +2545,7 @@
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                     ${markerBtn}
                     <button data-wk-toggle-date="${wds}" data-wk-toggle-id="${t.id}"
-                      data-wk-title="1" title="${t.locked ? '잠금된 할 일' : escapeHtml(t.title)}" class="font-wish text-left text-[9.2px] font-normal leading-[1.2] truncate min-w-0 flex-1 hover:text-[#111111] ${(!t.noteOpen && ((t.note && t.note.trim()) || (t.noteHtml && t.noteHtml.trim()))) ? '-translate-y-[3.5px]' : ''} ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                      data-wk-title="1" title="${t.locked ? '잠금된 할 일' : escapeHtml(t.title)}" class="font-wish text-left text-[9px] font-normal leading-[1.2] truncate min-w-0 flex-1 hover:text-[#111111] ${(!t.noteOpen && ((t.note && t.note.trim()) || (t.noteHtml && t.noteHtml.trim()))) ? '-translate-y-[3.5px]' : ''} ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
                       <span data-wk-blur-span="${t.id}" data-wk-locked="${t.locked ? '1' : '0'}" class="${t.done ? 'wk-brush-hi' : ''}" style="${tHi}${(t.locked && !wkPeekUnlockedIds.has(t.id)) ? 'filter:blur(4.2px);-webkit-filter:blur(4.2px);display:inline-block;padding:1px 10px;margin-left:-6px;border-radius:9999px;opacity:0.82;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(t.title)}</span>
                     </button>
                     ${hasKids ? `
@@ -2563,7 +2563,7 @@
                       class="${addTaskMode ? 'opacity-65 hover:opacity-100' : 'opacity-0 group-hover/row:opacity-100'} text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.4] transition-opacity"
                       title="삭제">×</button>` : ''}
                   </div>
-                  ${(!t.noteOpen && ((t.note && t.note.trim()) || (t.noteHtml && t.noteHtml.trim()))) ? `<div data-wk-note-toggle="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top" title="탭하여 전체 사담 메모 보기·수정" class="font-memo absolute left-[34px] right-[20px] bottom-[0.5px] flex items-center gap-[2px] h-[10px] overflow-hidden text-[8.5px] leading-none cursor-pointer hover:opacity-70 z-[2]" style="color:${getNotePenHex(t.noteColor || state.lastNotePenColor || 'black')};"><span class="shrink-0 leading-none opacity-80">ㄴ</span><span class="truncate min-w-0 flex-1 leading-none" style="${(t.locked && !wkPeekUnlockedIds.has(t.id)) ? 'filter:blur(3.6px);-webkit-filter:blur(3.6px);padding:0 6px;margin-left:-4px;border-radius:9999px;opacity:0.8;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${renderWkNoteOneLine(t)}</span></div>` : ''}
+                  ${(!t.noteOpen && ((t.note && t.note.trim()) || (t.noteHtml && t.noteHtml.trim()))) ? `<div data-wk-note-toggle="${t.id}" data-wk-note-date="${wds}" data-wk-note-kind="top" title="탭하여 전체 사담 메모 보기·수정" class="font-memo absolute left-[34px] right-[20px] bottom-[0.5px] flex items-center gap-[2px] h-[10px] overflow-hidden text-[8.5px] leading-none cursor-pointer hover:opacity-70 z-[2]" style="color:${getNotePenHex(t.noteColor || state.lastNotePenColor || 'black')};"><span class="shrink-0 leading-none opacity-80">ㄴ</span><span class="truncate min-w-0 flex-1 leading-none" style="${t.locked ? 'filter:blur(3.6px);-webkit-filter:blur(3.6px);padding:0 6px;margin-left:-4px;border-radius:9999px;opacity:0.8;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${renderWkNoteOneLine(t)}</span></div>` : ''}
                 </div>
                 ${t.noteOpen ? `
                   <div class="wk-note-box fixed z-[900] w-[208px] bg-white border border-[#d6d6d2] rounded-[10px] shadow-[0_10px_28px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.05)] px-2 pt-1.5 pb-1" data-wk-note-anchor-id="${t.id}" data-wk-note-anchor-date="${wds}" data-wk-note-anchor-kind="top">
@@ -2738,7 +2738,7 @@
                   <div class="flex items-center gap-1 flex-1 min-w-0 px-1.5 h-full">
                     <span class="text-[10.5px] text-[#aaa] leading-none shrink-0 select-none w-2 text-center">-</span>
                     <button data-wk-qtoggle-date="${wds}" data-wk-qtoggle-id="${q.id}"
-                      data-wk-title="1" title="${q.locked ? '잠금된 할 일' : escapeHtml(q.title)}" class="font-wish text-left text-[9.2px] leading-[1.2] truncate min-w-0 flex-1 hover:text-[#111111] ${(!q.noteOpen && ((q.note && q.note.trim()) || (q.noteHtml && q.noteHtml.trim()))) ? '-translate-y-[3.5px]' : ''} ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
+                      data-wk-title="1" title="${q.locked ? '잠금된 할 일' : escapeHtml(q.title)}" class="font-wish text-left text-[9px] leading-[1.2] truncate min-w-0 flex-1 hover:text-[#111111] ${(!q.noteOpen && ((q.note && q.note.trim()) || (q.noteHtml && q.noteHtml.trim()))) ? '-translate-y-[3.5px]' : ''} ${addTaskMode ? 'cursor-text hover:bg-[#f7f7f5] rounded px-0.5' : ''}">
                       <span data-wk-blur-span="${q.id}" data-wk-locked="${q.locked ? '1' : '0'}" class="${q.done ? 'wk-brush-hi' : ''}" style="${qHi}${(q.locked && !wkPeekUnlockedIds.has(q.id)) ? 'filter:blur(4.2px);-webkit-filter:blur(4.2px);display:inline-block;padding:1px 10px;margin-left:-6px;border-radius:9999px;opacity:0.82;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${escapeHtml(q.title)}</span>
                     </button>
                     ${hasKids ? `
@@ -2755,7 +2755,7 @@
                     <button data-wk-qdel-date="${wds}" data-wk-qdel-id="${q.id}"
                       class="${addTaskMode ? 'opacity-65 hover:opacity-100' : 'opacity-0 group-hover:opacity-100'} text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0 leading-[1.35] transition-opacity" title="삭제">×</button>` : ''}
                   </div>
-                  ${(!q.noteOpen && ((q.note && q.note.trim()) || (q.noteHtml && q.noteHtml.trim()))) ? `<div data-wk-note-toggle="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom" title="탭하여 전체 사담 메모 보기·수정" class="font-memo absolute left-[34px] right-[20px] bottom-[0.5px] flex items-center gap-[2px] h-[10px] overflow-hidden text-[8.5px] leading-none cursor-pointer hover:opacity-70 z-[2]" style="color:${getNotePenHex(q.noteColor || state.lastNotePenColor || 'black')};"><span class="shrink-0 leading-none opacity-80">ㄴ</span><span class="truncate min-w-0 flex-1 leading-none" style="${(q.locked && !wkPeekUnlockedIds.has(q.id)) ? 'filter:blur(3.6px);-webkit-filter:blur(3.6px);padding:0 6px;margin-left:-4px;border-radius:9999px;opacity:0.8;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${renderWkNoteOneLine(q)}</span></div>` : ''}
+                  ${(!q.noteOpen && ((q.note && q.note.trim()) || (q.noteHtml && q.noteHtml.trim()))) ? `<div data-wk-note-toggle="${q.id}" data-wk-note-date="${wds}" data-wk-note-kind="bottom" title="탭하여 전체 사담 메모 보기·수정" class="font-memo absolute left-[34px] right-[20px] bottom-[0.5px] flex items-center gap-[2px] h-[10px] overflow-hidden text-[8.5px] leading-none cursor-pointer hover:opacity-70 z-[2]" style="color:${getNotePenHex(q.noteColor || state.lastNotePenColor || 'black')};"><span class="shrink-0 leading-none opacity-80">ㄴ</span><span class="truncate min-w-0 flex-1 leading-none" style="${q.locked ? 'filter:blur(3.6px);-webkit-filter:blur(3.6px);padding:0 6px;margin-left:-4px;border-radius:9999px;opacity:0.8;-webkit-mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);mask-image:radial-gradient(ellipse 52% 65% at 50% 50%,#000 38%,rgba(0,0,0,0.45) 72%,transparent 100%);user-select:none;-webkit-user-select:none;' : ''}">${renderWkNoteOneLine(q)}</span></div>` : ''}
                 </div>
                 ${q.noteOpen ? `
                   <div class="wk-note-box fixed z-[900] w-[208px] bg-white border border-[#d6d6d2] rounded-[10px] shadow-[0_10px_28px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.05)] px-2 pt-1.5 pb-1" data-wk-note-anchor-id="${q.id}" data-wk-note-anchor-date="${wds}" data-wk-note-anchor-kind="bottom">
@@ -2909,13 +2909,15 @@
                     <span class="${isToday ? 'inline-flex items-center justify-center w-[22px] h-[22px] rounded-full bg-[#111111] text-white text-[11.5px] font-semibold leading-none' : `text-[14px] font-medium tracking-tight ${isSel ? 'text-[#222222]' : 'text-[#8a8a85]'}`} tabular-nums shrink-0">${wd.getDate()}</span>
                     <span class="text-[11.5px] ${isToday ? 'font-semibold text-[#111111]' : 'font-medium text-[#999994]'}">${DAYS_MON_EN[i]}</span>
                   </button>
-                  <button type="button" data-wk-hdr-lasso="1" class="w-5 h-5 rounded flex items-center justify-center transition-colors shrink-0 ml-0.5 ${lassoMode ? 'bg-[#f0f0f0] text-[#111] hover:bg-[#e2e2e2]' : 'text-[#9a9a95] hover:text-[#111] hover:bg-[#efefef]'}" title="올가미 선택 및 이동">
+                </div>
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <button type="button" data-wk-hdr-lasso="1" class="w-5 h-5 rounded flex items-center justify-center transition-colors shrink-0 ${lassoMode ? 'bg-[#f0f0f0] text-[#111] hover:bg-[#e2e2e2]' : 'text-[#9a9a95] hover:text-[#111] hover:bg-[#efefef]'}" title="올가미 선택 및 이동">
                     <svg class="w-[10.5px] h-[10.5px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><path d="M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
                   </button>
+                  ${isExpCol ? `
+                    <button type="button" data-wk-day-modal-open="${wds}" class="w-5 h-5 rounded flex items-center justify-center text-[10.5px] font-medium text-[#111] bg-[#f0f0f0] hover:bg-[#e2e2e2] transition-colors leading-none shrink-0" title="원래 크기로 접기">⤡</button>
+                  ` : `<button type="button" data-wk-day-modal-open="${wds}" class="w-5 h-5 rounded flex items-center justify-center text-[10.5px] text-[#9a9a95] hover:text-[#111] hover:bg-[#efefef] transition-colors leading-none shrink-0" title="팝업으로 크게 보기 (할 일·사담 메모·12/12 타임블록)">⤢</button>`}
                 </div>
-                ${isExpCol ? `
-                  <button type="button" data-wk-day-modal-open="${wds}" class="w-5 h-5 rounded flex items-center justify-center text-[10.5px] font-medium text-[#111] bg-[#f0f0f0] hover:bg-[#e2e2e2] transition-colors leading-none shrink-0" title="원래 크기로 접기">⤡</button>
-                ` : `<button type="button" data-wk-day-modal-open="${wds}" class="w-5 h-5 rounded flex items-center justify-center text-[10.5px] text-[#9a9a95] hover:text-[#111] hover:bg-[#efefef] transition-colors leading-none shrink-0" title="팝업으로 크게 보기 (할 일·사담 메모·12/12 타임블록)">⤢</button>`}
               </div>
 
               <!-- TOP TASK ZONE: 1..6 Core Tasks -->
@@ -6281,7 +6283,7 @@
             inp.type = 'text';
             inp.value = found.node.title || '';
             inp.spellcheck = false;
-            inp.className = 'font-wish flex-1 min-w-0 bg-white border-b border-[#111] text-[13px] leading-[22px] text-[#111] px-0.5 focus:outline-none';
+            inp.className = 'font-wish flex-1 min-w-0 bg-[#f7f7f4] rounded-[3px] border-0 text-[13px] leading-[22px] text-[#111] px-1 focus:outline-none';
             b.replaceWith(inp);
             inp.focus({ preventScroll: true });
             inp.setSelectionRange(inp.value.length, inp.value.length);
@@ -6694,7 +6696,7 @@
             const inp = document.createElement('input');
             inp.type = 'text';
             inp.value = found.node.title || '';
-            inp.spellcheck = false; inp.className = 'wk-inline-edit font-wish w-full min-w-0 flex-1 bg-transparent border-b border-[#111] text-[10px] font-normal leading-[1.35] text-[#111] px-0 focus:outline-none';
+            inp.spellcheck = false; inp.className = 'wk-inline-edit font-wish w-full min-w-0 flex-1 bg-[#f7f7f4] rounded-[3px] border-0 text-[9px] font-normal leading-[1.35] text-[#111] px-0.5 focus:outline-none';
             el.replaceWith(inp);
             inp.focus({ preventScroll: true });
             inp.setSelectionRange(inp.value.length, inp.value.length);
@@ -6780,7 +6782,7 @@
             const inp = document.createElement('input');
             inp.type = 'text';
             inp.value = found.node.title || '';
-            inp.spellcheck = false; inp.className = 'wk-inline-edit font-wish w-full min-w-0 flex-1 bg-transparent border-b border-[#111] text-[10px] font-normal leading-[1.35] text-[#111] px-0 focus:outline-none';
+            inp.spellcheck = false; inp.className = 'wk-inline-edit font-wish w-full min-w-0 flex-1 bg-[#f7f7f4] rounded-[3px] border-0 text-[9px] font-normal leading-[1.35] text-[#111] px-0.5 focus:outline-none';
             el.replaceWith(inp);
             inp.focus({ preventScroll: true });
             inp.setSelectionRange(inp.value.length, inp.value.length);
