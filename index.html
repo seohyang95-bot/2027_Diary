@@ -739,7 +739,7 @@
       }
     }
 
-    let state = loadState();
+    let state = loadState(); if (state && state.wkExpandedDate) { state.wkExpandedDate = null; try { saveState(); } catch(_) {} }
     let wkPeekUnlockedIds = new Set();
     let lassoMode = false;
     let lassoSelectedDate = null;
@@ -1657,15 +1657,12 @@
                   class="font-wish w-full min-w-0 h-[24px] text-[12px] leading-none bg-transparent focus:outline-none text-[#3a3a37] px-1.5" />
               `}
             </div>
-            <button data-yg-sub-add="${idx}" type="button"
-              class="opacity-25 group-hover:opacity-80 active:opacity-100 text-[#9a9a94] hover:text-[#111] text-[13px] font-light leading-none px-0.5 shrink-0 transition-opacity"
-              title="하위 할일 추가">+</button>
-            <button data-yg-drag="${idx}" type="button" style="touch-action:none"
-              class="opacity-35 group-hover:opacity-90 active:opacity-100 text-[#b8b8b2] hover:text-[#555] cursor-grab active:cursor-grabbing px-0.5 shrink-0 select-none"
-              title="끌어서 순서 변경">
-              <svg class="w-3 h-3" viewBox="0 0 12 12" fill="currentColor"><circle cx="4" cy="2.5" r="1"/><circle cx="8" cy="2.5" r="1"/><circle cx="4" cy="6" r="1"/><circle cx="8" cy="6" r="1"/><circle cx="4" cy="9.5" r="1"/><circle cx="8" cy="9.5" r="1"/></svg>
-            </button>
-            <button data-yg-del="${idx}" class="opacity-0 group-hover:opacity-100 text-[11px] text-[#bbb] hover:text-[#111] px-0.5 shrink-0">×</button>
+            ${(g.photo || (g.reflection && g.reflection.trim())) ? `
+              <button data-yg-polaroid="${idx}" type="button"
+                class="opacity-70 hover:opacity-100 text-[#7d7d78] hover:text-[#111] px-0.5 shrink-0 transition-opacity flex items-center justify-center"
+                title="사진 · 한 줄 회고 카드 보기">
+                <svg class="w-[12.5px] h-[12.5px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              </button>` : ''}
           </div>
           ${subHtml}
         </div>`;
@@ -1787,11 +1784,16 @@
                         class="font-wish flex-1 min-w-0 text-[12px] bg-transparent text-[#3a3a37] placeholder:text-[#c7c7c0] focus:outline-none py-0.5 px-1.5" />
                     </div>
                   ` : `
-                    <button id="btn-yg-add-inline" type="button"
-                      class="w-full flex items-center gap-1.5 py-2 text-left text-[#c0c0b8] hover:text-[#666] transition-colors">
-                      <span class="shrink-0 w-6 h-6 flex items-center justify-center text-[15px] font-light leading-none">+</span>
-                      <span class="text-[11px] font-light">목표 추가</span>
-                    </button>
+                    <div class="flex items-center justify-between gap-1 py-1.5">
+                      <button id="btn-yg-add-inline" type="button"
+                        class="flex items-center gap-1 py-0.5 text-left text-[#c0c0b8] hover:text-[#666] transition-colors">
+                        <span class="shrink-0 w-5 h-5 flex items-center justify-center text-[15px] font-light leading-none">+</span>
+                        <span class="text-[11px] font-light">목표 추가</span>
+                      </button>
+                      <button id="btn-yg-open-mgr" type="button"
+                        class="text-[10.5px] font-medium text-[#999993] hover:text-[#111] px-2 py-0.5 rounded-full hover:bg-[#f2f2ee] transition-colors shrink-0"
+                        title="목표 전체 관리·순서 변경·사진 회고">상세 · 편집</button>
+                    </div>
                   `}
                 </div>
               </div>
@@ -2198,7 +2200,7 @@
                 <div class="space-y-0.5 w-full mt-0.5">
                   ${previewBlocks.map(b => {
                     const cat = getCat(b.cat);
-                    return `<div class="text-[9.5px] truncate px-1.5 py-0.5 rounded" style="background:${cat.bg};color:${cat.text}">${escapeHtml(b.title)}</div>`;
+                    return `<div class="text-[9.5px] truncate px-1.5 py-0.5 rounded" style="background:${cat.bg};color:${cat.text}">${escapeHtml(String(b.title || '').trim() === '새로운 이벤트' ? '' : (b.title || ''))}</div>`;
                   }).join('')}
                   ${tCount.total > 0 ? `<div class="text-[9.5px] text-[#888] px-0.5">할 일 ${tCount.done}/${tCount.total}</div>` : ''}
                 </div>
@@ -2842,27 +2844,32 @@
               if (hit) {
                 const c = getCat(hit.cat);
                 style = `background-color:${catBgTranslucent(c.bg)};`;
-                titleAttr = `${minToLabel(hit.startMin)}–${minToLabel(hit.endMin)} ${hit.title}`;
+                const hitDisp = String(hit.title || '').trim() === '새로운 이벤트' ? '' : (hit.title || '');
+                titleAttr = hitDisp ? `${minToLabel(hit.startMin)}–${minToLabel(hit.endMin)} ${hitDisp}` : `${minToLabel(hit.startMin)}–${minToLabel(hit.endMin)}`;
                 const nextHit = colIdx < 5 ? blocks.find(b => b.startMin < cEnd + 10 && b.endMin > cEnd) : null;
                 if (nextHit && nextHit.id === hit.id) borderCls = 'border-r border-dotted border-black/10';
               }
               const isNowCell = isTodayCol && nowMinTotal >= cStart && nowMinTotal < cEnd;
-              if (isNowCell) titleAttr = `지금 (${minToLabel(cStart)}–${minToLabel(cEnd)})` + (hit ? ` · ${hit.title}` : '');
+              const hitNowDisp = hit && String(hit.title || '').trim() !== '새로운 이벤트' ? (hit.title || '').trim() : '';
+              if (isNowCell) titleAttr = `지금 (${minToLabel(cStart)}–${minToLabel(cEnd)})` + (hitNowDisp ? ` · ${hitNowDisp}` : '');
               return `<div class="aspect-square w-full ${borderCls} ${isNowCell ? 'dg-now-hatch' : ''}" data-dg-cell-date="${wds}" data-dg-cell-min="${cStart}" style="${style}" title="${escapeHtml(titleAttr)}"></div>`;
             }).join('');
 
-            const segs = blocks
-              .filter(b => b.startMin < rowEnd && b.endMin > rowStart)
+            // Deduplicate overlapping labels in the same minute range (keep the visible topmost/last block)
+            const rowBlocks = blocks.filter(b => b.startMin < rowEnd && b.endMin > rowStart);
+            const segs = rowBlocks
+              .filter((b, idx) => !rowBlocks.slice(idx + 1).some(o => o.startMin <= b.startMin && o.endMin >= b.endMin))
               .map(b => {
                 const segStart = Math.max(b.startMin, rowStart) - rowStart;
                 const segEnd = Math.min(b.endMin, rowEnd) - rowStart;
                 const leftPct = (segStart / 60) * 100;
                 const widthPct = ((segEnd - segStart) / 60) * 100;
                 const c = getCat(b.cat);
-                const showTxt = (b.startMin >= rowStart && (segEnd - segStart) >= 20);
+                const bDisp = String(b.title || '').trim() === '새로운 이벤트' ? '' : (b.title || '');
+                const showTxt = (b.startMin >= rowStart && (segEnd - segStart) >= 20 && !!bDisp.trim());
                 return `<div class="absolute top-0 bottom-0 flex items-center justify-center text-center overflow-hidden px-0.5 pointer-events-none"
                   style="left:${leftPct}%; width:${widthPct}%; color:${c.text};">
-                  ${showTxt ? `<span class="font-wish text-[8px] font-medium truncate leading-none">${escapeHtml(b.title)}</span>` : ''}
+                  ${showTxt ? `<span class="font-wish text-[8px] font-medium truncate leading-none">${escapeHtml(bDisp)}</span>` : ''}
                 </div>`;
               }).join('');
 
@@ -2889,7 +2896,7 @@
           `;
         };
 
-        const expandedWds = (state.wkExpandedDate && weekDates.includes(state.wkExpandedDate)) ? state.wkExpandedDate : null;
+        if (state.wkExpandedDate) { state.wkExpandedDate = null; } const expandedWds = null;
         const cols = weekDates.map((wds, i) => {
           const isExpCol = (wds === expandedWds);
           const wd = parseDateStr(wds);
@@ -3187,11 +3194,12 @@
             const leftPct = ((segStart - rowStart) / 60) * 100;
             const widthPct = ((segEnd - segStart) / 60) * 100;
             const isCont = b.startMin < rowStart;
+            const dgDispTitle = String(b.title || '').trim() === '새로운 이벤트' ? '' : (b.title || '');
             return `
               <div class="dg-bar ${isCont ? 'cont-left' : ''}" data-block-id="${b.id}"
                    style="left:${leftPct}%; width:${widthPct}%; background:${catBgTranslucent(c.bg)}; border-left-color:${c.border}; color:${c.text};"
-                   title="${escapeHtml(b.title)} (${minToLabel(b.startMin)}–${minToLabel(b.endMin)})">
-                <span class="dg-bar-text">${isCont ? '' : escapeHtml(b.title)}</span>
+                   title="${escapeHtml(dgDispTitle)} (${minToLabel(b.startMin)}–${minToLabel(b.endMin)})">
+                <span class="dg-bar-text">${isCont ? '' : escapeHtml(dgDispTitle)}</span>
               </div>
             `;
           }).join('');
@@ -3420,6 +3428,8 @@
                       <span class="text-[9.5px] font-medium px-1.5 py-0.5 rounded-full bg-[#f2f2f2] text-[#111111] tabular-nums">${(totalBlockMin / 60).toFixed(1)}h</span>
                     </h2>
                     <div class="flex items-center gap-1 shrink-0">
+                      <button id="btn-open-dg-import" type="button" title="DayGrid 일괄 가져오기 (캡처 변환 텍스트·JSON 붙여넣기)"
+                        class="w-[18px] h-[18px] rounded-full border border-[#dfdfd9] bg-white text-[#555] hover:bg-[#111] hover:text-white hover:border-[#111] text-[12px] font-medium leading-none flex items-center justify-center transition-colors">+</button>
                       <button id="btn-open-dg-cat-editor" type="button" title="DayGrid 카테고리 색·이름 수정"
                         class="text-[9.5px] font-semibold px-2 py-0.5 rounded-full border border-[#dfdfd9] bg-white text-[#555] hover:bg-[#111] hover:text-white hover:border-[#111] transition-colors">색·수정</button>
                       <div class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#f2f2ec] text-[#666]">10분×6</div>
@@ -5087,11 +5097,495 @@
           ensureExtraState();
           const g = state.yearlyGoals[idx];
           if (!g) return;
-          g.done = !g.done;
+          const wasDone = !!g.done;
+          g.done = !wasDone;
+          if (g.done && !g.doneDate) g.doneDate = getTodayStr();
           saveState();
           render();
+          if (!wasDone) {
+            setTimeout(() => { if (window.openYearGoalPolaroidModal) window.openYearGoalPolaroidModal(idx); }, 40);
+          }
         });
       });
+      // Polaroid-style Year Goal Completion Card (Photo + Achieved Date + 1-line Reflection)
+      const compressYgPhoto = (file, cb) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 720;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            const ctx = cv.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            cb(cv.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.openYearGoalPolaroidModal = (idx) => {
+        ensureExtraState();
+        const g = state.yearlyGoals && state.yearlyGoals[idx];
+        if (!g) return;
+        document.querySelectorAll('.yg-polaroid-ov').forEach(el => el.remove());
+        const _wcList = state.wishCategories || [];
+        const cat = (!g.catId || g.catId === 'wc_none')
+          ? { id: 'wc_none', name: '미분류', color: '#d0d0c9', isNone: true }
+          : (_wcList.find(c => c.id === g.catId) || { id: 'wc_none', name: '미분류', color: '#d0d0c9', isNone: true });
+        const col = cat && cat.color ? cat.color : '#888888';
+
+        let draftPhoto = g.photo || '';
+        let draftDate = g.doneDate || getTodayStr();
+        let draftRefl = g.reflection || '';
+
+        const ov = document.createElement('div');
+        ov.className = 'yg-polaroid-ov fixed inset-0 z-[10085] bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4';
+
+        const formatKrDate = (ds) => {
+          if (!ds || !/^\d{4}-\d{2}-\d{2}$/.test(ds)) return ds || '';
+          const [y, m, d] = ds.split('-');
+          return `${y}. ${m}. ${d} 달성`;
+        };
+
+        const renderCard = () => {
+          ov.innerHTML = `
+            <div class="w-full max-w-[388px] bg-white border border-[#eaeae6] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.14)] p-6 flex flex-col gap-5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <svg class="w-[18px] h-[18px] shrink-0 mt-1" viewBox="0 0 24 24" fill="${col}" stroke="${col}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  <div class="min-w-0">
+                    <h3 class="text-[16px] font-bold tracking-tight text-[#111] leading-snug break-words">${escapeHtml(g.title || '2027 목표')}</h3>
+                    <label class="inline-flex items-center gap-1 mt-0.5 text-[11.5px] text-[#8a8a85] cursor-pointer hover:text-[#333] transition-colors relative" title="달성 날짜 변경">
+                      <span class="tabular-nums">${escapeHtml(formatKrDate(draftDate))}</span>
+                      <input type="date" data-ygp-date="1" value="${escapeHtml(draftDate)}" class="absolute inset-0 opacity-0 cursor-pointer" />
+                    </label>
+                  </div>
+                </div>
+                <button type="button" data-ygp-close="1" class="w-7 h-7 rounded-full hover:bg-[#f4f4f2] text-[#888] hover:text-[#111] text-[18px] leading-none flex items-center justify-center shrink-0 transition-colors">×</button>
+              </div>
+
+              <div class="mx-auto w-[236px] bg-white border border-[#ecece8] rounded-[4px] p-2.5 pb-2 shadow-[0_8px_24px_rgba(0,0,0,0.06)] flex flex-col gap-2">
+                <div class="relative w-full aspect-square bg-[#f8f8f5] rounded-[2px] overflow-hidden flex items-center justify-center">
+                  ${draftPhoto
+                    ? `<img src="${draftPhoto}" alt="목표 달성 사진" class="w-full h-full object-cover" />
+                       <button type="button" data-ygp-photo-del="1" title="사진 삭제" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/45 hover:bg-black/65 text-white text-[13px] leading-none flex items-center justify-center transition-colors">×</button>`
+                    : `<label class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-[#b4b4ac] hover:text-[#666] cursor-pointer transition-colors">
+                         <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                         <span class="text-[11px]">사진을 추가해보세요</span>
+                         <input type="file" accept="image/*" data-ygp-file="1" class="hidden" />
+                       </label>`}
+                </div>
+                <div class="flex items-center justify-center min-h-[22px]">
+                  <label class="inline-flex items-center gap-1 text-[10.5px] text-[#777] hover:text-[#111] cursor-pointer transition-colors">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                    <span>${draftPhoto ? '사진 변경' : '사진 추가'}</span>
+                    <input type="file" accept="image/*" data-ygp-file="1" class="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="pt-0.5">
+                <input type="text" data-ygp-refl="1" value="${escapeHtml(draftRefl)}" maxlength="120"
+                  placeholder="이 목표를 이루고 남기고 싶은 한 줄 회고..."
+                  class="font-wish w-full bg-transparent border-b border-[#e4e4e0] focus:border-[#111] text-[12.5px] text-[#222] placeholder:text-[#c4c4bc] py-1.5 px-0.5 focus:outline-none transition-colors" />
+              </div>
+
+              <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" data-ygp-close="1" class="h-8 px-3.5 rounded-full text-[12px] text-[#777] hover:text-[#111] hover:bg-[#f4f4f2] transition-colors">취소</button>
+                <button type="button" data-ygp-save="1" class="h-8 px-4 rounded-full bg-[#111111] hover:bg-[#2a2a2a] text-white text-[12px] font-medium transition-colors">완료 저장</button>
+              </div>
+            </div>
+          `;
+
+          ov.querySelectorAll('[data-ygp-close]').forEach(b => b.addEventListener('click', () => ov.remove()));
+          ov.querySelectorAll('[data-ygp-date]').forEach(inp => inp.addEventListener('change', () => {
+            draftDate = inp.value || draftDate;
+            renderCard();
+          }));
+          ov.querySelectorAll('[data-ygp-refl]').forEach(inp => inp.addEventListener('input', () => {
+            draftRefl = inp.value;
+          }));
+          ov.querySelectorAll('[data-ygp-photo-del]').forEach(b => b.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            draftPhoto = '';
+            renderCard();
+          }));
+          ov.querySelectorAll('[data-ygp-file]').forEach(inp => inp.addEventListener('change', (ev) => {
+            const f = ev.target.files && ev.target.files[0];
+            if (!f) return;
+            compressYgPhoto(f, (dataUrl) => {
+              draftPhoto = dataUrl;
+              renderCard();
+            });
+          }));
+          const saveBtn = ov.querySelector('[data-ygp-save]');
+          if (saveBtn) {
+            saveBtn.addEventListener('click', () => {
+              g.done = true;
+              g.doneDate = draftDate || getTodayStr();
+              g.photo = draftPhoto;
+              g.reflection = (draftRefl || '').trim();
+              try {
+                saveState();
+              } catch (err) {
+                alert('저장 공간이 부족해요. 사진을 조금 더 가볍게 줄이거나 불필요한 사진을 삭제해주세요.');
+                return;
+              }
+              ov.remove();
+              render();
+              if (window.__refreshYgMgr) window.__refreshYgMgr();
+            });
+          }
+        };
+
+        renderCard();
+        ov.addEventListener('pointerdown', (ev) => { if (ev.target === ov) ov.remove(); });
+        document.body.appendChild(ov);
+      };
+
+      // Full-width Minimal 2027 Goal Detail & Manager Modal (category heart-slide filter, heart cat picker, subtasks, 6-dot drag reorder, clean '회고' button)
+      window.openYearGoalManagerModal = () => {
+        ensureExtraState();
+        document.querySelectorAll('.yg-mgr-ov').forEach(el => el.remove());
+
+        let filterCat = 'all';
+        let openCatPickerIdx = null;
+        let addingSubIdx = null;
+        const expandedSubSet = new Set();
+        (state.yearlyGoals || []).forEach((g, i) => {
+          if (Array.isArray(g.subtasks) && g.subtasks.length) expandedSubSet.add(i);
+        });
+
+        const ov = document.createElement('div');
+        ov.className = 'yg-mgr-ov fixed inset-0 z-[10065] bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4';
+
+        const heartSvg = (fill, stroke, sz = 14, dashed = false) =>
+          `<svg class="shrink-0" style="width:${sz}px;height:${sz}px;" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${dashed ? 'stroke-dasharray="2.2 4.6"' : ''}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+
+        const renderMgr = () => {
+          const list = state.yearlyGoals || [];
+          const wcList = state.wishCategories || [];
+          const getCatInfo = (cid) => (!cid || cid === 'wc_none')
+            ? { id: 'wc_none', name: '미분류', color: '#d0d0c9', isNone: true }
+            : (wcList.find(c => c.id === cid) || { id: 'wc_none', name: '미분류', color: '#d0d0c9', isNone: true });
+
+          const filtered = list.map((g, idx) => ({ g, idx })).filter(({ g }) => {
+            if (filterCat === 'all') return true;
+            if (filterCat === 'wc_none') return !g.catId || g.catId === 'wc_none';
+            return g.catId === filterCat;
+          });
+
+          // Top horizontal scrollable category filter bar
+          const filterBarHtml = `
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-0.5 px-0.5">
+              <button type="button" data-ygm-filter="all"
+                class="h-7 px-3 rounded-full text-[11.5px] font-medium shrink-0 transition-colors border ${filterCat === 'all' ? 'bg-[#111] text-white border-[#111]' : 'bg-white text-[#777] border-[#e6e6e2] hover:border-[#bbb] hover:text-[#222]'}">
+                전체
+              </button>
+              ${wcList.map(wc => {
+                const on = filterCat === wc.id;
+                return `<button type="button" data-ygm-filter="${escapeHtml(wc.id)}"
+                  class="h-7 px-2.5 rounded-full text-[11.5px] font-medium shrink-0 transition-colors border flex items-center gap-1.5 ${on ? 'bg-white text-[#111] border-[#111]' : 'bg-white text-[#666] border-[#ecece8] hover:border-[#c8c8c3] hover:text-[#111]'}">
+                  ${heartSvg(wc.color, wc.color, 11, false)}
+                  <span>${escapeHtml(wc.name)}</span>
+                </button>`;
+              }).join('')}
+              <button type="button" data-ygm-filter="wc_none"
+                class="h-7 px-2.5 rounded-full text-[11.5px] font-medium shrink-0 transition-colors border flex items-center gap-1.5 ${filterCat === 'wc_none' ? 'bg-white text-[#111] border-[#111]' : 'bg-white text-[#888] border-[#ecece8] hover:border-[#c8c8c3] hover:text-[#333]'}">
+                ${heartSvg('none', '#c8c8c2', 11, true)}
+                <span>미분류</span>
+              </button>
+            </div>`;
+
+          const rowsHtml = filtered.length ? filtered.map(({ g, idx }) => {
+            const c = getCatInfo(g.catId);
+            const col = c.color || '#d0d0c9';
+            const hasMem = !!(g.photo || (g.reflection && g.reflection.trim()));
+            const subs = Array.isArray(g.subtasks) ? g.subtasks : [];
+            const showSubs = expandedSubSet.has(idx) || addingSubIdx === idx;
+            const catPickerOpen = (openCatPickerIdx === idx);
+
+            const subsHtml = showSubs ? `
+              <div class="pl-9 pr-2 pb-2 pt-0.5 space-y-1.5">
+                ${subs.map((st, sIdx) => `
+                  <div class="group/ysub flex items-center gap-2">
+                    <span class="text-[#cfcfca] text-[10.5px] select-none leading-none">└</span>
+                    <button type="button" data-ygm-sub-toggle="${idx}:${sIdx}"
+                      style="${st.done ? `background:${col};border-color:${col};color:#fff;` : `border-color:${c.isNone ? '#d4d4ce' : col};background:#fff;`}"
+                      class="shrink-0 w-3.5 h-3.5 rounded-[3.5px] border flex items-center justify-center text-[8.5px] leading-none transition-colors">
+                      ${st.done ? '✓' : ''}
+                    </button>
+                    <input type="text" data-ygm-sub-title="${idx}:${sIdx}" value="${escapeHtml(st.title || '')}" placeholder="하위 태스크..."
+                      class="font-wish flex-1 min-w-0 bg-transparent focus:outline-none text-[12px] ${st.done ? 'line-through decoration-[#a8a29c]/60 text-[#a59f99]' : 'text-[#444]'}" />
+                    <button type="button" data-ygm-sub-del="${idx}:${sIdx}"
+                      class="opacity-40 hover:opacity-100 text-[12px] text-[#bbb] hover:text-[#111] px-1 leading-none">×</button>
+                  </div>
+                `).join('')}
+                ${addingSubIdx === idx ? `
+                  <div class="flex items-center gap-2">
+                    <span class="text-[#cfcfca] text-[10.5px] select-none leading-none">└</span>
+                    <input type="text" data-ygm-sub-new="${idx}" placeholder="하위 태스크 입력 후 Enter..."
+                      class="font-wish flex-1 min-w-0 bg-[#f7f7f4] rounded-[4px] px-1.5 py-0.5 focus:outline-none text-[12px] text-[#222] placeholder:text-[#bdbdb6]" />
+                  </div>
+                ` : ''}
+              </div>` : '';
+
+            const catSliderHtml = catPickerOpen ? `
+              <div class="pl-8 pr-2 pb-2 pt-0.5">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                  ${wcList.map(wc => {
+                    const active = g.catId === wc.id;
+                    return `<button type="button" data-ygm-set-cat="${idx}:${escapeHtml(wc.id)}"
+                      class="h-6 px-2 rounded-full text-[10.5px] shrink-0 flex items-center gap-1 border transition-colors ${active ? 'border-[#111] bg-white text-[#111] font-medium' : 'border-[#ecece8] bg-[#fafaf8] text-[#666] hover:border-[#c8c8c3]'}">
+                      ${heartSvg(wc.color, wc.color, 10, false)}
+                      <span>${escapeHtml(wc.name)}</span>
+                    </button>`;
+                  }).join('')}
+                  <button type="button" data-ygm-set-cat="${idx}:wc_none"
+                    class="h-6 px-2 rounded-full text-[10.5px] shrink-0 flex items-center gap-1 border transition-colors ${(!g.catId || g.catId === 'wc_none') ? 'border-[#111] bg-white text-[#111] font-medium' : 'border-[#ecece8] bg-[#fafaf8] text-[#888] hover:border-[#c8c8c3]'}">
+                    ${heartSvg('none', '#c8c8c2', 10, true)}
+                    <span>미분류</span>
+                  </button>
+                </div>
+              </div>` : '';
+
+            return `
+              <div data-ygm-row="${idx}" class="ygm-row border-b border-[#f0f0ec] last:border-b-0 bg-white transition-colors">
+                <div class="flex items-center gap-2 py-2.5">
+                  <button type="button" data-ygm-toggle="${idx}" class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center hover:bg-[#f4f4f2] transition-colors" title="완료 토글">
+                    ${heartSvg(g.done ? col : 'none', col, 15, c.isNone && !g.done)}
+                  </button>
+                  <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <input type="text" data-ygm-title="${idx}" value="${escapeHtml(g.title || '')}" placeholder="목표 제목..."
+                      class="font-wish w-full bg-transparent text-[13px] text-[#222] placeholder:text-[#c7c7c0] focus:outline-none py-0.5 ${g.done ? 'text-[#555]' : ''}" />
+                    ${hasMem ? `<div class="text-[10px] text-[#999] truncate">${g.doneDate ? escapeHtml(g.doneDate.replace(/-/g, '. ')) + ' · ' : ''}${g.reflection ? escapeHtml(g.reflection) : '사진 저장됨'}</div>` : ''}
+                  </div>
+                  <button type="button" data-ygm-cat-btn="${idx}"
+                    class="hidden sm:inline-flex items-center gap-1 h-6 px-2 rounded-full border ${catPickerOpen ? 'border-[#111] bg-white' : 'border-[#ecece8] bg-[#fafaf8] hover:border-[#c8c8c3]'} text-[10.5px] text-[#666] shrink-0 transition-colors"
+                    title="카테고리 하트 선택">
+                    ${heartSvg(c.isNone ? 'none' : col, col, 10, c.isNone)}
+                    <span class="max-w-[66px] truncate">${escapeHtml(c.name)}</span>
+                  </button>
+                  <button type="button" data-ygm-sub-add="${idx}"
+                    class="h-6 px-2 rounded-full border border-[#ecece8] hover:border-[#bbb] text-[10.5px] text-[#777] hover:text-[#111] bg-white shrink-0 transition-colors"
+                    title="하위 태스크 추가">+ 하위${subs.length ? ` ${subs.length}` : ''}</button>
+                  <button type="button" data-ygm-polaroid="${idx}"
+                    class="h-6 px-2.5 rounded-full border ${hasMem ? 'border-[#111] text-[#111] bg-white font-medium' : 'border-[#e6e6e2] text-[#777] hover:text-[#111] hover:border-[#aaa] bg-white'} text-[10.5px] shrink-0 transition-colors">
+                    ${hasMem ? '회고 보기' : '회고'}
+                  </button>
+                  <button type="button" data-ygm-drag="${idx}" style="touch-action:none"
+                    class="w-6 h-6 flex items-center justify-center text-[#c0c0b8] hover:text-[#555] cursor-grab active:cursor-grabbing shrink-0 select-none"
+                    title="끌어서 순서 변경">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 12 12" fill="currentColor"><circle cx="4" cy="2.5" r="1"/><circle cx="8" cy="2.5" r="1"/><circle cx="4" cy="6" r="1"/><circle cx="8" cy="6" r="1"/><circle cx="4" cy="9.5" r="1"/><circle cx="8" cy="9.5" r="1"/></svg>
+                  </button>
+                  <button type="button" data-ygm-del="${idx}" class="w-6 h-6 rounded hover:bg-[#f2f2ee] text-[#c4c4bc] hover:text-[#111] text-[14px] leading-none shrink-0" title="삭제">×</button>
+                </div>
+                ${catSliderHtml}
+                ${subsHtml}
+              </div>`;
+          }).join('') : `<div class="py-10 text-center text-[12px] text-[#aaa]">${filterCat === 'all' ? '아직 추가된 연말 목표가 없어요.' : '이 카테고리에 등록된 목표가 없어요.'}</div>`;
+
+          const doneCnt = list.filter(g => g.done).length;
+          ov.innerHTML = `
+            <div class="w-full max-w-3xl bg-white border border-[#eaeae6] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.14)] p-5 sm:p-6 flex flex-col gap-3.5 max-h-[86vh]">
+              <div class="flex items-center justify-between pb-2.5 border-b border-[#efefef]">
+                <div>
+                  <h3 class="text-[18px] font-bold tracking-tight text-[#111]">2027 목표 상세 · 편집</h3>
+                  <div class="text-[11px] text-[#999] mt-0.5 tabular-nums">총 ${list.length}개 · ${doneCnt}개 달성</div>
+                </div>
+                <button type="button" data-ygm-close="1" class="w-7 h-7 rounded-full hover:bg-[#f4f4f2] text-[#777] hover:text-[#111] text-[18px] leading-none transition-colors">×</button>
+              </div>
+              ${filterBarHtml}
+              <div id="ygm-list-scroll" class="flex-1 overflow-y-auto custom-scroll pr-1 border-t border-[#f2f2ee]">
+                ${rowsHtml}
+              </div>
+              <div class="flex items-center justify-between pt-3 border-t border-[#efefef]">
+                <button type="button" data-ygm-add="1" class="h-8 px-3.5 rounded-full border border-[#e0e0da] bg-white hover:bg-[#f5f5f2] text-[12px] text-[#333] font-medium transition-colors">+ 새 목표 추가</button>
+                <button type="button" data-ygm-close="1" class="h-8 px-4 rounded-full bg-[#111] hover:bg-[#2a2a2a] text-white text-[12px] font-medium transition-colors">완료</button>
+              </div>
+            </div>
+          `;
+
+          ov.querySelectorAll('[data-ygm-close]').forEach(b => b.addEventListener('click', () => {
+            window.__refreshYgMgr = null;
+            ov.remove();
+            render();
+          }));
+          ov.querySelectorAll('[data-ygm-filter]').forEach(b => b.addEventListener('click', () => {
+            filterCat = b.dataset.ygmFilter;
+            openCatPickerIdx = null;
+            renderMgr();
+          }));
+          ov.querySelectorAll('[data-ygm-toggle]').forEach(b => b.addEventListener('click', () => {
+            const i = Number(b.dataset.ygmToggle);
+            const g = state.yearlyGoals[i];
+            if (!g) return;
+            const wasDone = !!g.done;
+            g.done = !wasDone;
+            if (g.done && !g.doneDate) g.doneDate = getTodayStr();
+            saveState(); renderMgr();
+            if (!wasDone) window.openYearGoalPolaroidModal(i);
+          }));
+          ov.querySelectorAll('[data-ygm-title]').forEach(inp => inp.addEventListener('input', () => {
+            const i = Number(inp.dataset.ygmTitle);
+            if (state.yearlyGoals[i]) { state.yearlyGoals[i].title = inp.value; saveState(); }
+          }));
+          ov.querySelectorAll('[data-ygm-cat-btn]').forEach(b => b.addEventListener('click', () => {
+            const i = Number(b.dataset.ygmCatBtn);
+            openCatPickerIdx = (openCatPickerIdx === i) ? null : i;
+            renderMgr();
+          }));
+          ov.querySelectorAll('[data-ygm-set-cat]').forEach(b => b.addEventListener('click', () => {
+            const [iStr, cid] = b.dataset.ygmSetCat.split(':');
+            const i = Number(iStr);
+            if (state.yearlyGoals[i]) {
+              state.yearlyGoals[i].catId = cid;
+              openCatPickerIdx = null;
+              saveState();
+              renderMgr();
+            }
+          }));
+          ov.querySelectorAll('[data-ygm-sub-add]').forEach(b => b.addEventListener('click', () => {
+            const i = Number(b.dataset.ygmSubAdd);
+            expandedSubSet.add(i);
+            addingSubIdx = (addingSubIdx === i) ? null : i;
+            renderMgr();
+            if (addingSubIdx === i) {
+              setTimeout(() => {
+                const inp = ov.querySelector(`[data-ygm-sub-new="${i}"]`);
+                if (inp) inp.focus();
+              }, 20);
+            }
+          }));
+          ov.querySelectorAll('[data-ygm-sub-new]').forEach(inp => {
+            const i = Number(inp.dataset.ygmSubNew);
+            const commit = () => {
+              const v = (inp.value || '').trim();
+              if (!v) { addingSubIdx = null; renderMgr(); return; }
+              if (!Array.isArray(state.yearlyGoals[i].subtasks)) state.yearlyGoals[i].subtasks = [];
+              state.yearlyGoals[i].subtasks.push({ id: 'ygs_' + Date.now(), title: v, done: false });
+              expandedSubSet.add(i);
+              addingSubIdx = null;
+              saveState();
+              renderMgr();
+            };
+            inp.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); commit(); }
+              else if (ev.key === 'Escape') { addingSubIdx = null; renderMgr(); }
+            });
+            inp.addEventListener('blur', commit);
+          });
+          ov.querySelectorAll('[data-ygm-sub-toggle]').forEach(b => b.addEventListener('click', () => {
+            const [iStr, sStr] = b.dataset.ygmSubToggle.split(':');
+            const st = state.yearlyGoals[Number(iStr)]?.subtasks?.[Number(sStr)];
+            if (!st) return;
+            st.done = !st.done;
+            saveState(); renderMgr();
+          }));
+          ov.querySelectorAll('[data-ygm-sub-title]').forEach(inp => inp.addEventListener('input', () => {
+            const [iStr, sStr] = inp.dataset.ygmSubTitle.split(':');
+            const st = state.yearlyGoals[Number(iStr)]?.subtasks?.[Number(sStr)];
+            if (st) { st.title = inp.value; saveState(); }
+          }));
+          ov.querySelectorAll('[data-ygm-sub-del]').forEach(b => b.addEventListener('click', () => {
+            const [iStr, sStr] = b.dataset.ygmSubDel.split(':');
+            const subs = state.yearlyGoals[Number(iStr)]?.subtasks;
+            if (!subs) return;
+            subs.splice(Number(sStr), 1);
+            saveState(); renderMgr();
+          }));
+          ov.querySelectorAll('[data-ygm-polaroid]').forEach(b => b.addEventListener('click', () => {
+            window.openYearGoalPolaroidModal(Number(b.dataset.ygmPolaroid));
+          }));
+          ov.querySelectorAll('[data-ygm-del]').forEach(b => b.addEventListener('click', () => {
+            const i = Number(b.dataset.ygmDel);
+            state.yearlyGoals.splice(i, 1);
+            saveState(); renderMgr();
+          }));
+          // 6-dot pointer drag-to-reorder
+          ov.querySelectorAll('[data-ygm-drag]').forEach(handle => {
+            handle.addEventListener('pointerdown', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              const fromIdx = Number(handle.dataset.ygmDrag);
+              const rowEls = Array.from(ov.querySelectorAll('.ygm-row'));
+              const activeRow = ov.querySelector(`[data-ygm-row="${fromIdx}"]`);
+              if (activeRow) activeRow.classList.add('bg-[#f7f7f4]');
+              let targetIdx = fromIdx;
+
+              const onMove = (mev) => {
+                for (const r of rowEls) {
+                  const rect = r.getBoundingClientRect();
+                  if (mev.clientY >= rect.top && mev.clientY <= rect.bottom) {
+                    const cand = Number(r.dataset.ygmRow);
+                    if (!Number.isNaN(cand)) targetIdx = cand;
+                    break;
+                  }
+                }
+                rowEls.forEach(r => {
+                  const ri = Number(r.dataset.ygmRow);
+                  r.style.boxShadow = (ri === targetIdx && ri !== fromIdx)
+                    ? (targetIdx < fromIdx ? 'inset 0 2px 0 #111' : 'inset 0 -2px 0 #111')
+                    : '';
+                });
+              };
+              const onUp = () => {
+                document.removeEventListener('pointermove', onMove);
+                document.removeEventListener('pointerup', onUp);
+                document.removeEventListener('pointercancel', onUp);
+                if (activeRow) activeRow.classList.remove('bg-[#f7f7f4]');
+                rowEls.forEach(r => { r.style.boxShadow = ''; });
+                if (targetIdx !== fromIdx && targetIdx >= 0 && targetIdx < state.yearlyGoals.length) {
+                  const [moved] = state.yearlyGoals.splice(fromIdx, 1);
+                  state.yearlyGoals.splice(targetIdx, 0, moved);
+                  saveState();
+                  renderMgr();
+                }
+              };
+              document.addEventListener('pointermove', onMove);
+              document.addEventListener('pointerup', onUp);
+              document.addEventListener('pointercancel', onUp);
+            });
+          });
+          const addBtn = ov.querySelector('[data-ygm-add]');
+          if (addBtn) addBtn.addEventListener('click', () => {
+            const newCat = (filterCat !== 'all') ? filterCat : 'wc_none';
+            state.yearlyGoals.push({ id: 'yg_' + Date.now(), title: '', done: false, catId: newCat, subtasks: [] });
+            saveState(); renderMgr();
+            const inputs = ov.querySelectorAll('[data-ygm-title]');
+            if (inputs.length) inputs[inputs.length - 1].focus();
+          });
+        };
+
+        window.__refreshYgMgr = renderMgr;
+        renderMgr();
+        ov.addEventListener('pointerdown', (ev) => {
+          if (ev.target === ov) { window.__refreshYgMgr = null; ov.remove(); render(); }
+        });
+        document.body.appendChild(ov);
+      };
+
+      const ygMgrBtn = document.getElementById('btn-yg-open-mgr');
+      if (ygMgrBtn) {
+        ygMgrBtn.addEventListener('click', () => window.openYearGoalManagerModal());
+      }
+
+      document.querySelectorAll('[data-yg-polaroid]').forEach(el => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          window.openYearGoalPolaroidModal(Number(el.dataset.ygPolaroid));
+        });
+      });
+
       document.querySelectorAll('[data-yg-edit], [data-yg-sub-edit]').forEach(el => {
         el.addEventListener('focus', () => {
           setTimeout(() => {
@@ -6421,35 +6915,48 @@
           };
 
           const renderHalfGrid = (startH, endH) => {
-            const rowH = 24;
-            const totalH = (endH - startH) * rowH;
-            const startMin = startH * 60;
-            const endMin = endH * 60;
+            const rowH = 30;
             const hourRows = [];
             for (let h = startH; h < endH; h++) {
+              const rowStart = h * 60;
+              const rowEnd = rowStart + 60;
+              const hLabel = h === 0 ? 12 : (h > 12 ? h - 12 : h);
+              const gridCells = Array.from({ length: 6 }, (_, ci) =>
+                `<div class="${ci < 5 ? 'border-r border-dotted border-[#e8e8e4]' : ''} h-full"></div>`
+              ).join('');
+              const rowBlocks = blocks.filter(b => (b.endMin || 0) > rowStart && (b.startMin || 0) < rowEnd);
+              const segBars = rowBlocks
+                .filter((b, idx) => !rowBlocks.slice(idx + 1).some(o => (o.startMin || 0) <= (b.startMin || 0) && (o.endMin || 0) >= (b.endMin || 0)))
+                .map(b => {
+                  const segStart = Math.max(b.startMin || 0, rowStart) - rowStart;
+                  const segEnd = Math.min(b.endMin || 0, rowEnd) - rowStart;
+                  const leftPct = (segStart / 60) * 100;
+                  const widthPct = ((segEnd - segStart) / 60) * 100;
+                  const c = getCat(b.cat);
+                  const rawT = String(b.title || '').trim();
+                  const dispT = rawT === '새로운 이벤트' ? '' : rawT;
+                  const isCont = (b.startMin || 0) < rowStart;
+                  const showTxt = !isCont && dispT && (segEnd - segStart) >= 10;
+                  const bg = catBgTranslucent(c.bg);
+                  const bdr = (c.border && c.border !== 'transparent') ? c.border : ((c.dot && c.dot !== '#ffffff') ? c.dot : '#d0d0ca');
+                  return `<div class="absolute top-[1.5px] bottom-[1.5px] rounded-[3px] px-1 flex items-center overflow-hidden pointer-events-none"
+                    style="left:calc(${leftPct}% + 0.5px); width:calc(${widthPct}% - 1px); background:${bg}; border-left:2px solid ${bdr}; color:${c.text || '#222'};"
+                    title="${escapeHtml(dispT)} (${minToLabel(b.startMin)}–${minToLabel(b.endMin)})">
+                    ${showTxt ? `<span class="font-wish text-[8.5px] truncate leading-none w-full">${escapeHtml(dispT)}</span>` : ''}
+                  </div>`;
+                }).join('');
               hourRows.push(`
                 <div class="flex items-stretch border-b border-[#efefef] last:border-b-0" style="height:${rowH}px;">
-                  <span class="w-[26px] shrink-0 text-[9px] text-[#999] tabular-nums flex items-center justify-center border-r border-[#efefef]">${h === 0 ? 12 : (h > 12 ? h - 12 : h)}</span>
-                  <div class="flex-1"></div>
+                  <span class="w-[24px] shrink-0 text-[9px] text-[#999] tabular-nums flex items-center justify-center border-r border-[#efefef]">${hLabel}</span>
+                  <div class="relative flex-1 grid grid-cols-6">${gridCells}${segBars}</div>
                 </div>
               `);
             }
-            const blockEls = blocks.map(b => {
-              const bs = Math.max(startMin, b.startMin || 0);
-              const be = Math.min(endMin, b.endMin || 0);
-              if (be <= bs) return '';
-              const top = ((bs - startMin) / 60) * rowH + 1;
-              const h = Math.max(14, ((be - bs) / 60) * rowH - 2);
-              const c = getCat(b.cat);
-              const accent = (c.dot && c.dot !== '#ffffff') ? c.dot : (c.border && c.border !== 'transparent' ? c.border : '#111111');
-              return `<div class="absolute left-[29px] right-[3px] rounded-[5px] px-1.5 flex items-center overflow-hidden bg-white"
-                style="top:${top}px; height:${h}px; border:1.2px solid ${accent};">
-                <span class="w-1.5 h-1.5 rounded-full shrink-0 mr-1" style="background:${accent};"></span>
-                <span class="font-wish text-[9.5px] text-[#222] truncate leading-none">${escapeHtml(b.title || c.label || '')}</span>
-              </div>`;
-            }).join('');
-
-            return `<div class="relative border border-[#e6e6e2] rounded-xl overflow-hidden bg-white" style="height:${totalH}px;">${hourRows.join('')}${blockEls}</div>`;
+            const minHdr = `<div class="flex items-center border-b border-[#e8e8e4] bg-[#fafaf8] h-[18px] text-[8px] font-medium text-[#b0b0aa] tabular-nums">
+              <span class="w-[24px] shrink-0"></span>
+              <div class="flex-1 grid grid-cols-6 text-center"><span>00</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span></div>
+            </div>`;
+            return `<div class="border border-[#e6e6e2] rounded-xl overflow-hidden bg-white">${minHdr}${hourRows.join('')}</div>`;
           };
 
           const hasAnyTasks = topList.length > 0 || qList.length > 0;
@@ -7453,6 +7960,220 @@
           state.weeklySubMode = 'week';
           saveState();
           render();
+        });
+      }
+      const btnOpenDgImp = document.getElementById('btn-open-dg-import');
+      if (btnOpenDgImp) {
+        btnOpenDgImp.addEventListener('click', () => {
+          document.querySelectorAll('.dg-imp-modal-ov').forEach(x => x.remove());
+          const targetDate = state.selectedDate || getTodayStr();
+          const cats = getDaygridCats();
+          const ov = document.createElement('div');
+          ov.className = 'dg-imp-modal-ov fixed inset-0 z-[10075] bg-black/25 backdrop-blur-[2px] flex items-center justify-center p-4';
+          ov.innerHTML = `
+            <div class="w-full max-w-md bg-white border border-[#eaeae6] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.14)] p-5 flex flex-col gap-3.5">
+              <div class="flex items-start justify-between pb-2.5 border-b border-[#efefef]">
+                <div>
+                  <h3 class="text-[16px] font-bold tracking-tight text-[#111]">DayGrid 가져오기</h3>
+                  <div class="text-[11px] text-[#888] mt-0.5">.txt 파일 전체(한 달치) 또는 하루 텍스트 · 자동 색 분류</div>
+                </div>
+                <button type="button" data-dgi-close="1" class="w-7 h-7 rounded-full hover:bg-[#f4f4f2] text-[#888] hover:text-[#111] text-[18px] leading-none transition-colors">×</button>
+              </div>
+              <label class="w-full h-10 rounded-xl border border-dashed border-[#cfcfca] bg-[#fafaf8] hover:bg-[#f4f4f0] hover:border-[#888] flex items-center justify-center gap-2 text-[12px] font-medium text-[#333] cursor-pointer transition-colors">
+                <svg class="w-4 h-4 text-[#666]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15l3-3 3 3"/></svg>
+                <span id="dgi-file-label">DayGrid .txt 파일 불러오기</span>
+                <input id="dgi-file" type="file" accept=".txt,text/plain" class="hidden" />
+              </label>
+              <textarea id="dgi-textarea" rows="7" spellcheck="false"
+                placeholder="DayGrid 내보내기(.txt) 전체를 붙여넣거나&#10;한 줄 형식(00:00-00:20 | 제목 | 카테고리)도 그대로 넣을 수 있어요."
+                class="w-full bg-[#fafaf8] border border-[#e6e6e2] focus:border-[#111] rounded-xl p-3 text-[11px] font-mono text-[#222] placeholder:text-[#c2c2bc] focus:outline-none resize-y leading-relaxed"></textarea>
+              <label class="inline-flex items-center gap-2 text-[11.5px] text-[#555] cursor-pointer select-none">
+                <input id="dgi-replace" type="checkbox" checked class="rounded border-[#ccc] accent-[#111]" />
+                <span>해당 날짜 기존 타임블록 지우고 덮어쓰기</span>
+              </label>
+              <div id="dgi-err" class="hidden text-[11px] text-[#e5484d]"></div>
+              <div id="dgi-ok" class="hidden text-[11px] text-[#2f6f44]"></div>
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#efefef]">
+                <button type="button" data-dgi-close="1" class="h-8 px-3.5 rounded-full text-[12px] text-[#777] hover:text-[#111] hover:bg-[#f4f4f2] transition-colors">취소</button>
+                <button type="button" id="dgi-apply" class="h-8 px-4 rounded-full bg-[#111] hover:bg-[#2a2a2a] text-white text-[12px] font-medium transition-colors">가져오기</button>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(ov);
+          ov.querySelectorAll('[data-dgi-close]').forEach(b => b.addEventListener('click', () => ov.remove()));
+          ov.addEventListener('pointerdown', (ev) => { if (ev.target === ov) ov.remove(); });
+          const ta = ov.querySelector('#dgi-textarea');
+          const fileInp = ov.querySelector('#dgi-file');
+          const fileLbl = ov.querySelector('#dgi-file-label');
+          if (fileInp) {
+            fileInp.addEventListener('change', (ev) => {
+              const f = ev.target.files && ev.target.files[0];
+              if (!f) return;
+              const reader = new FileReader();
+              reader.onload = (re) => {
+                ta.value = String(re.target.result || '');
+                if (fileLbl) fileLbl.textContent = f.name + ' 준비 완료!';
+              };
+              reader.readAsText(f, 'utf-8');
+            });
+          }
+
+          const toMin = (str) => {
+            const cleaned = String(str || '').trim().replace(/^\+\d+\s+/, '');
+            const m = cleaned.match(/^(\d{1,2}):(\d{2})$/);
+            if (!m) return null;
+            const h = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+            if (h < 0 || h > 24 || mm < 0 || mm > 59) return null;
+            return Math.min(1440, h * 60 + mm);
+          };
+          const findByLabel = (kw) => {
+            const k = kw.toLowerCase();
+            return cats.find(c => (c.id || '').toLowerCase() === k || (c.label || '').toLowerCase().includes(k));
+          };
+          const normTag = (s) => String(s || '')
+            .replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u2600-\u27BF]/gu, '')
+            .replace(/[\s/_·•]+/g, '')
+            .toLowerCase();
+          const findByBracketTag = (tagText) => {
+            const nt = normTag(tagText);
+            if (!nt) return null;
+            // Exact normalized label/id match first
+            let hit = cats.find(c => normTag(c.label) === nt || normTag(c.id) === nt);
+            if (hit) return hit;
+            // Partial match in either direction (e.g., '모닝루틴' matches '🌅 모닝루틴' or '루틴')
+            hit = cats.find(c => {
+              const nl = normTag(c.label);
+              return nl && (nl.includes(nt) || nt.includes(nl));
+            });
+            return hit || null;
+          };
+          const guessCatId = (title, rawCat) => {
+            if (rawCat) {
+              const f = findByBracketTag(rawCat) || findByLabel(rawCat);
+              if (f) return f.id;
+            }
+            const t = String(title || '');
+            // 1st priority: leading/inline [bracket] tags in order (first matching bracket wins!)
+            const bracketMatches = [...t.matchAll(/\[([^\]]+)\]/g)];
+            for (const bm of bracketMatches) {
+              const matched = findByBracketTag(bm[1]);
+              if (matched) return matched.id;
+            }
+            // 2nd priority: keyword fallback
+            if (/수면|미녹시딜|샤워|잠잘|잘\s*준비|안대|헤어오일|쿨쿨|기절잠|잠듬/.test(t)) return (findByLabel('수면') || cats[0]).id;
+            if (/약먹|콘서타|병원|이비인후과|진료|수액|독감|코로나|감기약|타이레놀|코푸|한약|운동|스쿼트|스트레칭|체조/.test(t)) return (findByLabel('건강') || findByLabel('중요') || cats[0]).id;
+            if (/밥|냠|라면|먹기|식사|빵|떡|딸기|귤|과자|토스트|베이글|타코야끼|삼계탕|햄부기|삼겹살|떡볶이|감튀|팥죽|호떡|와플|치킨|짜파게티|붕어빵|간식|샌드위치/.test(t)) return (findByLabel('식사') || findByLabel('운동') || cats[0]).id;
+            if (/도착|출발|집도착|카페도착|택시|버스|나갈준비|갈준비|통화|전화|엄마|다이소|편의점|팝업|영풍문고|빵집/.test(t)) return (findByLabel('이동') || findByLabel('약속') || cats[0]).id;
+            if (/루틴|청소|박스|식세기|빨래|건조기|설거지|양치|정리|세척|분리수거|화장실|똥|세수|가글/.test(t)) return (findByLabel('루틴') || findByLabel('정리') || cats[0]).id;
+            if (/게임|겜|자유시간|뒹굴|SNS|트위터|만화|유튜브|새로운 이벤트|휴식|아이스티/.test(t)) return (findByLabel('휴식') || findByLabel('기타') || cats[0]).id;
+            return (findByLabel('집중') || findByLabel('작업') || cats[0]).id;
+          };
+
+          ov.querySelector('#dgi-apply').addEventListener('click', () => {
+            const raw = (ta.value || '').trim();
+            const errEl = ov.querySelector('#dgi-err');
+            const okEl = ov.querySelector('#dgi-ok');
+            errEl.classList.add('hidden');
+            okEl.classList.add('hidden');
+            if (!raw) { errEl.textContent = '파일을 선택하거나 텍스트를 붙여넣어주세요.'; errEl.classList.remove('hidden'); return; }
+
+            const byDate = {}; // { 'YYYY-MM-DD': [ {startMin, endMin, title, cat} ] }
+            const pushBlock = (ds, startMin, endMin, title, rawCat) => {
+              if (startMin === null || endMin === null) return;
+              const trimmed = String(title || '').trim();
+              if (!trimmed) return;
+              const isBlankPlaceholder = (trimmed === '새로운 이벤트');
+              const cleanTitle = isBlankPlaceholder ? '' : trimmed;
+              const finalEnd = endMin <= startMin ? (endMin === 0 ? 1440 : startMin + 10) : endMin;
+              if (!byDate[ds]) byDate[ds] = [];
+              byDate[ds].push({ startMin, endMin: Math.min(1440, finalEnd), title: cleanTitle, cat: guessCatId(trimmed, rawCat) });
+            };
+
+            if (raw.startsWith('[') || raw.startsWith('{')) {
+              try {
+                const json = JSON.parse(raw);
+                const arr = Array.isArray(json) ? json : (json.blocks || [json]);
+                arr.forEach(it => {
+                  const ds = it.date || targetDate;
+                  pushBlock(ds, typeof it.startMin === 'number' ? it.startMin : toMin(it.start), typeof it.endMin === 'number' ? it.endMin : toMin(it.end), String(it.title || ''), it.cat || it.category || '');
+                });
+              } catch (e) {
+                errEl.textContent = 'JSON 형식을 읽을 수 없어요.';
+                errEl.classList.remove('hidden');
+                return;
+              }
+            } else {
+              // Detect DayGrid official multi-day .txt format OR single-line pipe format
+              const lines = raw.split(/\r?\n/);
+              let curDate = targetDate;
+              let pending = null;
+              const flushPending = () => {
+                if (pending) {
+                  pushBlock(pending.ds, pending.startMin, pending.endMin, pending.title, pending.cat);
+                  pending = null;
+                }
+              };
+              lines.forEach(rawLine => {
+                const line = rawLine.trim();
+                if (!line || line === 'DayGrid') return;
+                // Date header: 2026-12-01
+                const dm = line.match(/^(\d{4}-\d{2}-\d{2})$/);
+                if (dm) { flushPending(); curDate = dm[1]; return; }
+                // Pipe format: 00:00-00:20 | title | cat
+                if (line.includes('|')) {
+                  flushPending();
+                  const parts = line.split('|').map(p => p.trim());
+                  const tr = parts[0].split(/[-~–—]/).map(s => s.trim());
+                  if (parts.length >= 2 && tr.length === 2) {
+                    pushBlock(curDate, toMin(tr[0]), toMin(tr[1]), parts[1], parts[2] || '');
+                  }
+                  return;
+                }
+                // Official DayGrid export format: 00:00 - 00:20  title  (or 23:20 - +1 00:00  title)
+                const em = line.match(/^(\d{1,2}:\d{2})\s*[-~–—]\s*(?:\+1\s+)?(\d{1,2}:\d{2})\s+(.+)$/);
+                if (em) {
+                  flushPending();
+                  pending = { ds: curDate, startMin: toMin(em[1]), endMin: toMin(em[2]), title: em[3].trim(), cat: '' };
+                  return;
+                }
+                // Continuation line of previous DayGrid entry
+                if (pending) {
+                  pending.title += ' · ' + line;
+                }
+              });
+              flushPending();
+            }
+
+            const dateKeys = Object.keys(byDate).filter(k => byDate[k].length > 0);
+            if (!dateKeys.length) {
+              errEl.textContent = '읽어올 수 있는 일정이 없어요. DayGrid .txt 파일인지 확인해주세요.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            const replaceAll = !!ov.querySelector('#dgi-replace').checked;
+            if (!state.timeBlocks) state.timeBlocks = {};
+            const now = Date.now();
+            let totalCnt = 0;
+            dateKeys.forEach(ds => {
+              const base = replaceAll ? [] : (state.timeBlocks[ds] || []).slice();
+              byDate[ds].forEach((b, idx) => {
+                base.push({
+                  id: 'tb_imp_' + now + '_' + ds.replace(/-/g, '') + '_' + idx,
+                  startMin: b.startMin,
+                  endMin: b.endMin,
+                  title: b.title,
+                  cat: b.cat
+                });
+                totalCnt++;
+              });
+              base.sort((a, b) => a.startMin - b.startMin);
+              state.timeBlocks[ds] = base;
+            });
+            saveState();
+            okEl.textContent = `${dateKeys.length}일치 · 총 ${totalCnt}개 일정 가져오기 완료!`;
+            okEl.classList.remove('hidden');
+            setTimeout(() => { ov.remove(); render(); }, 450);
+          });
         });
       }
       const btnOpenDgCatEd = document.getElementById('btn-open-dg-cat-editor');
