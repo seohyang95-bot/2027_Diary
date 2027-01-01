@@ -575,7 +575,7 @@
     const catBgTranslucent = (hex) => {
       const { r, g, b } = hexToRgb(hex);
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      const alpha = lum < 0.45 ? 0.82 : 0.92;
+      const alpha = lum < 0.45 ? 0.72 : 0.66;
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     };
     const buildDgCatColors = (bgHex) => {
@@ -1137,6 +1137,30 @@
     }
 
     /* ---------------- New Integrated Helpers (Annual Plan / Monthly Goals & Overview / Weekly Focus / Diary Wellness & 3-Min Journal) ---------------- */
+    function getDailyMeta(dateStr) {
+      if (!state.dailyMeta) state.dailyMeta = {};
+      const key = String(dateStr || state.selectedDate || '2027-01-01');
+      if (!state.dailyMeta[key] || typeof state.dailyMeta[key] !== 'object') {
+        state.dailyMeta[key] = {
+          sleep: { start: '', end: '', min: 0 },
+          meals: { breakfast: '', lunch: '', dinner: '', snacks: '' },
+          waterMl: 0,
+          squat: 0,
+          workout: { activity: '', min: '' },
+          mood: 0,
+          moodCheck: {},
+          journal: { q1: '', q2: '', q3: '', q4: '', q5: '' }
+        };
+      }
+      const dm = state.dailyMeta[key];
+      if (!dm.sleep || typeof dm.sleep !== 'object') dm.sleep = { start: '', end: '', min: 0 };
+      if (!dm.meals || typeof dm.meals !== 'object') dm.meals = { breakfast: '', lunch: '', dinner: '', snacks: '' };
+      if (!dm.workout || typeof dm.workout !== 'object') dm.workout = { activity: '', min: '' };
+      if (!dm.journal || typeof dm.journal !== 'object') dm.journal = { q1: '', q2: '', q3: '', q4: '', q5: '' };
+      if (!dm.moodCheck || typeof dm.moodCheck !== 'object') dm.moodCheck = {};
+      return dm;
+    }
+
     function ensureExtraState() {
       if (!state.yearlySubMode) state.yearlySubMode = 'cal';
       if (!state.monthlySubMode) state.monthlySubMode = 'cal';
@@ -1463,7 +1487,7 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1 items-start">
                 <!-- LEFT 50%: Eat the Frog (horizontal stacked list) -->
                 <div class="border border-[#e6e6e2] rounded-2xl p-4 flex flex-col gap-3 bg-white">
                   <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#efefef]">
@@ -1497,9 +1521,9 @@
                         class="px-2 py-0.5 rounded-full bg-white border border-[#d4d4cf] hover:border-[#111] text-[10px] font-medium text-[#444] hover:text-[#111] transition-colors leading-none">+ 거절</button>
                     </div>
                   </div>
-                  <div class="flex items-stretch gap-3 min-h-0 flex-1">
+                  <div class="flex items-start gap-3 min-h-0 flex-1">
                     <!-- Glass Marble Jar SVG -->
-                    <div class="shrink-0 w-[124px] flex flex-col items-center justify-center">
+                    <div class="shrink-0 w-[124px] flex flex-col items-center justify-start pt-0.5">
                       <svg viewBox="0 0 120 164" class="w-[116px] h-[160px]" aria-label="거절 구슬 병">
                         <defs>
                           <clipPath id="rej-jar-clip">
