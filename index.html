@@ -477,11 +477,11 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="bm-delete" type="button" title="삭제" class="h-10 px-3.5 rounded-xl bg-[#f5f5f5] text-[#444] hover:bg-[#e8e8e8] flex items-center justify-center">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-        </button>
         <button id="bm-cancel" type="button" class="flex-1 h-10 rounded-xl border border-[#e5e5e5] bg-white text-sm font-medium text-[#555] hover:bg-[#f7f7f7]">취소</button>
         <button id="bm-save" type="button" class="flex-1 h-10 rounded-xl bg-[#111111] text-white text-sm font-semibold hover:bg-[#000000]">저장</button>
+        <button id="bm-delete" type="button" title="삭제" class="h-10 px-3.5 rounded-xl bg-[#f5f5f5] text-[#444] hover:bg-[#e8e8e8] flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
       </div>
     </div>
   </div>
@@ -1141,6 +1141,7 @@
     /* ---------------- New Integrated Helpers (Annual Plan / Monthly Goals & Overview / Weekly Focus / Diary Wellness & 3-Min Journal) ---------------- */
     function getDailyMeta(dateStr) {
       if (!state.dailyMeta) state.dailyMeta = {};
+      if (!state.visionBoard || typeof state.visionBoard !== 'object') state.visionBoard = { heroImage: '', memo: '' };
       const key = String(dateStr || state.selectedDate || '2027-01-01');
       if (!state.dailyMeta[key] || typeof state.dailyMeta[key] !== 'object') {
         state.dailyMeta[key] = {
@@ -1151,6 +1152,7 @@
           workout: { activity: '', min: '' },
           mood: 0,
           moodCheck: {},
+          idea: '',
           journal: { q1: '', q2: '', q3: '', q4: '', q5: '' }
         };
       }
@@ -1566,12 +1568,12 @@
                           </clipPath>
                         </defs>
                         <!-- Minimalist B&W Cap / Cork -->
-                        <path d="M47 11 L85 11 L82 25 L50 25 Z" fill="#f3f3f0" stroke="#222" stroke-width="1.35" stroke-linejoin="round"/>
+                        <path d="M47 11 L85 11 L82 25 L50 25 Z" fill="#ffffff" stroke="#222" stroke-width="1.35" stroke-linejoin="round"/>
                         <!-- Glass Lip & Neck -->
                         <rect x="41" y="23" width="50" height="6" rx="3" fill="#ffffff" stroke="#222" stroke-width="1.4"/>
                         <!-- Simple Star-Shaped Glass Bottle Outline (no hearts) -->
                         <path d="M45 29 L45 43 C45 54 37 61 20 63 C10 64 8 73 15 80 L25 91 C30 96 29 103 26 114 L23 124 C20 132 28 138 38 136 C49 133 59 131 66 131 C73 131 83 133 94 136 C104 138 112 132 109 124 L106 114 C103 103 102 96 107 91 L117 80 C124 73 122 64 112 63 C95 61 87 54 87 43 L87 29 Z"
-                          fill="#fcfcfa" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>
+                          fill="#ffffff" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>
                         <!-- Monochrome stars clipped cleanly inside bottle -->
                         <g clip-path="url(#rej-jar-clip)">
                           ${jarMarbles}
@@ -1834,41 +1836,116 @@
     function renderYearlyView() {
       ensureExtraState();
       const yrSwitch = `
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div class="flex items-baseline gap-2">
-            <span class="text-xs font-semibold text-[#777]">2027 Roadmap</span>
-            <span class="text-[11px] text-[#aaa]">${state.yearlySubMode === 'plan' ? '12개월 × 31일 한 줄 일정표' : '왼쪽 새해 목표 · 위 루틴 · 가운데 달력 · 아래 월별 목표'}</span>
+        <div class="flex items-center justify-between gap-3 h-9 mb-3.5 pb-2 border-b border-[#f0f0ec] flex-nowrap">
+          <div class="flex items-baseline gap-2.5 shrink-0">
+            <span class="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#222]">2027</span>
+            <span class="text-[11px] text-[#a5a59f] whitespace-nowrap">${state.yearlySubMode === 'plan' ? 'Yearly Map' : (state.yearlySubMode === 'vision' ? 'Vision Board' : 'Annual Overview')}</span>
           </div>
-          <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
-            <button data-yearly-mode="cal" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${state.yearlySubMode === 'cal' ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">연간 달력</button>
-            <button data-yearly-mode="plan" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${state.yearlySubMode === 'plan' ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">연간 계획표</button>
+          <div class="inline-flex items-center gap-5 shrink-0">
+            ${[
+              { id: 'cal', label: '연간 달력', icon: 'calendar' },
+              { id: 'plan', label: '연간 계획표', icon: 'table-2' },
+              { id: 'vision', label: '비전보드', icon: 'custom-map-pin' }
+            ].map(t => `
+              <button data-yearly-mode="${t.id}" class="relative inline-flex items-center gap-1.5 py-1.5 text-[12px] font-medium whitespace-nowrap transition-colors ${state.yearlySubMode === t.id ? 'text-[#111111]' : 'text-[#9a9a94] hover:text-[#333]'}">
+                ${t.icon === 'custom-map-pin'
+                  ? `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0 ${state.yearlySubMode === t.id ? 'text-[#111111]' : 'text-[#a8a8a2]'}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 8c0 3.2-3 6-4.5 7.4-.3.3-.7.3-1 0C11 14 8 11.2 8 8a5 5 0 0 1 10 0Z"></path>
+                      <circle cx="13" cy="8" r="1.7"></circle>
+                      <path d="M8.5 11.5 3 13.5v7l6-2.2 6 2.2 6-2.2v-7l-3.2 1.2"></path>
+                      <path d="M9 18.3v-3.8" stroke-dasharray="1.5 1.8"></path>
+                      <path d="M15 16.7v3.8"></path>
+                      <path d="M5.5 16.8c1.4.4 2.4-.2 3.5-.8" stroke-dasharray="1.4 1.6"></path>
+                    </svg>`
+                  : `<i data-lucide="${t.icon}" class="w-3.5 h-3.5 shrink-0 ${state.yearlySubMode === t.id ? 'text-[#111111]' : 'text-[#a8a8a2]'}"></i>`
+                }
+                <span>${t.label}</span>
+                ${state.yearlySubMode === t.id ? `<span class="absolute left-0 right-0 -bottom-[9px] h-[2px] bg-[#111] rounded-full"></span>` : ''}
+              </button>
+            `).join('')}
           </div>
         </div>
       `;
 
+      if (state.yearlySubMode === 'vision') {
+        const vb = state.visionBoard || { heroImage: '', memo: '' };
+        return `
+          <div class="bg-white border border-[#e6e6e2] rounded-2xl p-4 sm:p-6">
+            ${yrSwitch}
+            <div class="bg-[#fcfcfb] border border-[#efefeb] rounded-xl px-6 py-7 sm:px-12 sm:py-10 flex flex-col gap-6 min-h-[66vh] justify-between">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div class="text-[11px] font-light tracking-[0.22em] text-[#a3a39d]">2027</div>
+                <h2 class="text-[24px] sm:text-[28px] font-semibold tracking-[-0.02em] text-[#181817] leading-tight mt-0.5">Vision Board</h2>
+              </div>
+              <div class="flex items-center gap-3">
+                <input id="vb-file-input" type="file" accept="image/*" class="hidden" />
+                ${vb.heroImage ? `
+                  <button type="button" id="vb-btn-replace" class="text-[11px] text-[#666] hover:text-[#111] underline underline-offset-4 decoration-[#ccc] hover:decoration-[#111] transition-colors">이미지 교체</button>
+                  <button type="button" id="vb-btn-clear" class="text-[11px] text-[#aaa] hover:text-[#333] transition-colors">삭제</button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="flex-1 flex items-center justify-center py-2">
+              ${vb.heroImage ? `
+                <div class="w-full flex items-center justify-center border border-dashed border-[#cfcfca] p-3 sm:p-5 bg-white">
+                  <img src="${vb.heroImage}" alt="2027 Vision Board" class="w-full max-h-[58vh] object-contain block" />
+                </div>
+              ` : `
+                <button type="button" id="vb-btn-upload" class="w-full min-h-[320px] sm:min-h-[400px] border border-dashed border-[#c9c9c4] hover:border-[#666] bg-white/70 hover:bg-white transition-colors flex flex-col items-center justify-center gap-3 p-8 text-center group">
+                  <span class="w-9 h-9 rounded-full border border-[#ccc] group-hover:border-[#111] text-[#666] group-hover:text-[#111] flex items-center justify-center text-lg font-light transition-colors">+</span>
+                  <div class="space-y-1">
+                    <div class="text-[12px] tracking-[0.06em] uppercase text-[#444]">Add Vision Collage</div>
+                    <div class="text-[11px] text-[#a5a59f] font-light">완성한 비전보드 이미지를 여기에 담아두세요</div>
+                  </div>
+                </button>
+              `}
+            </div>
+
+            <div class="space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2 border-b border-[#e5e5e0] pb-1.5">
+                <span class="text-[9.5px] tracking-[0.18em] uppercase text-[#aaa] shrink-0">Keyword</span>
+                <input id="vb-memo-input" type="text" value="${escapeHtml(vb.memo || '')}" placeholder="2027년을 한 줄로 표현한다면..."
+                  class="font-wish flex-1 min-w-0 bg-transparent text-[12.5px] text-[#222] placeholder:text-[#c9c9c3] focus:outline-none sm:pl-3" />
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[9.5px] tracking-[0.16em] uppercase text-[#999] pt-1">
+                <span>2027 Digital Journal</span>
+                <a href="https://ieum-visionboard.pages.dev" target="_blank" rel="noopener noreferrer"
+                  class="text-[#333] hover:text-[#000] underline underline-offset-4 decoration-[#cfcfca] hover:decoration-[#111] transition-colors normal-case tracking-normal text-[11px] font-medium">
+                  이음 비전보드 만들기 ↗
+                </a>
+                <span class="hidden sm:inline">Planner · Vision · Notes</span>
+              </div>
+            </div>
+            </div>
+          </div>
+        `;
+      }
+
       if (state.yearlySubMode === 'plan') {
         const DOW_1 = ['S','M','T','W','T','F','S'];
         const headerCols = MONTHS_EN.map((m, i) => `
-          <th class="sticky top-0 z-10 bg-[#fafaf8] border-b border-r border-[#e4e4e4] px-1.5 py-2 text-[10.5px] font-bold text-[#222] text-left min-w-[96px]">
-            <button data-month="${i}" class="hover:underline">${pad2(i+1)} ${m.slice(0,3).toUpperCase()}</button>
+          <th class="sticky top-0 z-10 bg-white border-b border-[#222] px-1.5 py-1.5 text-[9.5px] font-medium tracking-[0.12em] text-[#333] text-center min-w-[82px]">
+            <button data-month="${i}" class="hover:text-[#000] transition-colors">${m.slice(0,3).toUpperCase()}</button>
           </th>
         `).join('');
         const bodyRows = Array.from({ length: 31 }, (_, dIdx) => {
           const day = dIdx + 1;
           const cells = Array.from({ length: 12 }, (_, mIdx) => {
             const dim = daysInMonth(2027, mIdx);
-            if (day > dim) return `<td class="border-b border-r border-[#efefef] bg-[#f7f7f5]"></td>`;
+            if (day > dim) return `<td class="border-b border-r border-[#ecece8] last:border-r-0 bg-[#efefec]"></td>`;
             const ds = `2027-${pad2(mIdx+1)}-${pad2(day)}`;
             const dow = new Date(2027, mIdx, day).getDay();
             const isWknd = dow === 0 || dow === 6;
             const val = state.annualPlan[ds] || '';
             return `
-              <td class="border-b border-r border-[#ececec] px-1 py-0.5 align-top ${isWknd ? 'bg-[#f8f8f7]' : 'bg-white'}">
-                <div class="flex items-center gap-1">
-                  <span class="text-[9.5px] tabular-nums shrink-0 w-4 ${dow === 0 ? 'font-bold text-[#c95c55]' : dow === 6 ? 'text-[#4b6cb7]' : 'text-[#999]'}">${day}</span>
-                  <span class="text-[8.5px] text-[#bbb] shrink-0 w-2.5">${DOW_1[dow]}</span>
+              <td class="border-b border-r border-[#ededeb] last:border-r-0 px-1 py-0 align-middle bg-white hover:bg-[#fafaf8] transition-colors">
+                <div class="flex items-center gap-0.5 h-[22px]">
+                  <span class="text-[8.5px] tabular-nums shrink-0 w-3.5 text-center ${isWknd ? 'font-semibold text-[#555]' : 'text-[#b5b5af]'}">${day}</span>
+                  <span class="text-[7.5px] shrink-0 w-2.5 text-center ${isWknd ? 'font-medium text-[#777]' : 'text-[#cecec8]'}">${DOW_1[dow]}</span>
                   <input data-annual-plan-date="${ds}" type="text" value="${escapeHtml(val)}" placeholder=""
-                    class="w-full min-w-0 bg-transparent text-[10.5px] text-[#111] focus:outline-none focus:bg-[#f2f2f2] rounded px-0.5 py-0.5" />
+                    class="w-full min-w-0 bg-transparent text-[9.5px] text-[#222] focus:outline-none px-0.5 py-0 leading-none" />
                 </div>
               </td>
             `;
@@ -1877,13 +1954,27 @@
         }).join('');
 
         return `
-          <div class="bg-white border border-[#e8e8e4] rounded-2xl p-4 sm:p-5">
+          <div class="bg-white border border-[#e6e6e2] rounded-2xl p-4 sm:p-6">
             ${yrSwitch}
-            <div class="overflow-x-auto custom-scroll border-t border-l border-[#e4e4e4] rounded-xl">
-              <table class="w-full border-collapse min-w-[1160px]">
-                <thead><tr>${headerCols}</tr></thead>
-                <tbody>${bodyRows}</tbody>
-              </table>
+            <div class="flex flex-col xl:flex-row gap-5 pt-1 items-stretch">
+              <!-- Editorial Left Sidebar matching Hina's Yearly Map -->
+              <div class="xl:w-[132px] shrink-0 flex flex-row xl:flex-col justify-between items-end xl:items-center text-center py-1 px-1">
+                <div>
+                  <div class="text-[11px] font-light tracking-[0.06em] text-[#555]">Yearly Map</div>
+                  <div class="text-[36px] font-semibold tracking-[-0.03em] text-[#111] leading-none mt-0.5">2027</div>
+                  <div class="text-[9px] italic text-[#999] mt-1.5 font-serif">A year at a glance.</div>
+                </div>
+                <div class="hidden xl:flex flex-col w-full gap-4 pb-1">
+                  ${Array.from({ length: 6 }, () => `<div class="h-[1px] w-full bg-[#e6e6e2]"></div>`).join('')}
+                </div>
+              </div>
+              <!-- Ultra-clean Hairline 12-Month Grid -->
+              <div class="flex-1 min-w-0 overflow-x-auto custom-scroll">
+                <table class="w-full border-collapse min-w-[980px] border-t border-b border-[#222]">
+                  <thead><tr>${headerCols}</tr></thead>
+                  <tbody>${bodyRows}</tbody>
+                </table>
+              </div>
             </div>
           </div>
         `;
@@ -2050,7 +2141,7 @@
       }).join('');
 
       return `
-        <div class="bg-white border border-[#e5e5e0] rounded-2xl p-3 sm:p-5">
+        <div class="bg-white border border-[#e6e6e2] rounded-2xl p-4 sm:p-6">
           ${yrSwitch}
           <div class="flex flex-col lg:flex-row gap-4 items-stretch">
             <!-- LEFT: 2027 + New Year Goals List -->
@@ -3699,10 +3790,17 @@
                       <button data-task-filter="${f.id}" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium ${state.taskFilter === f.id ? 'bg-[#f0f0ec] text-[#111111] font-semibold' : 'text-[#888] hover:bg-[#f6f6f3]'}">${f.label}</button>
                     `).join('')}
                   </div>
-                  <div class="flex items-center gap-1">
-                    <button id="btn-expand-all" class="px-2 py-0.5 rounded-md text-[10px] font-medium text-[#666] hover:bg-[#f0f0ea]">모두 펼치기</button>
-                    <button id="btn-collapse-all" class="px-2 py-0.5 rounded-md text-[10px] font-medium text-[#666] hover:bg-[#f0f0ea]">접기</button>
-                  </div>
+                  ${(() => {
+                    const checkExp = (arr) => (arr || []).some(t => t && Array.isArray(t.children) && t.children.length > 0 && (t.expanded !== false || checkExp(t.children)));
+                    const anyOpen = checkExp(tasks);
+                    return `
+                      <button id="btn-toggle-expand-all" data-next-expanded="${anyOpen ? '0' : '1'}" type="button"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-medium text-[#555] hover:bg-[#f0f0ea] transition-colors">
+                        <span class="text-[#999] text-[10px] leading-none">└</span>
+                        <span>${anyOpen ? '모두 접기' : '모두 펼치기'}</span>
+                        <span class="text-[#111] text-[8px] leading-none">${anyOpen ? '▲' : '▼'}</span>
+                      </button>`;
+                  })()}
                 </div>
                 <div class="flex items-center gap-1.5 mt-2 border-b border-[#efefef] focus-within:border-[#bbb] pb-1 transition-colors">
                   <svg class="w-3 h-3 text-[#c4c4be] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg>
@@ -3815,6 +3913,18 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
+              ${(() => {
+                const wkWaterDs = state.selectedDate;
+                const wkWaterMl = Number((state.dailyMeta && state.dailyMeta[wkWaterDs] && state.dailyMeta[wkWaterDs].waterMl) || 0);
+                const hasWater = wkWaterMl > 0;
+                return `
+                  <button id="btn-wk-water-pop" data-water-date="${wkWaterDs}" type="button"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border transition-colors text-[11px] font-medium ${hasWater ? 'border-[#cfe4f2] bg-[#f4f9fd] text-[#357299]' : 'border-[#e5e5e0] bg-white text-[#666] hover:border-[#111] hover:text-[#111]'}"
+                    title="오늘 물 기록 (250 / 500 / 1000 / 2000 ml)">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="${hasWater ? '#cde6f7' : 'none'}" stroke="${hasWater ? '#4a8cb5' : 'currentColor'}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                    <span class="tabular-nums text-[10.5px]">${hasWater ? `${wkWaterMl}ml` : ''}</span>
+                  </button>`;
+              })()}
               <button id="wk-backlog-open" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#e5e5e0] bg-white text-[#444] hover:bg-[#111] hover:text-white hover:border-[#111] text-[11px] font-medium transition-colors" title="이번 주 밀린 할 일 모아보기">
                 <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="8" r="2"/><line x1="11" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="13" y2="16"/><circle cx="18" cy="16" r="2"/></svg>
                 <span>밀린 할 일</span>
@@ -4056,14 +4166,35 @@
               </div>
             </div>
 
-            <!-- Center Ruled Diary -->
+            <!-- Center Ruled Diary + Collapsible Cornell-Note IDEA Section -->
             <div class="p-5 sm:p-6 bg-white flex flex-col">
               <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#e4e4e0]">
                 <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222]">Diary</div>
                 <span class="text-[10.5px] text-[#888]">자동 저장</span>
               </div>
-              <textarea id="diary-textarea" data-date="${curDate}" rows="16" placeholder="오늘의 기록을 자유롭게 적어보세요..."
-                class="font-wish w-full flex-1 diary-lines px-1 py-0 text-[14px] text-[#111] placeholder:text-[#c8c8c2] bg-transparent border-none focus:outline-none resize-y min-h-[480px]">${escapeHtml(state.diary[curDate] || '')}</textarea>
+              <textarea id="diary-textarea" data-date="${curDate}" rows="14" placeholder="오늘의 기록을 자유롭게 적어보세요..."
+                class="font-wish w-full flex-1 diary-lines px-1 py-0 text-[14px] text-[#111] placeholder:text-[#c8c8c2] bg-transparent border-none focus:outline-none resize-y min-h-[380px]">${escapeHtml(state.diary[curDate] || '')}</textarea>
+              ${(() => {
+                const ideaText = String(dm.idea || '');
+                const ideaOpen = !!(ideaText.trim() || (state.diaryIdeaOpenDates && state.diaryIdeaOpenDates[curDate]));
+                return `
+                  <div class="mt-3 pt-2.5 border-t ${ideaOpen ? 'border-[#cfcfca]' : 'border-dashed border-[#e4e4e0]'}">
+                    <button type="button" id="btn-toggle-diary-idea" data-idea-date="${curDate}"
+                      class="w-full flex items-center justify-between text-left group">
+                      <span class="inline-flex items-center gap-1.5">
+                        <span class="text-[11px] font-semibold tracking-wider uppercase ${ideaOpen ? 'text-[#222]' : 'text-[#a5a59f] group-hover:text-[#333]'} transition-colors">Idea</span>
+                        ${!ideaOpen ? `<span class="text-[10px] text-[#c4c4be] group-hover:text-[#888] transition-colors">· 아이디어 · 중요 메모</span>` : ''}
+                      </span>
+                      <span class="text-[10.5px] text-[#aaa] group-hover:text-[#222] transition-colors leading-none">${ideaOpen ? '접기 ▲' : '+ 펼치기'}</span>
+                    </button>
+                    ${ideaOpen ? `
+                      <textarea id="diary-idea-textarea" data-idea-date="${curDate}" rows="4"
+                        placeholder="번뜩이는 업무 아이디어, 중요한 약속, 꼭 기억할 것..."
+                        class="font-wish w-full diary-lines px-1 py-0 mt-1.5 text-[14px] text-[#111] placeholder:text-[#c8c8c2] bg-transparent border-none focus:outline-none resize-y min-h-[112px]">${escapeHtml(ideaText)}</textarea>
+                    ` : ''}
+                  </div>
+                `;
+              })()}
             </div>
 
             <!-- Right Mood & 3-Minute Journal -->
@@ -6030,6 +6161,51 @@
           render();
         });
       });
+      // Vision Board handlers (compressed resize so localStorage stays happy)
+      const vbFile = document.getElementById('vb-file-input');
+      if (vbFile) {
+        document.getElementById('vb-btn-upload')?.addEventListener('click', () => vbFile.click());
+        document.getElementById('vb-btn-replace')?.addEventListener('click', () => vbFile.click());
+        document.getElementById('vb-btn-clear')?.addEventListener('click', () => {
+          ensureExtraState();
+          state.visionBoard.heroImage = '';
+          saveState();
+          render();
+        });
+        vbFile.addEventListener('change', (ev) => {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (re) => {
+            const img = new Image();
+            img.onload = () => {
+              const maxW = 1400;
+              const scale = img.width > maxW ? (maxW / img.width) : 1;
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              ensureExtraState();
+              state.visionBoard.heroImage = canvas.toDataURL('image/jpeg', 0.82);
+              saveState();
+              render();
+            };
+            img.src = re.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      const vbMemo = document.getElementById('vb-memo-input');
+      if (vbMemo) {
+        vbMemo.addEventListener('input', () => {
+          ensureExtraState();
+          state.visionBoard.memo = vbMemo.value;
+          saveState();
+        });
+      }
       document.querySelectorAll('[data-annual-plan-date]').forEach(el => {
         el.addEventListener('input', () => {
           ensureExtraState();
@@ -7793,7 +7969,8 @@
           ov.querySelector('[data-wp-go-daily]')?.addEventListener('click', () => {
             ov.remove();
             state.selectedDate = wds;
-            state.viewMode = 'daily';
+            state.view = 'weekly';
+            state.weeklySubMode = 'day';
             saveState();
             render();
           });
@@ -9213,6 +9390,61 @@
       if (btnOpenRej) {
         btnOpenRej.addEventListener('click', () => openRejectionModal(btnOpenRej.dataset.rejDate || state.selectedDate));
       }
+      const btnWkWater = document.getElementById('btn-wk-water-pop');
+      if (btnWkWater) {
+        btnWkWater.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          document.querySelectorAll('.wk-water-popover').forEach(x => x.remove());
+          const dStr = btnWkWater.dataset.waterDate || state.selectedDate;
+          const dm = getDailyMeta(dStr);
+          const curMl = Number(dm.waterMl || 0);
+          const rect = btnWkWater.getBoundingClientRect();
+          const pop = document.createElement('div');
+          pop.className = 'wk-water-popover fixed z-[10055] w-[204px] bg-white border border-[#e4e4e0] rounded-2xl shadow-lg p-3 space-y-2.5';
+          const leftPos = Math.max(12, Math.min(window.innerWidth - 216, rect.right - 204));
+          const topPos = Math.min(window.innerHeight - 140, rect.bottom + 8);
+          pop.style.left = leftPos + 'px';
+          pop.style.top = topPos + 'px';
+          pop.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-[10.5px] font-semibold text-[#333] inline-flex items-center gap-1">
+                <svg class="w-3 h-3 text-[#4a8cb5]" viewBox="0 0 24 24" fill="#cde6f7" stroke="#4a8cb5" stroke-width="1.6"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                오늘 물
+              </span>
+              <span id="wk-water-lbl" class="text-[10.5px] tabular-nums text-[#357299] font-semibold">${curMl} <span class="text-[#999] font-normal">/ 2000</span></span>
+            </div>
+            <div class="grid grid-cols-4 gap-1">
+              ${[250, 500, 1000, 2000].map(v => `
+                <button type="button" data-wk-wadd="${v}" class="py-1.5 rounded-lg bg-[#f4f9fd] hover:bg-[#dceefa] text-[#2d6d94] text-[10px] font-semibold tabular-nums transition-colors">+${v === 1000 ? '1L' : (v === 2000 ? '2L' : v)}</button>
+              `).join('')}
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-[#f2f2ee]">
+              <button type="button" data-wk-wadd="-500" class="px-2 py-0.5 rounded text-[10px] text-[#888] hover:text-[#111] hover:bg-[#f4f4f2]">−500</button>
+              <button type="button" id="wk-water-reset" class="px-2 py-0.5 rounded text-[10px] text-[#aaa] hover:text-[#444] hover:bg-[#f4f4f2]">초기화</button>
+            </div>
+          `;
+          document.body.appendChild(pop);
+          const closePop = (e) => {
+            if (e && (pop.contains(e.target) || btnWkWater.contains(e.target))) return;
+            pop.remove();
+            document.removeEventListener('pointerdown', closePop, true);
+          };
+          setTimeout(() => document.addEventListener('pointerdown', closePop, true), 0);
+          const applyMl = (nextMl) => {
+            const safe = Math.max(0, nextMl);
+            dm.waterMl = safe;
+            saveState();
+            pop.remove();
+            document.removeEventListener('pointerdown', closePop, true);
+            showToast(`물 기록 저장됨 · ${safe} ml`);
+            render(true);
+          };
+          pop.querySelectorAll('[data-wk-wadd]').forEach(b => {
+            b.addEventListener('click', () => applyMl(Number(dm.waterMl || 0) + Number(b.dataset.wkWadd)));
+          });
+          pop.querySelector('#wk-water-reset')?.addEventListener('click', () => applyMl(0));
+        });
+      }
       const btnChartAddRej = document.getElementById('btn-chart-add-rejection');
       if (btnChartAddRej) {
         btnChartAddRej.addEventListener('click', () => openRejectionModal(btnChartAddRej.dataset.rejDate || state.selectedDate));
@@ -9347,11 +9579,14 @@
         });
       }
 
-      // Expand / Collapse all
-      const btnExpAll = document.getElementById('btn-expand-all');
-      if (btnExpAll) btnExpAll.addEventListener('click', () => { setExpandedAll(getTaskList('daily', state.selectedDate), true); saveState(); render(true); });
-      const btnColAll = document.getElementById('btn-collapse-all');
-      if (btnColAll) btnColAll.addEventListener('click', () => { setExpandedAll(getTaskList('daily', state.selectedDate), false); saveState(); render(true); });
+      // Single smart toggle button: Expand / Collapse all
+      const btnTogExpAll = document.getElementById('btn-toggle-expand-all');
+      if (btnTogExpAll) btnTogExpAll.addEventListener('click', () => {
+        const nextVal = btnTogExpAll.dataset.nextExpanded === '1';
+        setExpandedAll(getTaskList('daily', state.selectedDate), nextVal);
+        saveState();
+        render(true);
+      });
 
       // Carry over incomplete tasks to next day (prevent duplicates!)
       const btnCarry = document.getElementById('btn-carry-over');
@@ -9387,6 +9622,35 @@
       }
 
       // Diary autosave
+      const btnToggleIdea = document.getElementById('btn-toggle-diary-idea');
+      if (btnToggleIdea) {
+        btnToggleIdea.addEventListener('click', () => {
+          const dStr = btnToggleIdea.dataset.ideaDate;
+          if (!state.diaryIdeaOpenDates || typeof state.diaryIdeaOpenDates !== 'object') state.diaryIdeaOpenDates = {};
+          const dmNow = getDailyMeta(dStr);
+          const isCurrentlyOpen = !!(String(dmNow.idea || '').trim() || state.diaryIdeaOpenDates[dStr]);
+          if (isCurrentlyOpen && !String(dmNow.idea || '').trim()) {
+            state.diaryIdeaOpenDates[dStr] = false;
+          } else if (isCurrentlyOpen) {
+            state.diaryIdeaOpenDates[dStr] = false;
+            btnToggleIdea.closest('div')?.querySelector('#diary-idea-textarea')?.classList.toggle('hidden');
+            return;
+          } else {
+            state.diaryIdeaOpenDates[dStr] = true;
+          }
+          saveState();
+          render();
+          if (!isCurrentlyOpen) setTimeout(() => document.getElementById('diary-idea-textarea')?.focus(), 20);
+        });
+      }
+      const ideaTa = document.getElementById('diary-idea-textarea');
+      if (ideaTa) {
+        ideaTa.addEventListener('input', () => {
+          const dmNow = getDailyMeta(ideaTa.dataset.ideaDate);
+          dmNow.idea = ideaTa.value;
+          saveState();
+        });
+      }
       const dt = document.getElementById('diary-textarea');
       if (dt) {
         dt.addEventListener('input', () => {
@@ -10318,15 +10582,23 @@
       setMemoOpen(willOpen);
       if (willOpen) document.getElementById('bm-note').focus();
     });
-    function persistEditingBlock(forceSaveIfEmpty = false) {
-      if (!editingBlock) return;
+    function hasTimeOverlap(dateKey, startMin, endMin, excludeId = null) {
+      const arr = state.timeBlocks[dateKey] || [];
+      return arr.some(b => b && b.id !== excludeId && b.startMin < endMin && b.endMin > startMin);
+    }
+    function persistEditingBlock(forceSaveIfEmpty = false, notifyOverlap = false) {
+      if (!editingBlock) return false;
       const rawTitle = document.getElementById('bm-title').value.trim();
       const startMin = Number(document.getElementById('bm-start').value);
       const endMin = Math.max(startMin + 10, Number(document.getElementById('bm-end').value));
       const note = document.getElementById('bm-note').value.trim();
-      if (!editingBlock.id && !rawTitle && !note && !forceSaveIfEmpty) return;
-      const title = rawTitle || getCat(editingBlock.cat).label;
+      if (!editingBlock.id && !rawTitle && !note && !forceSaveIfEmpty) return true;
       const dateKey = state.selectedDate;
+      if (hasTimeOverlap(dateKey, startMin, endMin, editingBlock.id || null)) {
+        if (notifyOverlap) showToast('이미 일정이 있는 시간대예요! 다른 시간으로 옮겨주세요.');
+        return false;
+      }
+      const title = rawTitle || getCat(editingBlock.cat).label;
       if (!state.timeBlocks[dateKey]) state.timeBlocks[dateKey] = [];
       if (editingBlock.id) {
         const idx = state.timeBlocks[dateKey].findIndex(x => x.id === editingBlock.id);
@@ -10338,9 +10610,10 @@
         document.getElementById('bm-delete').classList.remove('hidden');
       }
       saveState();
+      return true;
     }
     const saveAndCloseBlockModal = () => {
-      persistEditingBlock(true);
+      if (!persistEditingBlock(true, true)) return;
       closeBlockModal();
       render(true);
     };
@@ -10348,7 +10621,7 @@
       document.getElementById(fid).addEventListener('input', () => persistEditingBlock(false));
     });
     ['bm-start', 'bm-end'].forEach(fid => {
-      document.getElementById(fid).addEventListener('change', () => persistEditingBlock(true));
+      document.getElementById(fid).addEventListener('change', () => persistEditingBlock(true, true));
     });
     document.getElementById('bm-title').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); saveAndCloseBlockModal(); }
