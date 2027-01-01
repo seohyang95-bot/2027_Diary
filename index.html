@@ -1321,7 +1321,7 @@
         `;
       }).join('');
 
-      const subTab = state.reviewSubTab === 'rejection' ? 'rejection' : 'kpt';
+      const subTab = ['kpt', 'rejection', 'health'].includes(state.reviewSubTab) ? state.reviewSubTab : 'kpt';
       if (!Array.isArray(state.rejections)) state.rejections = [];
       const totalRejAll = state.rejections.length;
       const pctRejAll = Math.min(100, Math.round((totalRejAll / 1000) * 1000) / 10);
@@ -1330,89 +1330,321 @@
         ? state.rejections.slice()
         : state.rejections.filter(r => dateSet.has(r.date));
 
+      const renderSubTabs = () => `
+        <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
+          <button data-review-subtab="kpt" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${subTab === 'kpt' ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">KPT</button>
+          <button data-review-subtab="rejection" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${subTab === 'rejection' ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">개구리 · 거절 <span class="text-[10px] text-[#999] tabular-nums ml-0.5">${totalRejAll}</span></button>
+          <button data-review-subtab="health" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${subTab === 'health' ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">건강</button>
+        </div>
+      `;
+      const renderRangeTabs = () => `
+        <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
+          ${[
+            { id: 'week', label: '주간' },
+            { id: 'month', label: '월간' },
+            { id: 'year', label: '연간' }
+          ].map(tab => `
+            <button data-kpt-range="${tab.id}" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === tab.id ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">${tab.label}</button>
+          `).join('')}
+        </div>
+      `;
+
+      // ---------------- TAB 2: 개구리 · 거절 (50/50 split + Marble Jar!) ----------------
       if (subTab === 'rejection') {
-        const rowsHtml = filteredRej.length
-          ? filteredRej.map((r) => {
-              const globalNo = state.rejections.indexOf(r) + 1;
-              const dt = parseDateStr(r.date);
-              const dowShort = DAYS_KO[dt.getDay()];
-              const dLabel = `${dt.getMonth()+1}/${dt.getDate()} (${dowShort})`;
+        const frogMap = state.dailyFrog || {};
+        const frogs = [];
+        dateList.forEach(dStr => {
+          const fg = frogMap[dStr];
+          if (fg && (fg.text || '').trim()) {
+            const dt = parseDateStr(dStr);
+            const dowShort = DAYS_KO[dt.getDay()];
+            const lbl = mode === 'year'
+              ? `${dt.getMonth()+1}/${dt.getDate()} (${dowShort})`
+              : `${dt.getMonth()+1}/${dt.getDate()} (${dowShort})`;
+            frogs.push({ dStr, label: lbl, text: fg.text.trim(), done: !!fg.done, note: (fg.note || '').trim() });
+          }
+        });
+        frogs.reverse(); // Newest first
+        const eatenCount = frogs.filter(f => f.done).length;
+
+        const frogListHtml = frogs.length
+          ? frogs.map(f => `
+              <button type="button" data-kpt-jump="${f.dStr}"
+                class="w-full text-left flex items-start gap-2.5 px-3 py-2.5 rounded-xl border border-[#ecece8] hover:border-[#bbb] bg-white transition-colors">
+                <span class="mt-0.5 w-3.5 h-3.5 rounded-full shrink-0 flex items-center justify-center ${f.done ? 'bg-[#111] text-white' : 'border border-[#cfcfca]'}">
+                  ${f.done ? '<svg class="w-2 h-2" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.3 6.5-7"/></svg>' : ''}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[10px] text-[#999] tabular-nums">${f.label}${f.done ? ' · 꿀꺽!' : ''}</div>
+                  <div class="font-wish text-[12px] leading-snug break-words ${f.done ? 'text-[#888] line-through' : 'text-[#222]'}">${escapeHtml(f.text)}</div>
+                  ${f.note ? `<div class="font-wish text-[10.5px] text-[#777] mt-0.5">└ ${escapeHtml(f.note)}</div>` : ''}
+                </div>
+              </button>
+            `).join('')
+          : `<div class="py-10 text-center text-[11.5px] text-[#bbb] font-wish border border-dashed border-[#e6e6e2] rounded-xl">이 기간에 기록된 개구리가 없어요</div>`;
+
+        // Rejection marble jar SVG (1000 max, draws cute marbles filling from bottom!)
+        const jarMarbles = (() => {
+          const visualCount = totalRejAll === 0 ? 0 : Math.min(80, Math.max(1, Math.round((totalRejAll / 1000) * 80)));
+          const palette = ['#222222', '#555550', '#888882', '#3d3d3a', '#a6a69e'];
+          const cols = 8;
+          const out = [];
+          for (let i = 0; i < visualCount; i++) {
+            const row = Math.floor(i / cols);
+            const col = i % cols;
+            const cx = 19 + col * 11.7 + ((row % 2) * 3.5 - 1.75);
+            const cy = 148 - row * 11.2;
+            const fill = palette[(i * 7 + row) % palette.length];
+            out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.9" fill="${fill}" opacity="0.88"/><circle cx="${(cx-1.3).toFixed(1)}" cy="${(cy-1.3).toFixed(1)}" r="1.2" fill="#ffffff" opacity="0.5"/>`);
+          }
+          return out.join('');
+        })();
+
+        // Newest-first rejection list with black numbered tags (1, 2, 3...)
+        const rejOrdered = filteredRej.slice().map((r, i) => ({ ...r, num: state.rejections.indexOf(r) + 1 })).reverse();
+        const rejRowsHtml = rejOrdered.length
+          ? rejOrdered.map(r => {
+              const dt = r.date ? parseDateStr(r.date) : null;
+              const lbl = dt ? `${dt.getMonth()+1}/${dt.getDate()}` : (r.date || '');
               return `
-                <div class="group flex items-center gap-3 px-3 py-2 border-b border-[#efefef] last:border-b-0 hover:bg-white transition-colors">
-                  <span class="w-11 shrink-0 text-[11px] font-semibold text-[#888] tabular-nums">#${globalNo}</span>
-                  <button type="button" data-jump-date="${r.date}" class="w-20 shrink-0 text-left text-[11px] font-medium text-[#666] hover:text-[#111] tabular-nums">${dLabel}</button>
-                  <span class="font-wish flex-1 min-w-0 text-[12.5px] text-[#222] break-words">${escapeHtml(r.text)}</span>
-                  <span class="text-[9.5px] font-medium text-[#999] bg-[#f4f4f1] px-1.5 py-0.5 rounded shrink-0 tabular-nums">+1 EXP</span>
-                  <button type="button" data-rej-del="${r.id}" class="opacity-0 group-hover:opacity-100 text-[12px] text-[#ccc] hover:text-[#111] px-1 shrink-0 transition-opacity" title="삭제">×</button>
+                <div class="flex items-start gap-2 py-2 border-b border-[#f0f0ec] last:border-b-0">
+                  <span class="shrink-0 min-w-[20px] h-5 px-1.5 rounded-md bg-[#111] text-white text-[10px] font-semibold tabular-nums flex items-center justify-center leading-none mt-0.5">${r.num}</span>
+                  <div class="min-w-0 flex-1">
+                    <div class="font-wish text-[12px] text-[#222] leading-snug break-words">${escapeHtml(r.text || r.title || '(내용 없음)')}</div>
+                    ${lbl ? `<div class="text-[9.5px] text-[#999] tabular-nums mt-0.5">${lbl}</div>` : ''}
+                  </div>
                 </div>
               `;
             }).join('')
-          : `<div class="py-12 text-center text-xs text-[#bbb]">아직 기록된 거절이 없어요. 거절당할 때마다 경험치를 쌓아보세요!</div>`;
+          : `<div class="py-10 text-center text-[11.5px] text-[#bbb] font-wish">아직 기록된 거절이 없어요<br/>데일리 <strong>거절 +1</strong> 버튼으로 구슬을 채워보세요!</div>`;
 
         return `
           <div class="space-y-4">
             <div class="bg-white border border-[#e6e6e6] rounded-2xl p-4 sm:p-5 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 class="text-base sm:text-lg font-bold text-[#111] tracking-tight">거절 1,000번 챌린지</h2>
-                  <p class="text-[11.5px] text-[#888] mt-0.5">${periodLabel} · ${filteredRej.length}건 · 전체 누적 ${totalRejAll}/1,000건</p>
+                  <h2 class="text-base sm:text-lg font-bold text-[#111] tracking-tight">개구리 · 거절 1,000</h2>
+                  <p class="text-[11.5px] text-[#888] mt-0.5">${periodLabel} · 가장 먼저 해치운 일 & 용기낸 기록</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
-                    <button data-review-subtab="kpt" class="px-3 py-1 rounded-md text-xs font-medium transition-colors text-[#888] hover:text-[#333]">KPT · 개구리</button>
-                    <button data-review-subtab="rejection" class="px-3 py-1 rounded-md text-xs font-medium transition-colors bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">거절 1,000</button>
+                  ${renderSubTabs()}
+                  ${renderRangeTabs()}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+                <!-- LEFT 50%: Eat the Frog (horizontal stacked list) -->
+                <div class="border border-[#e6e6e2] rounded-2xl p-4 flex flex-col gap-3 bg-white">
+                  <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#efefef]">
+                    <div class="flex items-center gap-2">
+                      <svg class="w-4 h-4 shrink-0 text-[#111]" viewBox="0 0 32 24" fill="currentColor" aria-hidden="true"><path d="M24.8 18.6c.4-2.1 1.6-4.2 1.6-6.2 0-1.9-1.1-3.1-2.5-3.1-1.3 0-2.5 1.3-3.5 3.1-.5-2.6-2.4-4.7-5.5-5.6-.8-.2-1.9-.6-2.8-1.4-.9-.8-1.9-1.6-3.3-1.4-1.3.2-2.2 1.1-2.6 2.1-1.1.3-2.3.9-2.8 1.9-.6 1.2.1 2.7 1.3 3.4 1.2.7 2.8.8 4.4.8-1.2 1.5-2.1 3.2-2.5 4.9H3.9c-.6 0-1 .4-1 1s.4 1 1 1h3.6c.5 0 .9-.3 1-.8.4-1.6 1.2-3 2.3-4.1.6.9 1.4 1.6 2.4 2.1l-1.9 2.9c-.3.5-.2 1.1.3 1.4.2.1.4.2.5.2.3 0 .7-.2.8-.5l2.2-3.3c1.6.4 3.4.3 5-.2-.5.8-.9 1.6-1.2 2.4-.2.5.1 1.1.6 1.3.1.1.3.1.4.1.4 0 .8-.3.9-.7.6-1.5 1.6-2.9 2.9-3.9l1.1 3.3c.2.4.6.7 1 .7.1 0 .2 0 .3-.1.5-.2.8-.8.6-1.3l-1.3-3.8c.8-.5 1.5-1.1 1.9-1.9.5-1 .6-2.1.4-3.1-.1-.5-.5-.9-1-.9h-.2c-.6 0-1 .4-1 1 0 .8-.2 1.5-.6 2.1-.4.6-1.1 1.1-1.8 1.4z"/></svg>
+                      <span class="relative inline-flex items-center px-2.5 py-1 rounded-full bg-[#111] text-white text-[11px] font-medium leading-none">
+                        <span class="absolute -left-[3px] top-1/2 -translate-y-1/2 w-[5px] h-[5px] bg-[#111] rotate-45"></span>
+                        오늘의 개구리 ${eatenCount}마리 해치웠어요
+                      </span>
+                    </div>
+                    <span class="text-[10.5px] font-medium text-[#888] tabular-nums shrink-0">${eatenCount} / ${frogs.length}</span>
                   </div>
-                  <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
-                    ${[
-                      { id: 'week', label: '주간' },
-                      { id: 'month', label: '월간' },
-                      { id: 'year', label: '연간' }
-                    ].map(tab => `
-                      <button data-kpt-range="${tab.id}" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === tab.id ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">${tab.label}</button>
-                    `).join('')}
+                  <div class="space-y-2 max-h-[360px] overflow-y-auto custom-scroll pr-1">
+                    ${frogListHtml}
+                  </div>
+                </div>
+
+                <!-- RIGHT 50%: Rejection 1,000 Glass Marble Jar + Scrollable Numbered List -->
+                <div class="border border-[#e6e6e2] rounded-2xl p-4 flex flex-col gap-3 bg-white">
+                  <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#efefef]">
+                    <div class="flex items-center gap-2">
+                      <svg class="w-4 h-4 shrink-0 text-[#111]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+                      <span class="relative inline-flex items-center px-2.5 py-1 rounded-full bg-[#111] text-white text-[11px] font-medium leading-none">
+                        <span class="absolute -left-[3px] top-1/2 -translate-y-1/2 w-[5px] h-[5px] bg-[#111] rotate-45"></span>
+                        거절 구슬 ${totalRejAll} / 1,000
+                      </span>
+                    </div>
+                    <span class="text-[10.5px] font-medium text-[#888] tabular-nums shrink-0">${pctRejAll}%</span>
+                  </div>
+                  <div class="flex items-stretch gap-3 min-h-0 flex-1">
+                    <!-- Glass Marble Jar SVG -->
+                    <div class="shrink-0 w-[124px] flex flex-col items-center justify-center">
+                      <svg viewBox="0 0 120 164" class="w-[116px] h-[160px]" aria-label="거절 구슬 병">
+                        <!-- Bottle Neck -->
+                        <rect x="36" y="6" width="48" height="12" rx="4" fill="#fafaf8" stroke="#222" stroke-width="1.6"/>
+                        <rect x="42" y="18" width="36" height="14" fill="#ffffff" stroke="#222" stroke-width="1.4"/>
+                        <!-- Jar Body -->
+                        <path d="M20 38 Q20 30 34 30 L86 30 Q100 30 100 38 L104 146 Q104 156 90 156 L30 156 Q16 156 16 146 Z" fill="#fcfcfa" stroke="#222" stroke-width="1.6"/>
+                        <!-- Tick lines (200, 400, 600, 800) -->
+                        <line x1="22" y1="58" x2="98" y2="58" stroke="#e4e4df" stroke-dasharray="3 3" stroke-width="1"/>
+                        <line x1="21" y1="84" x2="99" y2="84" stroke="#e4e4df" stroke-dasharray="3 3" stroke-width="1"/>
+                        <line x1="20" y1="110" x2="100" y2="110" stroke="#e4e4df" stroke-dasharray="3 3" stroke-width="1"/>
+                        <line x1="19" y1="134" x2="101" y2="134" stroke="#e4e4df" stroke-dasharray="3 3" stroke-width="1"/>
+                        <!-- Marbles -->
+                        ${jarMarbles}
+                        <!-- Subtle glass highlight -->
+                        <path d="M28 42 L26 140" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+                      </svg>
+                      <span class="text-[9.5px] text-[#999] mt-1 tabular-nums">기간 내 ${filteredRej.length}건 · 최신순</span>
+                    </div>
+                    <!-- Scrollable Numbered Rejection List -->
+                    <div class="flex-1 min-w-0 max-h-[340px] overflow-y-auto custom-scroll pr-1">
+                      ${rejRowsHtml}
+                    </div>
                   </div>
                 </div>
               </div>
-
-              <div class="grid grid-cols-3 gap-2.5">
-                <div class="p-3 rounded-xl bg-white border border-[#efefef]">
-                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#888]">누적 거절</div>
-                  <div class="text-xl font-bold text-[#111] tabular-nums mt-0.5">${totalRejAll}<span class="text-xs font-normal text-[#999] ml-0.5">/ 1,000</span></div>
-                </div>
-                <div class="p-3 rounded-xl bg-white border border-[#efefef]">
-                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#888]">달성률</div>
-                  <div class="text-xl font-bold text-[#111] tabular-nums mt-0.5">${pctRejAll}<span class="text-xs font-normal text-[#999] ml-0.5">%</span></div>
-                </div>
-                <div class="p-3 rounded-xl bg-white border border-[#efefef]">
-                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#888]">남은 거절</div>
-                  <div class="text-xl font-bold text-[#111] tabular-nums mt-0.5">${Math.max(0, 1000 - totalRejAll)}<span class="text-xs font-normal text-[#999] ml-0.5">번</span></div>
-                </div>
-              </div>
-
-              <div class="w-full h-2 rounded-full bg-[#f0f0ec] overflow-hidden">
-                <div class="h-full bg-[#656565] transition-all" style="width:${pctRejAll}%;"></div>
-              </div>
-
-              <form id="form-add-rejection" data-rej-date="${state.selectedDate}" class="flex items-center gap-2">
-                <input id="input-daily-rejection" type="text" placeholder="거절 기록 바로 추가 (${state.selectedDate})..."
-                  class="font-wish flex-1 min-w-0 px-3 py-2 text-[12.5px] border border-[#deded9] rounded-xl bg-white focus:bg-white focus:outline-none focus:border-[#656565]" />
-                <button type="submit" class="px-4 py-2 rounded-xl bg-[#656565] hover:bg-[#444] text-white text-xs font-semibold shrink-0 transition-colors">+ 거절 EXP</button>
-              </form>
-            </div>
-
-            <div class="bg-white border border-[#e6e6e6] rounded-2xl overflow-hidden">
-              <div class="flex items-center gap-3 px-3 py-2 border-b border-[#e6e6e6] bg-white text-[10px] font-semibold text-[#888]">
-                <span class="w-11 shrink-0">번호</span>
-                <span class="w-20 shrink-0">날짜</span>
-                <span class="flex-1">거절 내용</span>
-                <span class="shrink-0">EXP</span>
-              </div>
-              <div class="max-h-[560px] overflow-y-auto custom-scroll">${rowsHtml}</div>
             </div>
           </div>
         `;
       }
 
+      // ---------------- TAB 3: 건강 리뷰 (Prototype: Sleep/Mood/Water/Squat/Meals) ----------------
+      if (subTab === 'health') {
+        const metaMap = state.dailyMeta || {};
+        const series = dateList.map(dStr => {
+          const dm = metaMap[dStr] || {};
+          const dt = parseDateStr(dStr);
+          const lbl = `${dt.getMonth()+1}/${dt.getDate()}`;
+          const slMin = (dm.sleep && typeof dm.sleep.min === 'number' && dm.sleep.min > 0) ? dm.sleep.min : null;
+          const mood = (dm.mood && dm.mood >= 1 && dm.mood <= 5) ? dm.mood : null;
+          const water = (typeof dm.waterMl === 'number') ? dm.waterMl : ((dm.water || 0) * 250);
+          const squat = Math.max(0, Number(dm.squat || 0));
+          const woMin = Math.max(0, parseInt((dm.workout && dm.workout.min) || '0', 10) || 0);
+          const meals = dm.meals || {};
+          const hasMeals = ['breakfast','lunch','dinner','snacks'].some(k => meals[k] && String(meals[k]).trim());
+          return { dStr, lbl, slMin, mood, water, squat, woMin, meals, hasMeals };
+        });
+
+        const slVals = series.filter(s => s.slMin !== null);
+        const avgSl = slVals.length ? Math.round(slVals.reduce((a,s)=>a+s.slMin,0) / slVals.length) : 0;
+        const avgSlTxt = avgSl > 0 ? `${Math.floor(avgSl/60)}h ${avgSl%60}m` : '기록 없음';
+
+        const moodVals = series.filter(s => s.mood !== null);
+        const moodNames = ['', '최악', '나쁨', '무난', '좋음', '행복'];
+        const avgMood = moodVals.length ? (moodVals.reduce((a,s)=>a+s.mood,0) / moodVals.length) : 0;
+
+        const wVals = series.filter(s => s.water > 0);
+        const avgWater = wVals.length ? Math.round(wVals.reduce((a,s)=>a+s.water,0) / wVals.length) : 0;
+
+        const totalSquat = series.reduce((a,s)=>a+s.squat, 0);
+        const totalWoMin = series.reduce((a,s)=>a+s.woMin, 0);
+
+        // Sleep SVG line chart (4h ~ 11h)
+        const buildSleepSvg = () => {
+          const pts = series.filter(s => s.slMin !== null).slice(-14);
+          if (!pts.length) return `<div class="py-10 text-center text-[11.5px] text-[#bbb] font-wish">일기(Diary) 왼쪽의 Sleep을 기록하면 그래프가 그려져요</div>`;
+          const W = 420, H = 140, padL = 32, padR = 16, padT = 16, padB = 26;
+          const minH = 4, maxH = 11;
+          const xOf = (i) => pts.length === 1 ? (padL + (W - padL - padR)/2) : padL + (i / (pts.length - 1)) * (W - padL - padR);
+          const yOf = (hrs) => {
+            const clamped = Math.max(minH, Math.min(maxH, hrs));
+            return padT + (1 - (clamped - minH) / (maxH - minH)) * (H - padT - padB);
+          };
+          const grid = [4, 6, 8, 10].map(h => `
+            <line x1="${padL}" y1="${yOf(h).toFixed(1)}" x2="${W-padR}" y2="${yOf(h).toFixed(1)}" stroke="#ecece8" stroke-dasharray="3 3"/>
+            <text x="${padL-6}" y="${(yOf(h)+3).toFixed(1)}" text-anchor="end" font-size="9" fill="#aaa">${h}h</text>
+          `).join('');
+          const linePath = pts.map((p, i) => `${i===0?'M':'L'}${xOf(i).toFixed(1)},${yOf(p.slMin/60).toFixed(1)}`).join(' ');
+          const dots = pts.map((p, i) => `
+            <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.slMin/60).toFixed(1)}" r="3.5" fill="#111"/>
+            <text x="${xOf(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="8.5" fill="#999">${p.lbl}</text>
+          `).join('');
+          return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-[145px]">${grid}<path d="${linePath}" fill="none" stroke="#222" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg>`;
+        };
+
+        // Mood SVG dot/line chart (1 ~ 5)
+        const buildMoodSvg = () => {
+          const pts = series.filter(s => s.mood !== null).slice(-14);
+          if (!pts.length) return `<div class="py-10 text-center text-[11.5px] text-[#bbb] font-wish">일기(Diary)의 Today's Mood를 기록하면 추이가 나타나요</div>`;
+          const W = 420, H = 140, padL = 36, padR = 16, padT = 16, padB = 26;
+          const mColors = ['', '#9b7bd6', '#6da1e6', '#64b876', '#e0b93e', '#e68aa6'];
+          const xOf = (i) => pts.length === 1 ? (padL + (W - padL - padR)/2) : padL + (i / (pts.length - 1)) * (W - padL - padR);
+          const yOf = (v) => padT + (1 - (v - 1) / 4) * (H - padT - padB);
+          const grid = [1, 2, 3, 4, 5].map(v => `
+            <line x1="${padL}" y1="${yOf(v).toFixed(1)}" x2="${W-padR}" y2="${yOf(v).toFixed(1)}" stroke="#f0f0ec" stroke-dasharray="3 3"/>
+            <text x="${padL-6}" y="${(yOf(v)+3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#aaa">${moodNames[v]}</text>
+          `).join('');
+          const linePath = pts.map((p, i) => `${i===0?'M':'L'}${xOf(i).toFixed(1)},${yOf(p.mood).toFixed(1)}`).join(' ');
+          const dots = pts.map((p, i) => `
+            <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.mood).toFixed(1)}" r="4.5" fill="${mColors[p.mood]}" stroke="#fff" stroke-width="1.2"/>
+            <text x="${xOf(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="8.5" fill="#999">${p.lbl}</text>
+          `).join('');
+          return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-[145px]">${grid}<path d="${linePath}" fill="none" stroke="#d0d0ca" stroke-width="1.4" stroke-linejoin="round"/>${dots}</svg>`;
+        };
+
+        const mealDays = series.filter(s => s.hasMeals).slice(-7).reverse();
+        const mealsHtml = mealDays.length
+          ? mealDays.map(d => `
+              <div class="flex items-start gap-2.5 py-2 border-b border-[#f0f0ec] last:border-b-0 text-[11.5px]">
+                <span class="w-10 shrink-0 text-[#888] tabular-nums font-medium">${d.lbl}</span>
+                <div class="flex-1 min-w-0 font-wish text-[#333] flex flex-wrap gap-x-3 gap-y-0.5">
+                  ${d.meals.breakfast ? `<span><b class="text-[#aaa] font-sans font-normal text-[9.5px]">아침</b> ${escapeHtml(d.meals.breakfast)}</span>` : ''}
+                  ${d.meals.lunch ? `<span><b class="text-[#aaa] font-sans font-normal text-[9.5px]">점심</b> ${escapeHtml(d.meals.lunch)}</span>` : ''}
+                  ${d.meals.dinner ? `<span><b class="text-[#aaa] font-sans font-normal text-[9.5px]">저녁</b> ${escapeHtml(d.meals.dinner)}</span>` : ''}
+                  ${d.meals.snacks ? `<span><b class="text-[#aaa] font-sans font-normal text-[9.5px]">간식</b> ${escapeHtml(d.meals.snacks)}</span>` : ''}
+                </div>
+              </div>
+            `).join('')
+          : `<div class="py-6 text-center text-[11.5px] text-[#bbb] font-wish">이 기간에 기록된 식사가 없어요</div>`;
+
+        return `
+          <div class="space-y-4">
+            <div class="bg-white border border-[#e6e6e6] rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-base sm:text-lg font-bold text-[#111] tracking-tight">건강 리뷰</h2>
+                  <p class="text-[11.5px] text-[#888] mt-0.5">${periodLabel} · 수면·기분·물·스쿼트·식사 한눈에 보기 (임시)</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  ${renderSubTabs()}
+                  ${renderRangeTabs()}
+                </div>
+              </div>
+
+              <!-- 4 Compact KPI Summary Cards -->
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="border border-[#ecece8] rounded-xl p-3 bg-white">
+                  <div class="text-[10px] font-semibold text-[#888] uppercase">평균 수면</div>
+                  <div class="text-[18px] font-bold text-[#111] tabular-nums mt-1">${avgSlTxt}</div>
+                  <div class="text-[9.5px] text-[#aaa] mt-0.5">${slVals.length}일 기록</div>
+                </div>
+                <div class="border border-[#ecece8] rounded-xl p-3 bg-white">
+                  <div class="text-[10px] font-semibold text-[#888] uppercase">평균 기분</div>
+                  <div class="text-[18px] font-bold text-[#111] tabular-nums mt-1">${avgMood ? `${moodNames[Math.round(avgMood)]} (${avgMood.toFixed(1)})` : '기록 없음'}</div>
+                  <div class="text-[9.5px] text-[#aaa] mt-0.5">${moodVals.length}일 기록</div>
+                </div>
+                <div class="border border-[#ecece8] rounded-xl p-3 bg-white">
+                  <div class="text-[10px] font-semibold text-[#888] uppercase">평균 물</div>
+                  <div class="text-[18px] font-bold text-[#111] tabular-nums mt-1">${avgWater ? `${avgWater}ml` : '0ml'}</div>
+                  <div class="text-[9.5px] text-[#aaa] mt-0.5">목표 2,000ml / 일</div>
+                </div>
+                <div class="border border-[#ecece8] rounded-xl p-3 bg-white">
+                  <div class="text-[10px] font-semibold text-[#888] uppercase">스쿼트 · 운동</div>
+                  <div class="text-[18px] font-bold text-[#111] tabular-nums mt-1">${totalSquat}회</div>
+                  <div class="text-[9.5px] text-[#aaa] mt-0.5">운동 시간 ${totalWoMin}분</div>
+                </div>
+              </div>
+
+              <!-- 2 Line Graphs: Sleep & Mood -->
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="border border-[#ecece8] rounded-2xl p-4 bg-white">
+                  <div class="text-[11px] font-semibold text-[#222] uppercase tracking-wide mb-2">수면 시간 추이</div>
+                  ${buildSleepSvg()}
+                </div>
+                <div class="border border-[#ecece8] rounded-2xl p-4 bg-white">
+                  <div class="text-[11px] font-semibold text-[#222] uppercase tracking-wide mb-2">기분 추이</div>
+                  ${buildMoodSvg()}
+                </div>
+              </div>
+
+              <!-- Recent Meals Log -->
+              <div class="border border-[#ecece8] rounded-2xl p-4 bg-white">
+                <div class="text-[11px] font-semibold text-[#222] uppercase tracking-wide mb-1.5">식사 기록 (최근)</div>
+                ${mealsHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // ---------------- TAB 1: Pure KPT (clean, without Frog clutter below!) ----------------
       return `
         <div class="space-y-4">
           <div class="bg-white border border-[#e6e6e6] rounded-2xl p-4 sm:p-5 space-y-4">
@@ -1422,122 +1654,39 @@
                 <p class="text-[11.5px] text-[#888] mt-0.5">${periodLabel} · 메모를 클릭하면 해당 날짜로 바로 이동해요</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
-                  <button data-review-subtab="kpt" class="px-3 py-1 rounded-md text-xs font-medium transition-colors bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">KPT · 개구리</button>
-                  <button data-review-subtab="rejection" class="px-3 py-1 rounded-md text-xs font-medium transition-colors text-[#888] hover:text-[#333]">거절 1,000 <span class="text-[10px] text-[#999] tabular-nums ml-0.5">${totalRejAll}</span></button>
-                </div>
-                <div class="inline-flex items-center p-0.5 rounded-lg bg-[#f6f6f4] border border-[#ededeb]">
-                  ${[
-                    { id: 'week', label: '주간' },
-                    { id: 'month', label: '월간' },
-                    { id: 'year', label: '연간' }
-                  ].map(tab => `
-                    <button data-kpt-range="${tab.id}" class="px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === tab.id ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-[#888] hover:text-[#333]'}">${tab.label}</button>
-                  `).join('')}
-                </div>
+                ${renderSubTabs()}
+                ${renderRangeTabs()}
               </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div class="p-3 rounded-xl bg-white border border-[#efefef]">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-[#888]">Keep (잘한 점)</div>
-                <div class="text-xl font-bold text-[#111] tabular-nums mt-0.5">${counts.k}<span class="text-xs font-normal text-[#999] ml-0.5">건</span></div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="border border-[#ecece8] rounded-xl p-3 bg-white">
+                <div class="text-[10.5px] font-semibold text-[#888]">KEEP (잘한 점)</div>
+                <div class="text-xl font-bold text-[#111] mt-1 tabular-nums">${counts.k}<span class="text-xs font-medium text-[#999] ml-0.5">건</span></div>
               </div>
-              <div class="p-3 rounded-xl bg-white border border-[#efefef]">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-[#888]">Problem (아쉬운 점)</div>
-                <div class="text-xl font-bold text-[#111] tabular-nums mt-0.5">${counts.p}<span class="text-xs font-normal text-[#999] ml-0.5">건</span></div>
+              <div class="border border-[#ecece8] rounded-xl p-3 bg-white">
+                <div class="text-[10.5px] font-semibold text-[#888]">PROBLEM (아쉬운 점)</div>
+                <div class="text-xl font-bold text-[#111] mt-1 tabular-nums">${counts.p}<span class="text-xs font-medium text-[#999] ml-0.5">건</span></div>
               </div>
-              <div class="p-3 rounded-xl bg-white border border-[#efefef]">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-[#888]">Try (시도할 것)</div>
-                <div class="text-xl font-bold text-[#111] tabular-nums mt-0.5">${counts.t}<span class="text-xs font-normal text-[#999] ml-0.5">건</span></div>
+              <div class="border border-[#ecece8] rounded-xl p-3 bg-white">
+                <div class="text-[10.5px] font-semibold text-[#888]">TRY (시도할 것)</div>
+                <div class="text-xl font-bold text-[#111] mt-1 tabular-nums">${counts.t}<span class="text-xs font-medium text-[#999] ml-0.5">건</span></div>
               </div>
-              <div class="p-3 rounded-xl bg-white border border-[#efefef]">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-[#888]">회고 기록률</div>
-                <div class="flex items-baseline gap-1.5 mt-0.5">
-                  <span class="text-xl font-bold text-[#111] tabular-nums">${pct}%</span>
-                  <span class="text-[10.5px] text-[#999] tabular-nums">총 ${totalNotes}개</span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-[#e8e8e4] overflow-hidden mt-1.5">
-                  <div class="h-full bg-[#111] transition-all" style="width:${pct}%"></div>
+              <div class="border border-[#ecece8] rounded-xl p-3 bg-white">
+                <div class="text-[10.5px] font-semibold text-[#888]">회고 기록률</div>
+                <div class="text-xl font-bold text-[#111] mt-1 tabular-nums">${Math.min(100, Math.round((new Set([...notes.k, ...notes.p, ...notes.t].map(x => x.dStr)).size / Math.max(1, totalDays)) * 100))}%<span class="text-[11px] font-medium text-[#999] ml-1.5">총 ${counts.k + counts.p + counts.t}개</span></div>
+                <div class="h-1.5 w-full bg-[#f0f0ec] rounded-full overflow-hidden mt-1.5">
+                  <div class="h-full bg-[#111] transition-all" style="width:${Math.min(100, Math.round((new Set([...notes.k, ...notes.p, ...notes.t].map(x => x.dStr)).size / Math.max(1, totalDays)) * 100))}%"></div>
                 </div>
               </div>
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">${cols}</div>
-
-          <!-- Eat the Frog (오늘의 개구리) Archive for this week / month / year -->
-          ${(() => {
-            const frogMap = state.dailyFrog || {};
-            const frogs = [];
-            dateList.forEach(dStr => {
-              const fg = frogMap[dStr];
-              if (fg && (fg.text || '').trim()) {
-                const dt = parseDateStr(dStr);
-                const dowShort = DAYS_KO[dt.getDay()];
-                const lbl = mode === 'year'
-                  ? `${dt.getMonth()+1}/${dt.getDate()} (${dowShort})`
-                  : `${dt.getDate()}일 (${dowShort})`;
-                frogs.push({ dStr, label: lbl, text: fg.text.trim(), done: !!fg.done });
-              }
-            });
-            const eatenCount = frogs.filter(f => f.done).length;
-            return `
-              <div class="bg-white border border-[#e6e6e6] rounded-2xl p-4 sm:p-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#efefef] pb-2.5">
-                  <div class="flex items-center gap-2">
-                    <svg class="w-4 h-4 shrink-0 text-[#111]" viewBox="0 0 32 24" fill="currentColor" aria-hidden="true"><path d="M24.8 18.6c.4-2.1 1.6-4.2 1.6-6.2 0-1.9-1.1-3.1-2.5-3.1-1.3 0-2.5 1.3-3.5 3.1-.5-2.6-2.4-4.7-5.5-5.6-.8-.2-1.9-.6-2.8-1.4-.9-.8-1.9-1.6-3.3-1.4-1.3.2-2.2 1.1-2.6 2.1-1.1.3-2.3.9-2.8 1.9-.6 1.2.1 2.7 1.3 3.4 1.2.7 2.8.8 4.4.8-1.2 1.5-2.1 3.2-2.5 4.9H3.9c-.6 0-1 .4-1 1s.4 1 1 1h3.6c.5 0 .9-.3 1-.8.4-1.6 1.2-3 2.3-4.1.6.9 1.4 1.6 2.4 2.1l-1.9 2.9c-.3.5-.2 1.1.3 1.4.2.1.4.2.5.2.3 0 .7-.2.8-.5l2.2-3.3c1.6.4 3.4.3 5-.2-.5.8-.9 1.6-1.2 2.4-.2.5.1 1.1.6 1.3.1.1.3.1.4.1.4 0 .8-.3.9-.7.6-1.5 1.6-2.9 2.9-3.9l1.1 3.3c.2.4.6.7 1 .7.1 0 .2 0 .3-.1.5-.2.8-.8.6-1.3l-1.3-3.8c.8-.5 1.5-1.1 1.9-1.9.5-1 .6-2.1.4-3.1-.1-.5-.5-.9-1-.9h-.2c-.6 0-1 .4-1 1 0 .8-.2 1.5-.6 2.1-.4.6-1.1 1.1-1.8 1.4z"/></svg>
-                    <span class="relative inline-flex items-center px-2.5 py-1 rounded-full bg-[#111111] text-white text-[10.5px] font-medium tracking-tight">
-                      <span class="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-[#111111] rotate-45"></span>
-                      오늘의 개구리 ${eatenCount}마리 해치웠어요
-                    </span>
-                    <span class="text-[10px] text-[#999] hidden sm:inline">Eat the Frog</span>
-                  </div>
-                  <span class="text-[11px] font-semibold tabular-nums text-[#555]">
-                    ${eatenCount} / ${frogs.length}
-                  </span>
-                </div>
-                ${frogs.length ? `
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                    ${frogs.map(f => `
-                      <button data-jump-date="${f.dStr}" class="text-left px-3 py-2.5 rounded-xl border transition-colors flex items-start gap-2 ${f.done ? 'bg-[#f7f7f7] hover:bg-[#efefef] border-[#111111]' : 'bg-white hover:bg-[#f7f7f7] border-[#e6e6e6]'}">
-                        <span class="mt-0.5 w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-[10px] ${f.done ? 'bg-[#111111] text-white' : 'border border-[#cfcfcf] bg-white text-transparent'}">✓</span>
-                        <div class="min-w-0 flex-1">
-                          <div class="flex items-center justify-between gap-1 mb-0.5">
-                            <span class="text-[10px] font-semibold text-[#777] tabular-nums">${f.label}</span>
-                            ${f.done ? `<span class="text-[9px] font-bold px-1.5 py-[1px] rounded-full bg-[#111] text-white">완료</span>` : ''}
-                          </div>
-                          <div class="font-wish text-[12px] leading-[1.4] break-words ${f.done ? 'text-[#111]' : 'text-[#444]'}">${escapeHtml(f.text)}</div>
-                        </div>
-                      </button>
-                    `).join('')}
-                  </div>
-                ` : `
-                  <div class="px-3 py-6 rounded-xl border border-dashed border-[#e4e4e4] text-center text-xs text-[#b5b5b5]">
-                    이 기간에 적은 오늘의 개구리가 아직 없어요. 일간 화면에서 적어보세요!
-                  </div>
-                `}
-              </div>
-            `;
-          })()}
         </div>
       `;
     }
-        function getDailyMeta(ds) {
-      ensureExtraState();
-      if (!state.dailyMeta[ds]) {
-        state.dailyMeta[ds] = {
-          mood: 0,
-          meals: { breakfast: '', lunch: '', dinner: '', snacks: '' },
-          water: 0,
-          sleep: { start: '', end: '', min: 0 },
-          workout: { activity: '', min: '' },
-          journal: { q1: '', q2: '', q3: '', q4: '' }
-        };
-      }
-      if (!state.dailyMeta[ds].sleep) state.dailyMeta[ds].sleep = { start: '', end: '', min: 0 };
-      return state.dailyMeta[ds];
-    }
+
     function getMonthWeekStarts(mIdx) {
       const first = new Date(2027, mIdx, 1);
       const last = new Date(2027, mIdx + 1, 0);
@@ -3327,6 +3476,7 @@
                 </div>
 
                 <!-- Frog (Minimal Black Frog + Speech Bubble, borderless) + Sleek Rejection Button -->
+
                 ${(() => {
                   if (!state.dailyFrog) state.dailyFrog = {};
                   const frog = state.dailyFrog[ds] || { text: '', done: false };
@@ -3351,7 +3501,7 @@
                           <input id="input-daily-frog" data-frog-date="${ds}" type="text"
                             value="${escapeHtml(frog.text || '')}"
                             placeholder="제일 하기 싫은 1가지"
-                            class="font-wish flex-1 min-w-0 bg-transparent text-[11px] leading-[1.3] focus:outline-none placeholder:text-[#b8b8b2] ${frog.done ? 'text-[#8a8a85] line-through' : 'text-[#222]'}" />
+                            class="font-wish flex-1 min-w-0 bg-transparent text-[12px] font-medium leading-[1.35] focus:outline-none placeholder:text-[#b8b8b2] ${frog.done ? 'text-[#8a8a85] line-through' : 'text-[#222]'}" />
                           <button type="button" id="btn-frog-note-toggle" data-frog-date="${ds}"
                             title="${(frog.noteOpen || frog.note) ? '소감 접기' : '소감 한 줄 남기기'}"
                             class="w-4 h-4 rounded flex items-center justify-center text-[11px] leading-none text-[#aaa] hover:text-[#111] hover:bg-[#f2f2ee] transition-colors shrink-0">${(frog.noteOpen || frog.note) ? '−' : '+'}</button>
@@ -3368,7 +3518,7 @@
                       </div>
                       <button id="btn-open-rejection-modal" data-rej-date="${ds}" type="button"
                         title="거절 +1 EXP 기록 (통계에만 바로 저장돼요)"
-                        class="shrink-0 h-[34px] px-2.5 rounded-lg bg-[#f6f6f4] hover:bg-[#111] text-[#333] hover:text-white transition-colors flex flex-col items-center justify-center leading-none group">
+                        class="shrink-0 h-[34px] px-2.5 rounded-lg bg-white border border-[#e0e0da] hover:bg-[#111] hover:border-[#111] text-[#333] hover:text-white transition-colors flex flex-col items-center justify-center leading-none group">
                         <span class="text-[10px] font-semibold tracking-tight">거절 +1</span>
                         <span class="text-[8px] text-[#999] group-hover:text-neutral-300 tabular-nums mt-[2px]">${rejTotal}/1000</span>
                       </button>
@@ -3398,7 +3548,7 @@
             </aside>
 
             <!-- CENTER COLUMN (Widest): BIG 3 + Today's Infinite Task Tree -->
-            <section class="bg-white border border-[#e8e8e4] rounded-2xl flex flex-col min-h-[480px] lg:sticky lg:top-[64px] lg:max-h-[calc(100vh-84px)]">
+            <section class="bg-white border border-[#cfcfca] rounded-2xl flex flex-col min-h-[480px] lg:sticky lg:top-[64px] lg:max-h-[calc(100vh-84px)]">
               <!-- BIG 3 Card -->
               ${(() => {
                 if (!state.dailyBig3) state.dailyBig3 = {};
@@ -3410,25 +3560,25 @@
                 const big3 = [0, 1, 2].map(bi => (slotTasks[bi] && slotTasks[bi].title) ? slotTasks[bi].title : '');
                 state.dailyBig3[ds] = big3;
                 return `
-                  <div class="px-4 pt-3.5 pb-3 border-b border-[#ecece6]">
+                  <div class="px-4 pt-3 pb-3 border-b border-[#d4d4d0]">
                     <div class="flex items-center justify-between mb-2">
                       <div class="flex items-center gap-1.5">
                         <span class="text-[11.5px] font-bold tracking-wide text-[#222]">BIG 3</span>
                         <span class="text-[9.5px] text-[#9a9a94]">오늘 가장 중요한 3가지</span>
                       </div>
-                      <button id="btn-carry-over" title="미완료 할 일을 다음 날로 복사" class="px-2.5 py-1 rounded-lg border border-[#e6e6e1] bg-white text-[10.5px] font-semibold text-[#555] hover:bg-[#111111] hover:text-white hover:border-[#111111] transition-colors">
+                      <button id="btn-carry-over" title="미완료 할 일을 다음 날로 복사" class="px-1 py-0.5 text-[10.5px] font-normal text-[#888] hover:text-[#111] transition-colors">
                         내일로 이월 →
                       </button>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                    <div class="flex flex-col gap-1.5">
                       ${big3.map((val, bi) => `
-                        <div class="flex items-center gap-1.5 bg-white border border-[#ecece8] focus-within:border-[#111] rounded-lg px-2 py-1.5 transition-colors">
-                          <span class="text-[11px] font-semibold text-[#888] tabular-nums shrink-0 leading-none">${bi + 1}.</span>
+                        <div class="flex items-center gap-2 bg-white border-b border-[#d8d8d4] focus-within:border-[#111] py-1.5 px-0.5 transition-colors">
+                          <span class="text-[10.5px] font-semibold text-[#a0a09a] tabular-nums shrink-0 leading-none w-3">${bi + 1}.</span>
                           <input type="text" data-big3-date="${ds}" data-big3-idx="${bi}" value="${escapeHtml(val || '')}"
                             placeholder="중요 할 일 ${bi + 1}"
-                            class="font-wish flex-1 min-w-0 bg-transparent text-[11.5px] text-[#222] placeholder:text-[#bebeb8] focus:outline-none truncate" />
+                            class="font-wish flex-1 min-w-0 bg-transparent text-[12px] text-[#222] placeholder:text-[#c8c8c2] focus:outline-none" />
                           <button type="button" data-big3-pick="${bi}" data-big3-date="${ds}" title="아래 Task 목록에서 불러오기"
-                            class="shrink-0 w-4 h-4 rounded hover:bg-[#ecece8] text-[#a0a09a] hover:text-[#111] flex items-center justify-center text-[10px] leading-none">▾</button>
+                            class="shrink-0 w-4 h-4 rounded hover:bg-[#f2f2ef] text-[#b5b5ae] hover:text-[#111] flex items-center justify-center text-[10px] leading-none">▾</button>
                         </div>
                       `).join('')}
                     </div>
@@ -3437,11 +3587,11 @@
               })()}
 
               <!-- Add Root Task & Filter Bar -->
-              <div class="px-4 pt-3 pb-2.5 border-b border-[#f0f0ec]">
-                <form id="form-add-task" class="flex gap-1.5">
+              <div class="px-4 pt-3 pb-2.5 border-b border-[#d4d4d0]">
+                <form id="form-add-task" class="flex items-center gap-2 border-b border-[#e4e4de] focus-within:border-[#111] pb-1.5 transition-colors">
                   <input id="input-new-task" type="text" placeholder="새 할 일 입력 (Enter)"
-                         class="flex-1 min-w-0 px-3.5 py-2 text-[14px] border border-[#d8d8d3] rounded-xl focus:outline-none focus:border-[#111111]" />
-                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#111111] text-white text-xs font-semibold hover:bg-[#1f1f1e] shrink-0">추가</button>
+                         class="flex-1 min-w-0 px-0.5 py-1 text-[13px] bg-transparent border-0 placeholder:text-[#bebeb8] focus:outline-none" />
+                  <button type="submit" class="px-2 py-1 text-[11.5px] font-medium text-[#666] hover:text-[#111] shrink-0 transition-colors">추가</button>
                 </form>
 
                 <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
@@ -3459,7 +3609,10 @@
                     <button id="btn-collapse-all" class="px-2 py-0.5 rounded-md text-[10px] font-medium text-[#666] hover:bg-[#f0f0ea]">접기</button>
                   </div>
                 </div>
-                <input id="input-task-search" type="text" value="${escapeHtml(state.taskSearch)}" placeholder="할 일 검색..." class="w-full mt-2 px-2.5 py-1 text-xs bg-white border border-[#ecece8] rounded-lg focus:outline-none focus:border-[#111111]" />
+                <div class="flex items-center gap-1.5 mt-2 border-b border-[#efefef] focus-within:border-[#bbb] pb-1 transition-colors">
+                  <svg class="w-3 h-3 text-[#c4c4be] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg>
+                  <input id="input-task-search" type="text" value="${escapeHtml(state.taskSearch)}" placeholder="할 일 검색..." class="flex-1 min-w-0 py-0.5 text-[11.5px] bg-transparent border-0 placeholder:text-[#c8c8c2] focus:outline-none" />
+                </div>
               </div>
 
               <!-- Infinite Scrollable Task Tree Area -->
@@ -7592,11 +7745,11 @@
               const inp = document.createElement('input');
               inp.type = 'text';
               inp.value = orig;
-              inp.className = 'font-wish w-full bg-[#f7f7f4] rounded px-1.5 py-0.5 text-[12.5px] text-[#111] focus:outline-none';
+              inp.className = 'font-wish w-full bg-transparent border-0 p-0 m-0 text-[12px] leading-[1.35] text-[#111] focus:outline-none caret-[#111]';
               el.innerHTML = '';
               el.appendChild(inp);
               inp.focus();
-              inp.select();
+              try { inp.setSelectionRange(orig.length, orig.length); } catch (err) {}
               let doneEdit = false;
               const commit = () => {
                 if (doneEdit) return;
@@ -8227,6 +8380,7 @@
                 } else if (dstKind === 'top' && dropBig3Slot === null) {
                   next.isBig3 = false;
                   delete next.big3Slot;
+                  if (typeof next.title === 'string') next.title = next.title.replace(/^\s*★\s*/, '');
                 } else {
                   delete next.big3Slot;
                 }
@@ -8514,6 +8668,7 @@
             if (curSlotTask) {
               curSlotTask.isBig3 = false;
               delete curSlotTask.big3Slot;
+              if (typeof curSlotTask.title === 'string') curSlotTask.title = curSlotTask.title.replace(/^\s*★\s*/, '');
             }
             if (!state.dailyBig3) state.dailyBig3 = {};
             if (!Array.isArray(state.dailyBig3[dKey])) state.dailyBig3[dKey] = ['', '', ''];
@@ -8530,6 +8685,7 @@
               if (curSlotTask && curSlotTask.id !== pickedId) {
                 curSlotTask.isBig3 = false;
                 delete curSlotTask.big3Slot;
+                if (typeof curSlotTask.title === 'string') curSlotTask.title = curSlotTask.title.replace(/^\s*★\s*/, '');
               }
               if (pickedTask) {
                 pickedTask.isBig3 = true;
@@ -10245,6 +10401,13 @@
     document.addEventListener('click', (ev) => {
       const btn = ev.target.closest('[data-nav]');
       if (!btn) return;
+      if (btn.dataset.nav === 'diary' && state.view === 'diary') {
+        state.view = 'weekly';
+        state.weeklySubMode = 'day';
+        saveState();
+        render();
+        return;
+      }
       state.view = btn.dataset.nav;
       if (btn.dataset.nav === 'weekly') {
         state.weeklySubMode = 'week';
