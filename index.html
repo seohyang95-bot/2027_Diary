@@ -542,27 +542,27 @@
     const DAYS_KO = ['일','월','화','수','목','금','토'];
     const DAYS_MON_EN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 
-    // Default Pastel / Muted palette (user-editable in state.daygridCategories)
+    // Fresh GoodNotes-style Light Pastel palette (user-editable in state.daygridCategories)
     const DEFAULT_DAYGRID_CATEGORIES = [
-      { id: 'career', label: '일/학위/커리어', bg: '#e1cabe', border: '#bfa496', text: '#2c2927', dot: '#c9aba0' },
-      { id: 'health', label: '운동/신체건강', bg: '#f5dfcf', border: '#d6baa6', text: '#2c2927', dot: '#dfbfa8' },
-      { id: 'art', label: '그림', bg: '#fbebd2', border: '#dec7a4', text: '#2c2927', dot: '#e8cfa6' },
-      { id: 'finance', label: '재테크(공부/가계부)', bg: '#dde7cf', border: '#b8c7a3', text: '#2c2927', dot: '#c2d1ac' },
-      { id: 'mental', label: '정신건강', bg: '#d3e3f5', border: '#a8c2e0', text: '#2c2927', dot: '#b4cbe6' },
-      { id: 'relation', label: '인간관계', bg: '#d7cee4', border: '#b4a6c7', text: '#2c2927', dot: '#bfb2d1' },
-      { id: 'style', label: '스타일', bg: '#eed2e1', border: '#cca8bc', text: '#2c2927', dot: '#d6b4c7' },
-      { id: 'etc', label: '그 외 기타', bg: '#e3e2da', border: '#c2c0b6', text: '#2c2927', dot: '#cccbc0' },
-      { id: 'lang', label: '제 2 외국어', bg: '#c7d8eb', border: '#9eb6d1', text: '#2c2927', dot: '#abc0d9' },
-      { id: 'move', label: '이동시간', bg: '#e5d9c5', border: '#c4b49b', text: '#2c2927', dot: '#cfc0a7' },
-      { id: 'dream', label: '꿈&드림을 위한 시간', bg: '#c8e6d2', border: '#9ec4ab', text: '#2c2927', dot: '#abcfb7' },
-      { id: 'meal', label: '식사', bg: '#e0cfb3', border: '#bfb096', text: '#2c2927', dot: '#cab798' },
-      { id: 'clean', label: '청소 및 정리', bg: '#d2dce0', border: '#aebcc2', text: '#2c2927', dot: '#bac7cc' },
-      { id: 'sleep', label: '수면', bg: '#d9d3d1', border: '#b8b0ad', text: '#2c2927', dot: '#c4bdb9' },
-      { id: 'video_art', label: '영상편집(자막넣기)+그림강좌 공부', bg: '#ffedc9', border: '#dfd0a5', text: '#2c2927', dot: '#ebd5a9' },
-      { id: 'files', label: '파일 정리(사진/메모/메시지등)', bg: '#dce6e9', border: '#b4c5ca', text: '#2c2927', dot: '#c0cfd4' },
-      { id: 'admin', label: '공공업무(은행/주민센터 등)', bg: '#f3cecd', border: '#d4a6a5', text: '#2c2927', dot: '#dfb0af' },
-      { id: 'fin_study', label: '재테크 공부', bg: '#d7d4aa', border: '#b5b182', text: '#2c2927', dot: '#c2be8e' },
-      { id: 'planning', label: '기획노동 (계획짜기)', bg: '#bcd4cc', border: '#92b3a8', text: '#2c2927', dot: '#a0bfb4' }
+      { id: 'career', label: '일/학위/커리어', bg: '#fce4e0', border: '#f2c4bc', text: '#3a3331', dot: '#f4c7c0' },
+      { id: 'health', label: '운동/신체건강', bg: '#ffe8d6', border: '#f5ccb0', text: '#3a3331', dot: '#f7d1b5' },
+      { id: 'art', label: '그림', bg: '#fff3cc', border: '#f0dfa3', text: '#3a352a', dot: '#f5e2a3' },
+      { id: 'finance', label: '재테크(공부/가계부)', bg: '#e4f4de', border: '#c5e3ba', text: '#2f3a2e', dot: '#c8e5bd' },
+      { id: 'mental', label: '정신건강', bg: '#deeffc', border: '#badaf5', text: '#2b3540', dot: '#beddf7' },
+      { id: 'relation', label: '인간관계', bg: '#eee6fa', border: '#d4c3f0', text: '#342e3d', dot: '#d7c8f0' },
+      { id: 'style', label: '스타일', bg: '#fce6f1', border: '#f0c2da', text: '#3d2f37', dot: '#f2c7de' },
+      { id: 'etc', label: '그 외 기타', bg: '#f1f1ef', border: '#d9d9d5', text: '#3b3b39', dot: '#ddddda' },
+      { id: 'lang', label: '제 2 외국어', bg: '#e3ebfa', border: '#c3d2f0', text: '#2d3340', dot: '#c8d7f2' },
+      { id: 'move', label: '이동시간', bg: '#f5efe6', border: '#e3d6c3', text: '#3b3630', dot: '#e6d9c7' },
+      { id: 'dream', label: '꿈&드림을 위한 시간', bg: '#ddf5ee', border: '#b6e6d7', text: '#2b3b36', dot: '#bce8da' },
+      { id: 'meal', label: '식사', bg: '#fdf0e0', border: '#f0d7b8', text: '#3d352c', dot: '#f2dab8' },
+      { id: 'clean', label: '청소 및 정리', bg: '#e7f2f4', border: '#c6dde2', text: '#2e383a', dot: '#cbe0e4' },
+      { id: 'sleep', label: '수면', bg: '#ececf2', border: '#d2d2df', text: '#34343c', dot: '#d6d6e2' },
+      { id: 'video_art', label: '영상편집(자막넣기)+그림강좌 공부', bg: '#fff8db', border: '#f2e4ad', text: '#3b372a', dot: '#f5e7b0' },
+      { id: 'files', label: '파일 정리(사진/메모/메시지등)', bg: '#e6f4fa', border: '#c1e0ed', text: '#2b363b', dot: '#c8e4f0' },
+      { id: 'admin', label: '공공업무(은행/주민센터 등)', bg: '#fde8e8', border: '#f2c4c4', text: '#3d3030', dot: '#f4c9c9' },
+      { id: 'fin_study', label: '재테크 공부', bg: '#eef6d8', border: '#d6e6ab', text: '#333b2a', dot: '#dae8b0' },
+      { id: 'planning', label: '기획노동 (계획짜기)', bg: '#e2f2ee', border: '#bdded6', text: '#2c3a37', dot: '#c3e2da' }
     ];
     const CATEGORIES = DEFAULT_DAYGRID_CATEGORIES;
     const hexToRgb = (hex) => {
@@ -575,7 +575,7 @@
     const catBgTranslucent = (hex) => {
       const { r, g, b } = hexToRgb(hex);
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      const alpha = lum < 0.45 ? 0.82 : 0.88;
+      const alpha = lum < 0.45 ? 0.82 : 0.92;
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     };
     const buildDgCatColors = (bgHex) => {
@@ -781,20 +781,25 @@
     }
 
     let state = loadState();
-    if (state && !state.dgMutedPaletteV1) {
-      const legacyMap = { work: 'career', routine: 'clean', focus: 'mental', plan: 'move', green: 'health', pink: 'sleep', rest: 'etc' };
-      state.daygridCategories = DEFAULT_DAYGRID_CATEGORIES.map(c => ({ ...c }));
-      if (state.timeBlocks && typeof state.timeBlocks === 'object') {
-        Object.values(state.timeBlocks).forEach(arr => {
-          if (Array.isArray(arr)) arr.forEach(b => { if (b && legacyMap[b.cat]) b.cat = legacyMap[b.cat]; });
-        });
+    if (state && !state.dgMutedPaletteV3) {
+      const legacyHexes = new Set(['#161616', '#3a3a3a', '#e8e8e8', '#d8d8d8', '#f4f4f4', '#f9f9f9', '#efefef']);
+      const hasLegacyHex = Array.isArray(state.daygridCategories) && state.daygridCategories.some(c => c && legacyHexes.has(String(c.bg || '').toLowerCase()));
+      if (true || !state.dgMutedPaletteV1 || hasLegacyHex || !Array.isArray(state.daygridCategories) || state.daygridCategories.length < 10) {
+        const legacyMap = { work: 'career', routine: 'clean', focus: 'mental', plan: 'move', green: 'health', pink: 'sleep', rest: 'etc' };
+        state.daygridCategories = DEFAULT_DAYGRID_CATEGORIES.map(c => ({ ...c }));
+        if (state.timeBlocks && typeof state.timeBlocks === 'object') {
+          Object.values(state.timeBlocks).forEach(arr => {
+            if (Array.isArray(arr)) arr.forEach(b => { if (b && legacyMap[b.cat]) b.cat = legacyMap[b.cat]; });
+          });
+        }
+        if (state.activeCategory && legacyMap[state.activeCategory]) state.activeCategory = legacyMap[state.activeCategory];
+        else if (!state.daygridCategories.some(c => c.id === state.activeCategory)) state.activeCategory = state.daygridCategories[0].id;
+        state.dgMutedPaletteV1 = true;
       }
-      if (state.activeCategory && legacyMap[state.activeCategory]) state.activeCategory = legacyMap[state.activeCategory];
-      else if (!state.daygridCategories.some(c => c.id === state.activeCategory)) state.activeCategory = state.daygridCategories[0].id;
-      state.dgMutedPaletteV1 = true;
+      state.dgMutedPaletteV3 = true;
       try { saveState(); } catch(_) {}
     }
-    if (state && state.wkExpandedDate) { state.wkExpandedDate = null; try { saveState(); } catch(_) {} }
+    if (state && (state.wkExpandedDate || state.showWeeklyFocusBar)) { state.wkExpandedDate = null; state.showWeeklyFocusBar = false; try { saveState(); } catch(_) {} }
     let wkPeekUnlockedIds = new Set();
     let lassoMode = false;
     let lassoSelectedDate = null;
@@ -1409,19 +1414,19 @@
             `).join('')
           : `<div class="py-10 text-center text-[11.5px] text-[#bbb] font-wish border border-dashed border-[#e6e6e2] rounded-xl">이 기간에 기록된 개구리가 없어요</div>`;
 
-        // Rejection marble jar SVG (1000 max, draws cute marbles filling from bottom!)
+        // Rejection marble jar SVG (1000 max, matte marbles neatly stacked inside bottle!)
         const jarMarbles = (() => {
-          const visualCount = totalRejAll === 0 ? 0 : Math.min(80, Math.max(1, Math.round((totalRejAll / 1000) * 80)));
-          const palette = ['#222222', '#555550', '#888882', '#3d3d3a', '#a6a69e'];
-          const cols = 8;
+          const visualCount = totalRejAll === 0 ? 0 : Math.min(77, Math.max(1, Math.round((totalRejAll / 1000) * 77)));
+          const palette = ['#2b2b29', '#52524e', '#7a7a74', '#3d3d3a', '#9c9c94'];
+          const cols = 7;
           const out = [];
           for (let i = 0; i < visualCount; i++) {
             const row = Math.floor(i / cols);
             const col = i % cols;
-            const cx = 19 + col * 11.7 + ((row % 2) * 3.5 - 1.75);
-            const cy = 148 - row * 11.2;
+            const cx = 27 + col * 11 + ((row % 2) * 1.8 - 0.9);
+            const cy = 149 - row * 10.4;
             const fill = palette[(i * 7 + row) % palette.length];
-            out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.9" fill="${fill}" opacity="0.88"/><circle cx="${(cx-1.3).toFixed(1)}" cy="${(cy-1.3).toFixed(1)}" r="1.2" fill="#ffffff" opacity="0.5"/>`);
+            out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2" fill="${fill}" opacity="0.92"/>`);
           }
           return out.join('');
         })();
@@ -1486,12 +1491,21 @@
                         거절 구슬 ${totalRejAll} / 1,000
                       </span>
                     </div>
-                    <span class="text-[10.5px] font-medium text-[#888] tabular-nums shrink-0">${pctRejAll}%</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-[10.5px] font-medium text-[#888] tabular-nums">${pctRejAll}%</span>
+                      <button type="button" id="btn-chart-add-rejection" data-rej-date="${state.selectedDate}"
+                        class="px-2 py-0.5 rounded-full bg-white border border-[#d4d4cf] hover:border-[#111] text-[10px] font-medium text-[#444] hover:text-[#111] transition-colors leading-none">+ 거절</button>
+                    </div>
                   </div>
                   <div class="flex items-stretch gap-3 min-h-0 flex-1">
                     <!-- Glass Marble Jar SVG -->
                     <div class="shrink-0 w-[124px] flex flex-col items-center justify-center">
                       <svg viewBox="0 0 120 164" class="w-[116px] h-[160px]" aria-label="거절 구슬 병">
+                        <defs>
+                          <clipPath id="rej-jar-clip">
+                            <path d="M22 40 Q22 32 34 32 L86 32 Q98 32 98 40 L101.5 145 Q101.5 154 89 154 L31 154 Q18.5 154 18.5 145 Z"/>
+                          </clipPath>
+                        </defs>
                         <!-- Bottle Neck -->
                         <rect x="36" y="6" width="48" height="12" rx="4" fill="#fafaf8" stroke="#222" stroke-width="1.6"/>
                         <rect x="42" y="18" width="36" height="14" fill="#ffffff" stroke="#222" stroke-width="1.4"/>
@@ -1502,10 +1516,10 @@
                         <line x1="21" y1="84" x2="99" y2="84" stroke="#e4e4df" stroke-dasharray="3 3" stroke-width="1"/>
                         <line x1="20" y1="110" x2="100" y2="110" stroke="#e4e4df" stroke-dasharray="3 3" stroke-width="1"/>
                         <line x1="19" y1="134" x2="101" y2="134" stroke="#e4e4df" stroke-dasharray="3 3" stroke-width="1"/>
-                        <!-- Marbles -->
-                        ${jarMarbles}
-                        <!-- Subtle glass highlight -->
-                        <path d="M28 42 L26 140" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+                        <!-- Marbles strictly clipped inside bottle -->
+                        <g clip-path="url(#rej-jar-clip)">
+                          ${jarMarbles}
+                        </g>
                       </svg>
                       <span class="text-[9.5px] text-[#999] mt-1 tabular-nums">기간 내 ${filteredRej.length}건 · 최신순</span>
                     </div>
@@ -3769,22 +3783,7 @@
               </div>
             </div>
           </div>
-          ${state.showWeeklyFocusBar ? `
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
-              ${[
-                { k: 'must', label: 'Must Do', ph: '이번 주 꼭 해야 할 일' },
-                { k: 'should', label: 'Should Do', ph: '하면 좋은 일' },
-                { k: 'could', label: 'Could Do', ph: '여유 될 때 할 일' },
-                { k: 'focus', label: "This Week's Focus", ph: '이번 주 한 줄 다짐' }
-              ].map(f => `
-                <div class="px-2.5 py-1.5 rounded-xl border border-[#e5e5e0] bg-[#fcfcfa]">
-                  <div class="text-[9.5px] font-bold uppercase tracking-wider text-[#777]">${f.label}</div>
-                  <input data-wf-start="${weekStart}" data-wf-field="${f.k}" type="text" value="${escapeHtml(wf[f.k] || '')}" placeholder="${f.ph}"
-                    class="w-full bg-transparent text-[11.5px] text-[#111] placeholder:text-[#bbb] focus:outline-none mt-0.5" />
-                </div>
-              `).join('')}
-            </div>
-          ` : ''}
+
         </div>
       `;
     }
@@ -8964,7 +8963,7 @@
       if (btnOpenDgCatEd) {
         btnOpenDgCatEd.addEventListener('click', () => {
           document.querySelectorAll('.dg-cat-modal-ov').forEach(x => x.remove());
-          const quickSwatches = ['#e1cabe', '#f5dfcf', '#fbebd2', '#ffedc9', '#dde7cf', '#d7d4aa', '#c8e6d2', '#bcd4cc', '#d3e3f5', '#c7d8eb', '#dce6e9', '#d2dce0', '#d7cee4', '#eed2e1', '#f3cecd', '#e5d9c5', '#e0cfb3', '#d9d3d1', '#e3e2da'];
+          const quickSwatches = ['#fce4e0', '#ffe8d6', '#fff3cc', '#fff8db', '#eef6d8', '#e4f4de', '#ddf5ee', '#e2f2ee', '#e6f4fa', '#deeffc', '#e3ebfa', '#e7f2f4', '#eee6fa', '#fce6f1', '#fde8e8', '#f5efe6', '#fdf0e0', '#ececf2', '#f1f1ef'];
           const ov = document.createElement('div');
           ov.className = 'dg-cat-modal-ov fixed inset-0 z-[10060] bg-black/25 backdrop-blur-[1px] flex items-center justify-center p-4';
           const renderModalBody = () => {
@@ -9114,49 +9113,54 @@
           document.body.appendChild(ov);
         });
       }
+      const openRejectionModal = (dStr) => {
+        document.querySelectorAll('.rej-modal-ov').forEach(x => x.remove());
+        const totalNow = Array.isArray(state.rejections) ? state.rejections.length : 0;
+        const ov = document.createElement('div');
+        ov.className = 'rej-modal-ov fixed inset-0 z-[10050] bg-black/25 backdrop-blur-[1px] flex items-center justify-center p-4';
+        ov.innerHTML = `
+          <form id="rej-modal-form" class="w-full max-w-sm bg-white border border-[#e3e3de] rounded-2xl shadow-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-[14px] font-bold text-[#111]">거절 +1 EXP 기록</h3>
+                <p class="text-[10.5px] text-[#888] mt-0.5">저장하면 회고·통계의 거절 구슬에 바로 채워져요 (${totalNow}/1,000)</p>
+              </div>
+              <button type="button" id="rej-modal-close" class="w-7 h-7 rounded-full hover:bg-[#f2f2ef] text-[#888] text-base leading-none">×</button>
+            </div>
+            <input id="rej-modal-input" type="text" placeholder="어떤 거절을 당했나요? (경험치만 챙기고 털어내기!)"
+              class="font-wish w-full px-3 py-2 text-[12.5px] border border-[#d8d8d3] rounded-xl bg-[#fafaf8] focus:bg-white focus:outline-none focus:border-[#656565]" />
+            <div class="flex justify-end gap-1.5">
+              <button type="button" id="rej-modal-cancel" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#777] hover:bg-[#f4f4f1]">취소</button>
+              <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#656565] hover:bg-[#444] text-white text-xs font-semibold">저장 +1 EXP</button>
+            </div>
+          </form>
+        `;
+        document.body.appendChild(ov);
+        const inp = ov.querySelector('#rej-modal-input');
+        setTimeout(() => inp && inp.focus(), 20);
+        const close = () => ov.remove();
+        ov.addEventListener('click', (ev) => { if (ev.target === ov) close(); });
+        ov.querySelector('#rej-modal-close').addEventListener('click', close);
+        ov.querySelector('#rej-modal-cancel').addEventListener('click', close);
+        ov.querySelector('#rej-modal-form').addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const txt = (inp.value || '').trim();
+          if (!txt) return;
+          if (!Array.isArray(state.rejections)) state.rejections = [];
+          state.rejections.push({ id: uid(), date: dStr, text: txt, createdAt: Date.now() });
+          saveState();
+          close();
+          showToast(`경험치 +1! 잘 털어냈어요 💪 (누적 ${state.rejections.length}/1,000)`);
+          render();
+        });
+      };
       const btnOpenRej = document.getElementById('btn-open-rejection-modal');
       if (btnOpenRej) {
-        btnOpenRej.addEventListener('click', () => {
-          const dStr = btnOpenRej.dataset.rejDate || state.selectedDate;
-          document.querySelectorAll('.rej-modal-ov').forEach(x => x.remove());
-          const totalNow = Array.isArray(state.rejections) ? state.rejections.length : 0;
-          const ov = document.createElement('div');
-          ov.className = 'rej-modal-ov fixed inset-0 z-[10050] bg-black/25 backdrop-blur-[1px] flex items-center justify-center p-4';
-          ov.innerHTML = `
-            <form id="rej-modal-form" class="w-full max-w-sm bg-white border border-[#e3e3de] rounded-2xl shadow-xl p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <div>
-                  <h3 class="text-[14px] font-bold text-[#111]">거절 +1 EXP 기록</h3>
-                  <p class="text-[10.5px] text-[#888] mt-0.5">저장하면 회고·통계의 거절 1,000 탭으로 바로 들어가요 (${totalNow}/1,000)</p>
-                </div>
-                <button type="button" id="rej-modal-close" class="w-7 h-7 rounded-full hover:bg-[#f2f2ef] text-[#888] text-base leading-none">×</button>
-              </div>
-              <input id="rej-modal-input" type="text" placeholder="어떤 거절을 당했나요? (경험치만 챙기고 털어내기!)"
-                class="font-wish w-full px-3 py-2 text-[12.5px] border border-[#d8d8d3] rounded-xl bg-[#fafaf8] focus:bg-white focus:outline-none focus:border-[#656565]" />
-              <div class="flex justify-end gap-1.5">
-                <button type="button" id="rej-modal-cancel" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#777] hover:bg-[#f4f4f1]">취소</button>
-                <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#656565] hover:bg-[#444] text-white text-xs font-semibold">저장 +1 EXP</button>
-              </div>
-            </form>
-          `;
-          document.body.appendChild(ov);
-          const inp = ov.querySelector('#rej-modal-input');
-          setTimeout(() => inp && inp.focus(), 20);
-          const close = () => ov.remove();
-          ov.addEventListener('click', (ev) => { if (ev.target === ov) close(); });
-          ov.querySelector('#rej-modal-close').addEventListener('click', close);
-          ov.querySelector('#rej-modal-cancel').addEventListener('click', close);
-          ov.querySelector('#rej-modal-form').addEventListener('submit', (ev) => {
-            ev.preventDefault();
-            const txt = (inp.value || '').trim();
-            if (!txt) return;
-            if (!Array.isArray(state.rejections)) state.rejections = [];
-            state.rejections.push({ id: uid(), date: dStr, text: txt, createdAt: Date.now() });
-            saveState();
-            close();
-            showToast(`경험치 +1! 잘 털어냈어요 💪 (누적 ${state.rejections.length}/1,000)`);
-          });
-        });
+        btnOpenRej.addEventListener('click', () => openRejectionModal(btnOpenRej.dataset.rejDate || state.selectedDate));
+      }
+      const btnChartAddRej = document.getElementById('btn-chart-add-rejection');
+      if (btnChartAddRej) {
+        btnChartAddRej.addEventListener('click', () => openRejectionModal(btnChartAddRej.dataset.rejDate || state.selectedDate));
       }
       const formRej = document.getElementById('form-add-rejection');
       if (formRej) {
