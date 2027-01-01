@@ -263,8 +263,37 @@
     }
     .dg-cell:last-child { border-right: none; }
     .dg-cell:hover { background: #f3f4f6; }
+    .sl-fade-line {
+      height: 1px;
+      background: linear-gradient(to right, transparent 0%, #dcdcd6 22%, #c9c9c2 50%, #dcdcd6 78%, transparent 100%);
+    }
+    .squat-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 16px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .squat-range:focus { outline: none; }
+    .squat-range::-webkit-slider-runnable-track {
+      height: 2px;
+      border-radius: 9999px;
+      background: #e4e4df;
+    }
+    .squat-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      background: #333330;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+      margin-top: -4.5px;
+    }
     .dg-cell.dg-painting {
-      opacity: 0.88;
+      border-right-color: transparent !important;
       z-index: 4;
     }
     .dg-bar {
@@ -829,6 +858,25 @@
         }
       }
       return out;
+    }
+
+    function getBig3SlotTasks(dKey) {
+      const list = (state.dailyTasks && state.dailyTasks[dKey]) || [];
+      const starItems = list.filter(t => !!t.isBig3);
+      const slots = [null, null, null];
+      const unslotted = [];
+      starItems.forEach(st => {
+        if (typeof st.big3Slot === 'number' && st.big3Slot >= 0 && st.big3Slot < 3 && !slots[st.big3Slot]) {
+          slots[st.big3Slot] = st;
+        } else {
+          unslotted.push(st);
+        }
+      });
+      let ui = 0;
+      for (let s = 0; s < 3 && ui < unslotted.length; s++) {
+        if (!slots[s]) slots[s] = unslotted[ui++];
+      }
+      return slots;
     }
 
     function getTaskList(scope, key) {
@@ -1482,10 +1530,12 @@
           mood: 0,
           meals: { breakfast: '', lunch: '', dinner: '', snacks: '' },
           water: 0,
+          sleep: { start: '', end: '', min: 0 },
           workout: { activity: '', min: '' },
           journal: { q1: '', q2: '', q3: '', q4: '' }
         };
       }
+      if (!state.dailyMeta[ds].sleep) state.dailyMeta[ds].sleep = { start: '', end: '', min: 0 };
       return state.dailyMeta[ds];
     }
     function getMonthWeekStarts(mIdx) {
@@ -3356,8 +3406,8 @@
                   const prev = Array.isArray(state.dailyBig3[ds]) ? state.dailyBig3[ds] : [];
                   state.dailyBig3[ds] = [prev[0] || '', prev[1] || '', prev[2] || ''];
                 }
-                const dTopTasks = state.dailyTasks[ds] || [];
-                const big3 = [0, 1, 2].map(bi => (dTopTasks[bi] && dTopTasks[bi].title) ? dTopTasks[bi].title : (state.dailyBig3[ds][bi] || ''));
+                const slotTasks = getBig3SlotTasks(ds);
+                const big3 = [0, 1, 2].map(bi => (slotTasks[bi] && slotTasks[bi].title) ? slotTasks[bi].title : '');
                 state.dailyBig3[ds] = big3;
                 return `
                   <div class="px-4 pt-3.5 pb-3 border-b border-[#ecece6]">
@@ -3517,8 +3567,9 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <button id="wk-focus-toggle" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${state.showWeeklyFocusBar ? 'bg-[#656565] border-[#656565] text-white' : 'bg-white border-[#e5e5e0] text-[#666] hover:bg-[#f4f4f2]'}">
-                주간 목표
+              <button id="wk-backlog-open" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#e5e5e0] bg-white text-[#444] hover:bg-[#111] hover:text-white hover:border-[#111] text-[11px] font-medium transition-colors" title="이번 주 밀린 할 일 모아보기">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="8" r="2"/><line x1="11" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="13" y2="16"/><circle cx="18" cy="16" r="2"/></svg>
+                <span>밀린 할 일</span>
               </button>
               <div class="inline-flex items-center gap-3.5 pl-1 border-b border-transparent">
                 <button data-weekly-mode="day" class="relative inline-flex items-center gap-1 py-1 text-[12px] transition-colors ${state.weeklySubMode === 'day' ? 'text-[#111111] font-semibold' : 'text-[#999] font-medium hover:text-[#333]'}">
@@ -3655,11 +3706,48 @@
           <div class="bg-white border border-[#dfdfdc] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-[236px_minmax(0,1fr)_272px] divide-y lg:divide-y-0 lg:divide-x divide-[#ebebea]">
             <!-- Left Wellness Panel -->
             <div class="p-4 sm:p-5 space-y-5 bg-white">
-              <div>
-                <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222] mb-2.5">Today's Mood</div>
-                <div class="flex items-center justify-between gap-1">${moodBtns}</div>
+              <div class="border-b border-[#e4e4e0] pb-3.5">
+                ${(() => {
+                  const sl = dm.sleep || { start: '', end: '', min: 0 };
+                  const hasSaved = !!(sl.start && sl.end);
+                  let durTxt = '';
+                  if (hasSaved) {
+                    const [sh, sm] = sl.start.split(':').map(Number);
+                    const [eh, em] = sl.end.split(':').map(Number);
+                    const diff = ((eh * 60 + em) - (sh * 60 + sm) + 1440) % 1440;
+                    sl.min = diff;
+                    const hh = Math.floor(diff / 60), mm = diff % 60;
+                    durTxt = hh > 0 ? (mm > 0 ? `${hh}h ${mm}m` : `${hh}h`) : `${mm}m`;
+                  }
+                  const thinMoon = `<svg class="w-[11px] h-[11px] text-[#a5a59f] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+                  return `
+                    <div id="dm-sleep-card" data-dm-sleep-date="${curDate}">
+                      <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-semibold tracking-wider uppercase text-[#222]">Sleep</span>
+                        <span id="dm-sleep-dur" class="text-[10.5px] font-normal text-[#8e8e88] tabular-nums">${durTxt}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <button type="button" data-sleep-wheel="start" class="flex-1 min-w-0 group text-left">
+                          <div class="flex items-center justify-between pb-1">
+                            <span class="text-[9.5px] text-[#999] shrink-0">취침</span>
+                            <span id="dm-sl-start-lbl" class="text-[11.5px] font-normal tabular-nums ${sl.start ? 'text-[#333]' : 'text-[#c8c8c2]'}">${sl.start || '--:--'}</span>
+                          </div>
+                          <div class="sl-fade-line opacity-85 group-hover:opacity-100 transition-opacity"></div>
+                        </button>
+                        <span class="text-[10px] text-[#ccc] shrink-0">~</span>
+                        <button type="button" data-sleep-wheel="end" class="flex-1 min-w-0 group text-left">
+                          <div class="flex items-center justify-between pb-1">
+                            <span class="text-[9.5px] text-[#999] shrink-0">기상</span>
+                            <span id="dm-sl-end-lbl" class="text-[11.5px] font-normal tabular-nums ${sl.end ? 'text-[#333]' : 'text-[#c8c8c2]'}">${sl.end || '--:--'}</span>
+                          </div>
+                          <div class="sl-fade-line opacity-85 group-hover:opacity-100 transition-opacity"></div>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                })()}
               </div>
-              <div class="border-t border-[#e4e4e0] pt-4">
+              <div>
                 <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222] mb-1.5">Meals</div>
                 <div class="space-y-0">
                   ${['breakfast','lunch','dinner','snacks'].map(m => m === 'snacks' ? `
@@ -3694,6 +3782,36 @@
               </div>
               <div class="space-y-2.5 border-t border-[#e4e4e0] pt-4">
                 <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222]">Workout</div>
+                ${(() => {
+                  const sqCnt = Math.max(0, Number(dm.squat || 0));
+                  const sqStep = [10, 20, 30, 40, 50].includes(state.squatStep) ? state.squatStep : 10;
+                  const sliderVal = Math.min(100, sqCnt);
+                  const pct = Math.round((sliderVal / 100) * 100);
+                  return `
+                    <div id="dm-squat-box" data-dm-squat-date="${curDate}" class="pt-1 pb-3 border-b border-[#efefef] space-y-1.5">
+                      <div class="flex items-center justify-between">
+                        <span class="text-[10.5px] font-semibold text-[#333]">스쿼트</span>
+                        <div class="flex items-center gap-0.5 text-[10.5px] tabular-nums">
+                          <input id="dm-squat-num" type="text" inputmode="numeric" value="${sqCnt}"
+                            class="w-9 text-right bg-transparent font-bold text-[#111] focus:outline-none focus:bg-[#f4f4f1] rounded px-0.5" title="직접 입력 가능 (100회 초과 OK)" />
+                          <span class="text-[#999]">/ 100</span>
+                        </div>
+                      </div>
+                      <input id="dm-squat-range" type="range" min="0" max="100" step="1" value="${sliderVal}"
+                        class="squat-range"
+                        style="background: linear-gradient(to right, #444 0%, #444 ${pct}%, #e6e6e0 ${pct}%, #e6e6e0 100%); background-size: 100% 2px; background-repeat: no-repeat; background-position: center;" />
+                      <div class="flex items-center justify-between gap-1 pt-0.5">
+                        <button type="button" id="dm-squat-minus" class="w-6 h-6 rounded-full hover:bg-[#f2f2ef] text-[#666] hover:text-[#111] text-[13px] leading-none flex items-center justify-center transition-colors">−</button>
+                        <div class="flex items-center gap-1">
+                          ${[10, 20, 30, 40, 50].map(st => `
+                            <button type="button" data-squat-step="${st}" class="h-5 px-1.5 rounded-md text-[10px] tabular-nums transition-colors ${sqStep === st ? 'bg-[#efefef] text-[#111] font-semibold' : 'text-[#888] hover:bg-[#f6f6f3]'}">${st}</button>
+                          `).join('')}
+                        </div>
+                        <button type="button" id="dm-squat-plus" class="w-6 h-6 rounded-full hover:bg-[#f2f2ef] text-[#666] hover:text-[#111] text-[13px] leading-none flex items-center justify-center transition-colors">+</button>
+                      </div>
+                    </div>
+                  `;
+                })()}
                 <input data-dm-date="${curDate}" data-dm-workout="activity" type="text" value="${escapeHtml((dm.workout && dm.workout.activity) || '')}" placeholder="운동 내용..."
                   class="font-wish w-full bg-transparent border-b border-[#e2e2de] focus:border-[#111] text-[12px] text-[#111] placeholder:text-[#c8c8c2] py-0.5 focus:outline-none transition-colors" />
                 <div class="flex items-center gap-1.5 pt-0.5">
@@ -3715,9 +3833,54 @@
                 class="font-wish w-full flex-1 diary-lines px-1 py-0 text-[14px] text-[#111] placeholder:text-[#c8c8c2] bg-transparent border-none focus:outline-none resize-y min-h-[480px]">${escapeHtml(state.diary[curDate] || '')}</textarea>
             </div>
 
-            <!-- Right 3-Minute Journal -->
-            <div class="p-4 sm:p-5 space-y-3 bg-white">
-              <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222] pb-2 border-b border-[#e4e4e0]">3-Minute Journal</div>
+            <!-- Right Mood & 3-Minute Journal -->
+            <div class="p-4 sm:p-5 space-y-4 bg-white">
+              <div>
+                <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222] mb-2.5">Today's Mood</div>
+                <div class="flex items-center justify-between gap-1">${moodBtns}</div>
+                ${(() => {
+                  if (!dm.mood || dm.mood > 3) return '';
+                  const checkItems = [
+                    '일을 해결했는가',
+                    '잠은 푹 잤는가',
+                    '맛있는 식사를 했는가',
+                    '장 상태가 괜찮은가',
+                    '조명타임을 최근에 언제 가졌는가',
+                    '그림/영화/책/음악 등으로 힐링 했는가',
+                    '사람이랑 이야기를 나눴는가',
+                    '햇빛 받으며 산책을 했는가',
+                    '최근에 운동을 했는가'
+                  ];
+                  if (!dm.moodCheck) dm.moodCheck = {};
+                  const checkedCnt = checkItems.filter((_, ci) => !!(dm.moodCheck[ci] && dm.moodCheck[ci].done)).length;
+                  const isOpen = !!state.moodCheckOpen;
+                  return `
+                    <div class="mt-3 pt-2.5 border-t border-dashed border-[#e4e4e0]">
+                      <button type="button" id="dm-mood-check-toggle" class="w-full flex items-center justify-between text-[10px] font-medium text-[#666] hover:text-[#111] transition-colors">
+                        <span>마음 점검 체크리스트</span>
+                        <span class="text-[9.5px] text-[#999] tabular-nums">${checkedCnt}/${checkItems.length} ${isOpen ? '▴' : '▾'}</span>
+                      </button>
+                      ${isOpen ? `
+                        <div class="mt-2 space-y-1.5">
+                          ${checkItems.map((label, ci) => {
+                            const entry = dm.moodCheck[ci] || { done: false, note: '' };
+                            return `
+                              <div>
+                                <button type="button" data-mc-date="${curDate}" data-mc-idx="${ci}" class="w-full flex items-start gap-1.5 text-left group">
+                                  <span class="mt-[2px] w-3 h-3 rounded-[3px] border flex items-center justify-center shrink-0 transition-colors ${entry.done ? 'bg-[#111] border-[#111] text-white' : 'border-[#ccc] group-hover:border-[#888]'}">${entry.done ? '<span class="text-[7.5px] leading-none">✓</span>' : ''}</span>
+                                  <span class="font-wish text-[10.5px] leading-snug ${entry.done ? 'text-[#aaa] line-through' : 'text-[#444]'}">${label}</span>
+                                </button>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                })()}
+              </div>
+              <div class="border-t border-[#e4e4e0] pt-3.5 space-y-3">
+                <div class="text-[11px] font-semibold tracking-wider uppercase text-[#222]">3-Minute Journal</div>
               ${prompts.map(p => `
                 <div class="space-y-1">
                   <div class="text-[11px] font-medium text-[#333]">${p.title}</div>
@@ -3725,6 +3888,7 @@
                     class="font-wish w-full bg-white border border-[#e2e2de] focus:border-[#111] rounded-xl px-3 py-2 text-[12px] text-[#111] placeholder:text-[#c8c8c2] focus:outline-none resize-none transition-colors">${escapeHtml((dm.journal && dm.journal[p.k]) || '')}</textarea>
                 </div>
               `).join('')}
+            </div>
             </div>
           </div>
         </div>
@@ -5943,14 +6107,9 @@
           saveState();
         });
       });
-      const wkFocusBtn = document.getElementById('wk-focus-toggle');
-      if (wkFocusBtn) {
-        wkFocusBtn.addEventListener('click', () => {
-          ensureExtraState();
-          state.showWeeklyFocusBar = !state.showWeeklyFocusBar;
-          saveState();
-          render();
-        });
+      const wkBacklogBtn = document.getElementById('wk-backlog-open');
+      if (wkBacklogBtn) {
+        wkBacklogBtn.addEventListener('click', () => openWeeklyBacklogModal(getWeekStart(state.selectedDate)));
       }
       document.querySelectorAll('[data-wf-start]').forEach(el => {
         el.addEventListener('input', () => {
@@ -5959,6 +6118,211 @@
           saveState();
         });
       });
+      (() => {
+        const card = document.getElementById('dm-sleep-card');
+        if (!card) return;
+        const dsKey = card.dataset.dmSleepDate;
+        const durEl = document.getElementById('dm-sleep-dur');
+        const startLbl = document.getElementById('dm-sl-start-lbl');
+        const endLbl = document.getElementById('dm-sl-end-lbl');
+
+        const updateDurAndSave = (field, val) => {
+          const dm = getDailyMeta(dsKey);
+          if (!dm.sleep) dm.sleep = { start: '', end: '', min: 0 };
+          dm.sleep[field] = val;
+          if (field === 'start' && startLbl) {
+            startLbl.textContent = val || '--:--';
+            startLbl.className = `text-[11.5px] font-medium tabular-nums ${val ? 'text-[#222]' : 'text-[#c5c5bf]'}`;
+          }
+          if (field === 'end' && endLbl) {
+            endLbl.textContent = val || '--:--';
+            endLbl.className = `text-[11.5px] font-medium tabular-nums ${val ? 'text-[#222]' : 'text-[#c5c5bf]'}`;
+          }
+          if (dm.sleep.start && dm.sleep.end) {
+            const [sh, sm] = dm.sleep.start.split(':').map(Number);
+            const [eh, em] = dm.sleep.end.split(':').map(Number);
+            const diff = ((eh * 60 + em) - (sh * 60 + sm) + 1440) % 1440;
+            dm.sleep.min = diff;
+            const hh = Math.floor(diff / 60), mm = diff % 60;
+            if (durEl) durEl.textContent = hh > 0 ? (mm > 0 ? `${hh}h ${mm}m` : `${hh}h`) : `${mm}m`;
+          } else {
+            dm.sleep.min = 0;
+            if (durEl) durEl.textContent = '';
+          }
+          saveState();
+        };
+
+        card.querySelectorAll('[data-sleep-wheel]').forEach(btn => {
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            document.querySelectorAll('.sleep-wheel-pop').forEach(x => x.remove());
+            const field = btn.dataset.sleepWheel;
+            const dm = getDailyMeta(dsKey);
+            const curVal = (dm.sleep && dm.sleep[field]) || (field === 'start' ? '23:30' : '08:00');
+            const parts = curVal.split(':');
+            let selH = Math.min(23, Math.max(0, parseInt(parts[0] || '0', 10) || 0));
+            let selM = Math.min(59, Math.max(0, parseInt(parts[1] || '0', 10) || 0));
+
+            const pop = document.createElement('div');
+            pop.className = 'sleep-wheel-pop fixed z-[10090] bg-white border border-[#e4e4df] rounded-2xl shadow-[0_14px_34px_rgba(0,0,0,0.14)] p-2.5 w-[176px]';
+            const r = btn.getBoundingClientRect();
+            pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 184, r.left))}px`;
+            pop.style.top = `${Math.max(8, Math.min(window.innerHeight - 250, r.bottom + 8))}px`;
+
+            const mins = Array.from({ length: 12 }, (_, i) => i * 5);
+            if (!mins.includes(selM)) { mins.push(selM); mins.sort((a,b) => a-b); }
+
+            pop.innerHTML = `
+              <div class="pointer-events-none absolute -top-[5.5px] left-6 w-[10px] h-[10px] bg-white border-l border-t border-[#e4e4df] rotate-45"></div>
+              <div class="flex items-center justify-between mb-1.5 px-1">
+                <span class="text-[10px] font-semibold text-[#888]">${field === 'start' ? '취침 시각' : '기상 시각'}</span>
+                <button type="button" id="sw-clear-btn" class="text-[9.5px] text-[#bbb] hover:text-[#e5484d]">초기화</button>
+              </div>
+              <div class="flex items-center justify-center gap-1 mb-2 pb-2 border-b border-[#f0f0ec] text-[13px] font-semibold tabular-nums text-[#222]">
+                <input id="sw-inp-h" type="text" inputmode="numeric" maxlength="2" value="${String(selH).padStart(2,'0')}" class="w-8 h-6 text-center bg-[#f6f6f3] rounded-md focus:outline-none focus:ring-1 focus:ring-[#111]" />
+                <span class="text-[#aaa]">:</span>
+                <input id="sw-inp-m" type="text" inputmode="numeric" maxlength="2" value="${String(selM).padStart(2,'0')}" class="w-8 h-6 text-center bg-[#f6f6f3] rounded-md focus:outline-none focus:ring-1 focus:ring-[#111]" />
+              </div>
+              <div class="grid grid-cols-2 gap-1 text-center text-[9.5px] font-semibold text-[#aaa] mb-0.5">
+                <span>시</span><span>분</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 h-[142px]">
+                <div class="overflow-y-auto no-scrollbar space-y-0.5 py-1">
+                  ${Array.from({ length: 24 }, (_, h) => `<button type="button" data-sw-h="${h}" class="w-full h-7 rounded-xl text-[12px] tabular-nums transition-colors ${h === selH ? 'bg-[#f0f0ed] font-bold text-[#111]' : 'text-[#666] hover:bg-[#f7f7f5]'}">${String(h).padStart(2,'0')}</button>`).join('')}
+                </div>
+                <div class="overflow-y-auto no-scrollbar space-y-0.5 py-1">
+                  ${mins.map(m => `<button type="button" data-sw-m="${m}" class="w-full h-7 rounded-xl text-[12px] tabular-nums transition-colors ${m === selM ? 'bg-[#f0f0ed] font-bold text-[#111]' : 'text-[#666] hover:bg-[#f7f7f5]'}">${String(m).padStart(2,'0')}</button>`).join('')}
+                </div>
+              </div>
+            `;
+            document.body.appendChild(pop);
+
+            const apply = () => updateDurAndSave(field, `${String(selH).padStart(2,'0')}:${String(selM).padStart(2,'0')}`);
+            const hInp = pop.querySelector('#sw-inp-h');
+            const mInp = pop.querySelector('#sw-inp-m');
+            const syncBtns = () => {
+              pop.querySelectorAll('[data-sw-h]').forEach(x => x.className = `w-full h-7 rounded-xl text-[12px] tabular-nums transition-colors ${Number(x.dataset.swH) === selH ? 'bg-[#f0f0ed] font-bold text-[#111]' : 'text-[#666] hover:bg-[#f7f7f5]'}`);
+              pop.querySelectorAll('[data-sw-m]').forEach(x => x.className = `w-full h-7 rounded-xl text-[12px] tabular-nums transition-colors ${Number(x.dataset.swM) === selM ? 'bg-[#f0f0ed] font-bold text-[#111]' : 'text-[#666] hover:bg-[#f7f7f5]'}`);
+            };
+            hInp.addEventListener('focus', () => hInp.select());
+            mInp.addEventListener('focus', () => mInp.select());
+            hInp.addEventListener('input', () => {
+              const d = hInp.value.replace(/[^0-9]/g,'').slice(0,2);
+              hInp.value = d;
+              if (d) { selH = Math.min(23, parseInt(d,10)); syncBtns(); apply(); }
+            });
+            mInp.addEventListener('input', () => {
+              const d = mInp.value.replace(/[^0-9]/g,'').slice(0,2);
+              mInp.value = d;
+              if (d) { selM = Math.min(59, parseInt(d,10)); syncBtns(); apply(); }
+            });
+            pop.querySelectorAll('[data-sw-h]').forEach(hb => hb.addEventListener('click', () => {
+              selH = Number(hb.dataset.swH);
+              hInp.value = String(selH).padStart(2,'0');
+              syncBtns(); apply();
+            }));
+            pop.querySelectorAll('[data-sw-m]').forEach(mb => mb.addEventListener('click', () => {
+              selM = Number(mb.dataset.swM);
+              mInp.value = String(selM).padStart(2,'0');
+              syncBtns(); apply();
+            }));
+            pop.querySelector('#sw-clear-btn').addEventListener('click', () => {
+              updateDurAndSave(field, '');
+              pop.remove();
+            });
+            const actH = pop.querySelector(`[data-sw-h="${selH}"]`);
+            const actM = pop.querySelector(`[data-sw-m="${selM}"]`);
+            if (actH) actH.scrollIntoView({ block: 'center' });
+            if (actM) actM.scrollIntoView({ block: 'center' });
+
+            const closePop = (e) => {
+              if (!pop.contains(e.target) && !btn.contains(e.target)) {
+                pop.remove();
+                document.removeEventListener('pointerdown', closePop, true);
+              }
+            };
+            setTimeout(() => document.addEventListener('pointerdown', closePop, true), 0);
+          });
+        });
+
+        // Mood check-in toggle & checkbox bindings
+        const mcToggle = document.getElementById('dm-mood-check-toggle');
+        if (mcToggle) {
+          mcToggle.addEventListener('click', () => {
+            state.moodCheckOpen = !state.moodCheckOpen;
+            saveState();
+            render();
+          });
+        }
+        document.querySelectorAll('[data-mc-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dm = getDailyMeta(btn.dataset.mcDate);
+            if (!dm.moodCheck) dm.moodCheck = {};
+            const ci = Number(btn.dataset.mcIdx);
+            const cur = dm.moodCheck[ci] || { done: false, note: '' };
+            dm.moodCheck[ci] = { ...cur, done: !cur.done };
+            saveState();
+            render();
+          });
+        });
+      })();
+      (() => {
+        const box = document.getElementById('dm-squat-box');
+        if (!box) return;
+        const dsKey = box.dataset.dmSquatDate;
+        const numEl = document.getElementById('dm-squat-num');
+        const rngEl = document.getElementById('dm-squat-range');
+        const minusBtn = document.getElementById('dm-squat-minus');
+        const plusBtn = document.getElementById('dm-squat-plus');
+
+        const syncSquat = (val) => {
+          const clean = Math.max(0, parseInt(val, 10) || 0);
+          const dm = getDailyMeta(dsKey);
+          dm.squat = clean;
+          if (numEl) numEl.value = String(clean);
+          if (rngEl) {
+            const sv = Math.min(100, clean);
+            rngEl.value = String(sv);
+            const pct = Math.round((sv / 100) * 100);
+            rngEl.style.background = `linear-gradient(to right, #444 0%, #444 ${pct}%, #e6e6e0 ${pct}%, #e6e6e0 100%)`;
+            rngEl.style.backgroundSize = '100% 2px';
+            rngEl.style.backgroundRepeat = 'no-repeat';
+            rngEl.style.backgroundPosition = 'center';
+          }
+          saveState();
+        };
+
+        if (rngEl) rngEl.addEventListener('input', () => syncSquat(rngEl.value));
+        if (numEl) {
+          numEl.addEventListener('focus', () => numEl.select());
+          numEl.addEventListener('input', () => {
+            const d = numEl.value.replace(/[^0-9]/g, '');
+            numEl.value = d;
+            syncSquat(d || 0);
+          });
+        }
+        box.querySelectorAll('[data-squat-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const st = Number(btn.dataset.squatStep);
+            state.squatStep = st;
+            saveState();
+            box.querySelectorAll('[data-squat-step]').forEach(x => {
+              const on = Number(x.dataset.squatStep) === st;
+              x.className = `h-5 px-1.5 rounded-md text-[10px] tabular-nums transition-colors ${on ? 'bg-[#efefef] text-[#111] font-semibold' : 'text-[#888] hover:bg-[#f6f6f3]'}`;
+            });
+          });
+        });
+        if (minusBtn) minusBtn.addEventListener('click', () => {
+          const dm = getDailyMeta(dsKey);
+          const step = [10, 20, 30, 40, 50].includes(state.squatStep) ? state.squatStep : 10;
+          syncSquat(Math.max(0, Number(dm.squat || 0) - step));
+        });
+        if (plusBtn) plusBtn.addEventListener('click', () => {
+          const dm = getDailyMeta(dsKey);
+          const step = [10, 20, 30, 40, 50].includes(state.squatStep) ? state.squatStep : 10;
+          syncSquat(Number(dm.squat || 0) + step);
+        });
+      })();
       document.querySelectorAll('[data-dm-mood]').forEach(el => {
         el.addEventListener('click', () => {
           const dm = getDailyMeta(el.dataset.dmDate);
@@ -6448,26 +6812,34 @@
           const btn = document.querySelector(`button[data-wk-note-toggle="${aid}"][data-wk-note-date="${adate}"][data-wk-note-kind="${akind}"]`);
           if (!btn) { box.remove(); return; }
           const br = btn.getBoundingClientRect();
-          const bw = box.offsetWidth || 208;
-          const bh = box.offsetHeight || 86;
+          // Match the calendar's live zoom scale so the sticky-note never looks tiny when zoomed in!
+          const rawScale = (btn.offsetWidth > 0) ? (br.width / btn.offsetWidth) : 1;
+          const zoomScale = Math.max(1, Math.min(2.6, (rawScale && isFinite(rawScale)) ? rawScale : 1));
+          const baseW = box.offsetWidth || 208;
+          const baseH = box.offsetHeight || 86;
+          const bw = baseW * zoomScale;
+          const bh = baseH * zoomScale;
           const vw = window.innerWidth;
           const vh = window.innerHeight;
-          // Align right edge cleanly under the post-it icon with a tiny breathing gap
-          let left = br.right - bw + 24;
+          const gap = Math.round(7 * zoomScale);
+          // Align cleanly under the post-it icon using scaled width/height
+          let left = br.right - bw + (24 * zoomScale);
           if (left < 8) left = 8;
-          if (left + bw > vw - 8) left = vw - bw - 8;
-          let top = br.bottom + 8;
+          if (left + bw > vw - 8) left = Math.max(8, vw - bw - 8);
+          let top = br.bottom + gap;
           let flipped = false;
-          if (top + bh > vh - 10 && br.top - bh - 8 > 8) {
-            top = br.top - bh - 8;
+          if (top + bh > vh - 10 && br.top - bh - gap > 8) {
+            top = br.top - bh - gap;
             flipped = true;
           }
+          box.style.transformOrigin = 'top left';
+          box.style.transform = zoomScale > 1.02 ? `scale(${zoomScale.toFixed(3)})` : '';
           box.style.left = `${Math.round(left)}px`;
           box.style.top = `${Math.round(top)}px`;
           const arrow = box.querySelector('.wk-note-arrow');
           if (arrow) {
             const iconCx = br.left + br.width / 2;
-            const arrowLeft = Math.max(12, Math.min(bw - 22, iconCx - left - 5));
+            const arrowLeft = Math.max(12, Math.min(baseW - 22, (iconCx - left) / zoomScale - 5));
             arrow.style.left = `${Math.round(arrowLeft)}px`;
             if (flipped) {
               arrow.style.top = 'auto';
@@ -6855,6 +7227,177 @@
           render(true);
         });
       });
+      const openWeeklyBacklogModal = (weekStart) => {
+        document.querySelectorAll('.wk-backlog-ov').forEach(x => x.remove());
+        if (!state.weeklyBacklog) state.weeklyBacklog = {};
+        const wsDt = parseDateStr(weekStart);
+        const dayStrs = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+        const nextWs = addDays(weekStart, 7);
+        const prevCarry = state.weeklyBacklog[weekStart] || [];
+        let activeTab = 'this';
+
+        const collectIncomplete = () => {
+          const groups = [];
+          dayStrs.forEach((ds, di) => {
+            const top = (state.dailyTasks && state.dailyTasks[ds]) || [];
+            const undone = top.filter(t => t && t.title && t.title.trim() && !t.done);
+            if (undone.length) {
+              const dt = parseDateStr(ds);
+              groups.push({ ds, label: `${dt.getMonth()+1}/${dt.getDate()} ${DAYS_MON_EN[di]}`, items: undone });
+            }
+          });
+          return groups;
+        };
+
+        const ov = document.createElement('div');
+        ov.className = 'wk-backlog-ov fixed inset-0 z-[10065] bg-black/25 backdrop-blur-[1px] flex items-center justify-center p-4';
+
+        const renderModal = () => {
+          const groups = collectIncomplete();
+          const thisCnt = groups.reduce((a, g) => a + g.items.length, 0);
+          const carryList = (state.weeklyBacklog[weekStart] || []).filter(x => x && x.title);
+          const carryDoneCnt = carryList.filter(x => !x.done).length;
+
+          const thisBody = groups.length === 0
+            ? `<div class="py-12 text-center text-[12px] text-[#aaa] font-wish">이번 주 밀린 할 일이 하나도 없어요! 최고예요 🎉</div>`
+            : groups.map(g => `
+                <div class="mb-3 last:mb-0">
+                  <div class="text-[10px] font-semibold text-[#888] tracking-wide mb-1 px-1">${g.label}</div>
+                  <div class="border border-[#ecece8] rounded-xl bg-white divide-y divide-[#f2f2ee] overflow-hidden">
+                    ${g.items.map(t => {
+                      const kids = (t.children || []).filter(k => k && !k.done);
+                      return `
+                        <div class="px-3 py-2 hover:bg-[#fafaf8] transition-colors">
+                          <div class="flex items-center gap-2">
+                            <button type="button" data-bl-toggle-ds="${g.ds}" data-bl-toggle-id="${t.id}"
+                              class="w-4 h-4 rounded border border-[#d4d4cf] flex items-center justify-center hover:border-[#111] shrink-0"></button>
+                            ${t.isBig3 ? `<span class="text-[10.5px] text-[#b0a898] shrink-0">★</span>` : ''}
+                            <span class="font-wish text-[12.5px] text-[#222] flex-1 min-w-0 break-words">${escapeHtml(t.title)}</span>
+                            <button type="button" data-bl-push-ds="${g.ds}" data-bl-push-id="${t.id}"
+                              class="shrink-0 h-6 px-2 rounded-full border border-[#e2e2de] bg-white hover:bg-[#111] hover:text-white hover:border-[#111] text-[10px] font-medium text-[#555] transition-colors">다음 주 →</button>
+                          </div>
+                          ${kids.length ? `
+                            <div class="pl-6 mt-1 space-y-0.5">
+                              ${kids.map(k => `<div class="flex items-center gap-1.5 text-[11px] font-wish text-[#666]"><span class="text-[#bbb]">└</span><span>${escapeHtml(k.title)}</span></div>`).join('')}
+                            </div>
+                          ` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `).join('');
+
+          const carryBody = carryList.length === 0
+            ? `<div class="py-12 text-center text-[12px] text-[#aaa] font-wish">저번 주에서 넘어온 할 일이 없어요</div>`
+            : `<div class="border border-[#ecece8] rounded-xl bg-white divide-y divide-[#f2f2ee] overflow-hidden">
+                ${carryList.map((it, ci) => `
+                  <div class="px-3 py-2 hover:bg-[#fafaf8] transition-colors">
+                    <div class="flex items-center gap-2">
+                      <button type="button" data-bl-carry-toggle="${ci}"
+                        class="w-4 h-4 rounded border flex items-center justify-center shrink-0 ${it.done ? 'bg-[#111] border-[#111] text-white' : 'border-[#d4d4cf] hover:border-[#111]'}">${it.done ? '<span class="text-[9px] leading-none">✓</span>' : ''}</button>
+                      <span class="font-wish text-[12.5px] flex-1 min-w-0 break-words ${it.done ? 'line-through text-[#aaa]' : 'text-[#222]'}">${escapeHtml(it.title)}</span>
+                      <button type="button" data-bl-carry-today="${ci}"
+                        class="shrink-0 h-6 px-2 rounded-full border border-[#e2e2de] bg-white hover:bg-[#111] hover:text-white hover:border-[#111] text-[10px] font-medium text-[#555] transition-colors">오늘로 →</button>
+                      <button type="button" data-bl-carry-del="${ci}" class="shrink-0 w-5 h-5 text-[#ccc] hover:text-[#e5484d] text-xs">×</button>
+                    </div>
+                    ${(it.children && it.children.length) ? `
+                      <div class="pl-6 mt-1 space-y-0.5">
+                        ${it.children.map(ck => `<div class="flex items-center gap-1.5 text-[11px] font-wish text-[#666]"><span class="text-[#bbb]">└</span><span>${escapeHtml(ck)}</span></div>`).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>`;
+
+          ov.innerHTML = `
+            <div class="w-full max-w-xl bg-white border border-[#e6e6e2] rounded-2xl shadow-xl p-5 flex flex-col gap-3 max-h-[82vh]">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-[16px] font-bold tracking-tight text-[#111]">[이번 주 밀린 리스트]</h3>
+                  <p class="text-[10.5px] text-[#999] mt-0.5">${wsDt.getMonth()+1}/${wsDt.getDate()} ~ ${parseDateStr(dayStrs[6]).getMonth()+1}/${parseDateStr(dayStrs[6]).getDate()} 점검</p>
+                </div>
+                <button type="button" data-bl-close="1" class="w-7 h-7 rounded-full hover:bg-[#f4f4f2] text-[#777] hover:text-[#111] text-base leading-none">×</button>
+              </div>
+              <div class="flex items-center gap-1.5 border-b border-[#efefef] pb-2">
+                <button type="button" data-bl-tab="this" class="h-7 px-3 rounded-full text-[11px] font-medium transition-colors ${activeTab === 'this' ? 'bg-[#111] text-white' : 'bg-[#f4f4f2] text-[#555] hover:bg-[#e8e8e4]'}">이번 주 미완료 ${thisCnt > 0 ? `(${thisCnt})` : ''}</button>
+                <button type="button" data-bl-tab="carry" class="h-7 px-3 rounded-full text-[11px] font-medium transition-colors ${activeTab === 'carry' ? 'bg-[#111] text-white' : 'bg-[#f4f4f2] text-[#555] hover:bg-[#e8e8e4]'}">저번 주에서 밀린 것 ${carryDoneCnt > 0 ? `(${carryDoneCnt})` : ''}</button>
+              </div>
+              <div class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1">${activeTab === 'this' ? thisBody : carryBody}</div>
+              <div class="flex items-center justify-between pt-2 border-t border-[#efefef]">
+                ${activeTab === 'this' && thisCnt > 0
+                  ? `<button type="button" data-bl-push-all="1" class="h-8 px-3 rounded-full border border-[#e2e2de] bg-white hover:bg-[#f4f4f2] text-[11.5px] font-medium text-[#444]">남은 것 전체 → 다음 주</button>`
+                  : `<span></span>`}
+                <button type="button" data-bl-close="1" class="h-8 px-4 rounded-full bg-[#111] hover:bg-[#2a2a2a] text-white text-[12px] font-medium">완료</button>
+              </div>
+            </div>
+          `;
+
+          ov.querySelectorAll('[data-bl-close]').forEach(b => b.addEventListener('click', () => { ov.remove(); render(); }));
+          ov.querySelectorAll('[data-bl-tab]').forEach(b => b.addEventListener('click', () => { activeTab = b.dataset.blTab; renderModal(); }));
+          ov.querySelectorAll('[data-bl-toggle-id]').forEach(b => b.addEventListener('click', () => {
+            const list = getTaskList('daily', b.dataset.blToggleDs);
+            const f = findTaskNode(list, b.dataset.blToggleId);
+            if (!f) return;
+            f.node.done = true;
+            saveState();
+            renderModal();
+          }));
+          const pushOneToNext = (ds, id) => {
+            const list = getTaskList('daily', ds);
+            const f = findTaskNode(list, id);
+            if (!f) return;
+            if (!Array.isArray(state.weeklyBacklog[nextWs])) state.weeklyBacklog[nextWs] = [];
+            const kids = (f.node.children || []).filter(k => k && !k.done).map(k => k.title);
+            const exists = state.weeklyBacklog[nextWs].some(x => x.title === f.node.title);
+            if (!exists) {
+              state.weeklyBacklog[nextWs].push({ id: uid(), title: f.node.title, children: kids, done: false });
+            }
+            const idx = list.findIndex(n => n.id === id);
+            if (idx !== -1) list.splice(idx, 1);
+            saveState();
+          };
+          ov.querySelectorAll('[data-bl-push-id]').forEach(b => b.addEventListener('click', () => {
+            pushOneToNext(b.dataset.blPushDs, b.dataset.blPushId);
+            renderModal();
+          }));
+          ov.querySelector('[data-bl-push-all]')?.addEventListener('click', () => {
+            groups.forEach(g => g.items.forEach(t => pushOneToNext(g.ds, t.id)));
+            renderModal();
+          });
+          ov.querySelectorAll('[data-bl-carry-toggle]').forEach(b => b.addEventListener('click', () => {
+            const it = state.weeklyBacklog[weekStart][Number(b.dataset.blCarryToggle)];
+            if (it) { it.done = !it.done; saveState(); renderModal(); }
+          }));
+          ov.querySelectorAll('[data-bl-carry-del]').forEach(b => b.addEventListener('click', () => {
+            state.weeklyBacklog[weekStart].splice(Number(b.dataset.blCarryDel), 1);
+            saveState();
+            renderModal();
+          }));
+          ov.querySelectorAll('[data-bl-carry-today]').forEach(b => b.addEventListener('click', () => {
+            const ci = Number(b.dataset.blCarryToday);
+            const it = state.weeklyBacklog[weekStart][ci];
+            if (!it) return;
+            const tList = getTaskList('daily', state.selectedDate);
+            tList.push({
+              id: uid(),
+              title: it.title,
+              done: false,
+              expanded: true,
+              children: (it.children || []).map(ct => ({ id: uid(), title: ct, done: false, expanded: true, children: [] }))
+            });
+            state.weeklyBacklog[weekStart].splice(ci, 1);
+            saveState();
+            showToast('오늘 할 일로 옮겼어요!');
+            renderModal();
+          }));
+        };
+
+        ov.addEventListener('pointerdown', (e) => { if (e.target === ov) { ov.remove(); render(); } });
+        document.body.appendChild(ov);
+        renderModal();
+      };
+
       const openWkDayPopup = (wds) => {
         document.querySelectorAll('.wk-day-popup-ov').forEach(x => x.remove());
         const dObj = parseDateStr(wds);
@@ -6899,7 +7442,7 @@
                       : `<span class="w-3 h-3 rounded-[3px] border border-[#d4d4cf] bg-white"></span>`}
                   </button>
                   <div class="shrink-0 flex items-center justify-center leading-none">${marker}</div>
-                  <div data-wp-peek="${item.locked ? item.id : ''}" class="font-wish flex-1 min-w-0 text-[12px] leading-[1.35] pt-[1px] break-words ${item.done ? 'line-through text-[#999]' : 'text-[#222]'} ${item.locked ? 'cursor-pointer' : ''}">
+                  <div data-wp-peek="${item.id}" data-wp-kind="${kind}" class="font-wish flex-1 min-w-0 text-[12px] leading-[1.35] pt-[1px] break-words cursor-text ${item.done ? 'line-through text-[#999]' : 'text-[#222]'}">
                     <span style="${isBlur ? blurCss : ''}">${escapeHtml(item.title || '')}</span>
                   </div>
                 </div>
@@ -7032,10 +7575,42 @@
           ov.querySelectorAll('[data-wp-peek]').forEach(el => {
             const id = el.dataset.wpPeek;
             if (!id) return;
+            const kind = el.dataset.wpKind || 'top';
             el.addEventListener('click', () => {
-              if (wkPeekUnlockedIds.has(id)) wkPeekUnlockedIds.delete(id);
-              else wkPeekUnlockedIds.add(id);
-              renderBody();
+              const list = kind === 'bottom' ? ((state.quickTasks && state.quickTasks[wds]) || []) : getTaskList('daily', wds);
+              const found = findTaskNode(list, id);
+              if (!found) return;
+              // If locked & currently blurred, first tap unlocks preview
+              if (found.node.locked && !wkPeekUnlockedIds.has(id)) {
+                wkPeekUnlockedIds.add(id);
+                renderBody();
+                return;
+              }
+              // Inline edit task title directly inside the expanded popup!
+              if (el.querySelector('input')) return;
+              const orig = found.node.title || '';
+              const inp = document.createElement('input');
+              inp.type = 'text';
+              inp.value = orig;
+              inp.className = 'font-wish w-full bg-[#f7f7f4] rounded px-1.5 py-0.5 text-[12.5px] text-[#111] focus:outline-none';
+              el.innerHTML = '';
+              el.appendChild(inp);
+              inp.focus();
+              inp.select();
+              let doneEdit = false;
+              const commit = () => {
+                if (doneEdit) return;
+                doneEdit = true;
+                const nv = inp.value.trim();
+                if (nv) found.node.title = nv;
+                saveState();
+                renderBody();
+              };
+              inp.addEventListener('blur', commit);
+              inp.addEventListener('keydown', (ke) => {
+                if (ke.key === 'Enter') { ke.preventDefault(); commit(); }
+                else if (ke.key === 'Escape') { doneEdit = true; renderBody(); }
+              });
             });
           });
         };
@@ -7885,7 +8460,7 @@
       if (dgCatStrip && dgCatPrev) dgCatPrev.addEventListener('click', () => { dgCatStrip.scrollLeft -= 140; });
       if (dgCatStrip && dgCatNext) dgCatNext.addEventListener('click', () => { dgCatStrip.scrollLeft += 140; });
 
-      // BIG 3 direct typing (auto-save)
+      // BIG 3 direct typing (auto-save, synced 1:1 with Weekly ★ big3Slot)
       document.querySelectorAll('[data-big3-idx]').forEach(inp => {
         inp.addEventListener('input', () => {
           const dKey = inp.dataset.big3Date;
@@ -7894,14 +8469,18 @@
           if (!Array.isArray(state.dailyBig3[dKey])) state.dailyBig3[dKey] = ['', '', ''];
           state.dailyBig3[dKey][idx] = inp.value;
           const tList = getTaskList('daily', dKey);
+          const slots = getBig3SlotTasks(dKey);
+          const curTask = slots[idx];
           const vTrim = inp.value.trim();
-          if (tList[idx]) {
-            if (vTrim) tList[idx].title = vTrim;
-          } else if (vTrim) {
-            while (tList.length < idx) {
-              tList.push({ id: uid(), title: ' ', done: false, expanded: true, children: [] });
+          if (curTask) {
+            if (vTrim) {
+              curTask.title = vTrim;
+              curTask.isBig3 = true;
+              curTask.big3Slot = idx;
             }
-            tList.push({ id: uid(), title: vTrim, done: false, expanded: true, children: [] });
+          } else if (vTrim) {
+            const newTask = { id: uid(), title: vTrim, done: false, expanded: true, isBig3: true, big3Slot: idx, children: [] };
+            tList.push(newTask);
           }
           saveState();
         });
@@ -7914,25 +8493,48 @@
           document.querySelectorAll('.big3-picker-pop').forEach(x => x.remove());
           const dKey = btn.dataset.big3Date;
           const idx = Number(btn.dataset.big3Pick);
-          const flat = [];
-          const walk = (arr) => (arr || []).forEach(n => { if (n.title) flat.push(n.title); if (n.children) walk(n.children); });
-          walk(getTaskList('daily', dKey));
+          const tList = getTaskList('daily', dKey);
+          const curSlotTask = getBig3SlotTasks(dKey)[idx];
+          const topCandidates = tList.filter(n => n && n.title && n.title.trim());
           const pop = document.createElement('div');
           pop.className = 'big3-picker-pop fixed z-[9999] bg-white border border-[#e2e2dd] rounded-xl shadow-lg p-1.5 min-w-[180px] max-w-[260px] max-h-[220px] overflow-y-auto custom-scroll';
           const r = btn.getBoundingClientRect();
           pop.style.left = `${Math.min(window.innerWidth - 268, Math.max(8, r.left - 140))}px`;
           pop.style.top = `${Math.min(window.innerHeight - 230, r.bottom + 4)}px`;
-          if (flat.length === 0) {
+          if (topCandidates.length === 0) {
             pop.innerHTML = `<div class="px-2.5 py-2 text-[11px] text-[#999]">아래 Task 목록에 할 일이 아직 없어요.</div>`;
           } else {
-            pop.innerHTML = `<div class="px-2 py-1 text-[9.5px] font-semibold text-[#999]">오늘 Task에서 선택</div>` +
-              flat.map(t => `<button type="button" data-pick-title="${escapeHtml(t)}" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11.5px] font-wish text-[#333] hover:bg-[#f4f4f1] truncate">${escapeHtml(t)}</button>`).join('');
+            pop.innerHTML = `<div class="flex items-center justify-between px-2 py-1 text-[9.5px] font-semibold text-[#999]"><span>오늘 Task에서 선택</span>${curSlotTask ? `<button type="button" data-pick-clear="1" class="text-[#b55] hover:text-[#111] font-medium">비우기</button>` : ''}</div>` +
+              topCandidates.map(n => `<button type="button" data-pick-id="${escapeHtml(n.id)}" data-pick-title="${escapeHtml(n.title)}" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11.5px] font-wish text-[#333] hover:bg-[#f4f4f1] truncate ${curSlotTask && curSlotTask.id === n.id ? 'bg-[#f4f4f1] font-semibold' : ''}">${n.isBig3 ? '★ ' : ''}${escapeHtml(n.title)}</button>`).join('');
           }
           document.body.appendChild(pop);
           const closeP = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('pointerdown', closeP, true); } };
           setTimeout(() => document.addEventListener('pointerdown', closeP, true), 0);
-          pop.querySelectorAll('[data-pick-title]').forEach(it => {
+          pop.querySelector('[data-pick-clear]')?.addEventListener('click', () => {
+            if (curSlotTask) {
+              curSlotTask.isBig3 = false;
+              delete curSlotTask.big3Slot;
+            }
+            if (!state.dailyBig3) state.dailyBig3 = {};
+            if (!Array.isArray(state.dailyBig3[dKey])) state.dailyBig3[dKey] = ['', '', ''];
+            state.dailyBig3[dKey][idx] = '';
+            saveState();
+            pop.remove();
+            document.removeEventListener('pointerdown', closeP, true);
+            render();
+          });
+          pop.querySelectorAll('[data-pick-id]').forEach(it => {
             it.addEventListener('click', () => {
+              const pickedId = it.dataset.pickId;
+              const pickedTask = tList.find(n => n.id === pickedId);
+              if (curSlotTask && curSlotTask.id !== pickedId) {
+                curSlotTask.isBig3 = false;
+                delete curSlotTask.big3Slot;
+              }
+              if (pickedTask) {
+                pickedTask.isBig3 = true;
+                pickedTask.big3Slot = idx;
+              }
               if (!state.dailyBig3) state.dailyBig3 = {};
               if (!Array.isArray(state.dailyBig3[dKey])) state.dailyBig3[dKey] = ['', '', ''];
               state.dailyBig3[dKey][idx] = it.dataset.pickTitle;
@@ -9190,21 +9792,51 @@
         document.body.style.overflow = '';
       };
 
+      const removeDragPill = () => {
+        const old = document.getElementById('dg-drag-pill');
+        if (old) old.remove();
+      };
+
+      const updateDragPill = (lo, hi, firstCell) => {
+        let pill = document.getElementById('dg-drag-pill');
+        if (!firstCell) { removeDragPill(); return; }
+        if (!pill) {
+          pill = document.createElement('div');
+          pill.id = 'dg-drag-pill';
+          pill.className = 'fixed z-[9990] pointer-events-none px-2.5 py-1 rounded-full bg-white border border-[#e4e4df] shadow-[0_6px_18px_rgba(0,0,0,0.12)] text-[11px] font-semibold text-[#222] tabular-nums whitespace-nowrap';
+          document.body.appendChild(pill);
+        }
+        const dur = (hi + 10) - lo;
+        const hrs = Math.floor(dur / 60);
+        const mins = dur % 60;
+        const durTxt = hrs > 0 ? (mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`) : `${mins}m`;
+        pill.textContent = `${minToLabel(lo)} - ${minToLabel(hi + 10)} (${durTxt})`;
+        const r = firstCell.getBoundingClientRect();
+        const pw = pill.offsetWidth || 130;
+        const left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left));
+        const top = Math.max(8, r.top - 30);
+        pill.style.left = `${Math.round(left)}px`;
+        pill.style.top = `${Math.round(top)}px`;
+      };
+
       const highlightRange = (a, b) => {
         const lo = Math.min(a, b);
         const hi = Math.max(a, b);
+        let firstCell = null;
         cells.forEach(c => {
           const s = Number(c.dataset.slot);
           if (s >= lo && s <= hi) {
+            if (s === lo) firstCell = c;
             c.classList.add('dg-painting');
             c.style.background = activeCat.bg;
-            c.style.boxShadow = `inset 0 0 0 1.5px ${activeCat.border}`;
+            c.style.boxShadow = '';
           } else {
             c.classList.remove('dg-painting');
             c.style.background = '';
             c.style.boxShadow = '';
           }
         });
+        updateDragPill(lo, hi, firstCell);
       };
 
       const clearHighlight = () => {
@@ -9213,6 +9845,7 @@
           c.style.background = '';
           c.style.boxShadow = '';
         });
+        removeDragPill();
       };
 
       const getSlotFromPoint = (clientX, clientY) => {
