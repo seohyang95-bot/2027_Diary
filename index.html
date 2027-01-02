@@ -970,14 +970,14 @@
         return `
           <div class="task-node" data-task-id="${node.id}">
             <div draggable="${allowGrid}" data-drag-task-id="${node.id}" data-drag-task-title="${escapeHtml(node.title)}" data-drag-task-cat="${node.cat}"
-                 class="group flex items-start gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#f6f6f2] transition-colors ${depth > 0 ? 'mt-0.5' : 'mt-1 border border-transparent hover:border-[#e6e6e0]'}">
+                 class="group flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-white transition-colors ${depth > 0 ? 'mt-0.5' : 'mt-1'}">
               <button data-action="toggle-expand" data-scope="${scope}" data-key="${key}" data-id="${node.id}"
                       class="mt-0.5 w-4 h-4 shrink-0 flex items-center justify-center rounded hover:bg-[#e8e8e2] text-[#777] ${hasKids ? '' : 'opacity-25 pointer-events-none'}">
                 <i data-lucide="${node.expanded ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5"></i>
               </button>
 
               <button data-action="toggle-done" data-scope="${scope}" data-key="${key}" data-id="${node.id}"
-                      class="mt-0.5 w-4 h-4 shrink-0 rounded-[5px] border flex items-center justify-center transition-colors ${node.done ? 'bg-[#111111] border-[#111111] text-white' : 'bg-white border-[#c2c2bc] hover:border-[#111111]'}">
+                      class="mt-0.5 w-4 h-4 shrink-0 rounded-[5px] border flex items-center justify-center transition-colors ${node.done ? (node.fromBacklog ? 'bg-[#a85a6c] border-[#a85a6c] text-white' : 'bg-[#111111] border-[#111111] text-white') : (node.fromBacklog ? 'bg-white border-[#c98b98] hover:border-[#a85a6c]' : 'bg-white border-[#c2c2bc] hover:border-[#111111]')}">
                 ${node.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
               </button>
 
@@ -985,7 +985,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
 
                   <span data-action="edit-title" data-scope="${scope}" data-key="${key}" data-id="${node.id}"
-                        class="text-[15px] leading-snug break-words cursor-text font-medium ${node.done ? 'line-through text-[#999]' : 'text-[#111111]'}">${escapeHtml(node.title)}</span>
+                        class="text-[15px] leading-snug break-words cursor-text font-medium ${node.fromBacklog ? (node.done ? 'line-through text-[#a85a6c] bg-[#f9f0f2] px-1 rounded' : 'text-[#7a3b4e]') : (node.done ? 'line-through text-[#999]' : 'text-[#111111]')}">${escapeHtml(node.title)}</span>
                   ${hasKids ? `
                     <span class="text-[10px] px-1.5 py-0.2 rounded-full bg-[#efefe9] text-[#666] font-medium tabular-nums">${subStats.done}/${subStats.total}</span>
                   ` : ''}
@@ -1001,15 +1001,11 @@
               <!-- Quick Row Actions -->
               <div class="flex items-center gap-0.5 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                 <button data-action="add-sub" data-scope="${scope}" data-key="${key}" data-id="${node.id}" title="하위 할 일 추가"
-                        class="h-6 px-1.5 rounded-md text-[10px] font-medium text-[#555] bg-[#f2f2ec] hover:bg-[#111111] hover:text-white flex items-center gap-0.5">
+                        class="h-6 px-1.5 rounded-md text-[10px] font-medium text-[#666] bg-transparent hover:bg-[#f4f4f1] hover:text-[#111111] flex items-center gap-0.5 transition-colors">
                   <i data-lucide="corner-down-right" class="w-3 h-3"></i>
                   <span class="hidden sm:inline">하위</span>
                 </button>
                 ${allowGrid ? `
-                  <button data-action="send-grid" data-scope="${scope}" data-key="${key}" data-id="${node.id}" title="DayGrid에 바로 배치"
-                          class="h-6 w-6 rounded-md text-[#555] hover:bg-[#e6edf7] hover:text-[#2b4770] flex items-center justify-center">
-                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
-                  </button>
                   <button data-action="carry-one" data-scope="${scope}" data-key="${key}" data-id="${node.id}" title="이 항목만 내일로 이월"
                           class="h-6 w-6 rounded-md text-[#999] hover:bg-[#f2f2f2] hover:text-[#111] flex items-center justify-center transition-colors">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9.5M9 4.5 12.5 8 9 11.5"/></svg>
@@ -3325,8 +3321,8 @@ function renderMonthlyView() {
             const isExp = t.expanded !== false;
             const isLassoSel = lassoMode && lassoSelectedDate === wds && lassoSelectedKind === 'top' && lassoSelectedIds.has(t.id);
             const subCount = hasKids ? countSubtree(t).total : 0;
-            const tCol = getWkTaskCatColor(t);
-            const tHi = t.done ? `--hi-col:${(tCol || '#d8d8d0')}68;` : '';
+            const tCol = t.fromBacklog ? '#a85a6c' : getWkTaskCatColor(t);
+            const tHi = t.done ? `--hi-col:${t.fromBacklog ? '#b86f8052' : (tCol || '#d8d8d0') + '68'};` : '';
             const markerBtn = isStar
               ? `<button type="button" data-wk-dot-date="${wds}" data-wk-dot-id="${t.id}" data-wk-dot-kind="top"
                   class="w-3.5 h-3.5 flex items-center justify-center shrink-0 bg-transparent focus:outline-none text-[10px] leading-none"
@@ -3709,31 +3705,14 @@ function renderMonthlyView() {
 
           return `
             <div class="flex flex-col min-w-0 ${borderRight} ${isToday ? 'bg-[#fcfcfc]' : 'bg-white'}">
-              <div class="flex items-center justify-between pl-2 pr-1.5 h-[42px] ${isToday ? 'bg-[#f9f9f9] border-b-2 border-b-[#111111]' : 'bg-white border-b border-[#d4d4d4]'} transition-colors shrink-0">
-                <div class="flex items-center gap-1 min-w-0">
-                  <button data-open-day-grid="${wds}" class="inline-flex items-center gap-1.5 shrink-0 rounded-md px-0.5 py-0.5 -ml-0.5 hover:bg-[#e8e8e8] transition-colors text-left" title="일간 뷰 열기">
-                    <span class="${isToday ? 'inline-flex items-center justify-center w-[22px] h-[22px] rounded-full bg-[#111111] text-white text-[11.5px] font-semibold leading-none' : `text-[14px] font-medium tracking-tight ${isSel ? 'text-[#222222]' : 'text-[#8a8a85]'}`} tabular-nums shrink-0">${wd.getDate()}</span>
-                    <span class="text-[11.5px] ${isToday ? 'font-semibold text-[#111111]' : 'font-medium text-[#999994]'}">${DAYS_MON_EN[i]}</span>
-                  </button>
-                </div>
-                <div class="flex items-center gap-0.5 shrink-0">
-                  <button type="button" data-wk-hdr-lasso="1" class="w-5 h-5 rounded flex items-center justify-center transition-colors shrink-0 ${lassoMode ? 'bg-[#e8e8e8] text-[#111] hover:bg-[#dcdcdc]' : 'text-[#9a9a95] hover:text-[#111] hover:bg-[#eaeaea]'}" title="올가미 선택 및 이동">
-                    <svg class="w-[10.5px] h-[10.5px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><path d="M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
-                  </button>
-                  ${isExpCol ? `
-                    <button type="button" data-wk-day-modal-open="${wds}" class="w-5 h-5 rounded flex items-center justify-center text-[10.5px] font-medium text-[#111] bg-[#eaeaea] hover:bg-[#dcdcdc] transition-colors leading-none shrink-0" title="원래 크기로 접기">⤡</button>
-                  ` : `<button type="button" data-wk-day-modal-open="${wds}" class="w-5 h-5 rounded flex items-center justify-center text-[10.5px] text-[#9a9a95] hover:text-[#111] hover:bg-[#eaeaea] transition-colors leading-none shrink-0" title="팝업으로 크게 보기 (할 일·사담 메모·12/12 타임블록)">⤢</button>`}
-                </div>
-              </div>
-
               <!-- ONE THING: Today's Frog (Badge + Centered Bold Batang Task) -->
               ${(() => {
                 const wkFrog = (state.dailyFrog && state.dailyFrog[wds]) || { text: '', done: false };
                 const wkFrogDone = !!wkFrog.done;
                 const wkFrogText = String(wkFrog.text || '');
                 return `
-                  <div class="shrink-0 ${isToday ? 'bg-[#fcfcfc]' : 'bg-white'} border-b border-[#e2e2dd] px-1.5 h-[42px] flex flex-col justify-center gap-[3px]">
-                    <div class="flex items-center justify-between gap-1 leading-none">
+                  <div class="shrink-0 ${isToday ? 'bg-[#fcfcfc]' : 'bg-white'} border-b border-[#e2e2dd] px-1.5 h-[48px] pt-[6px] pb-[4px] flex flex-col justify-center gap-[4px]">
+                    <div class="flex items-center justify-center gap-1 leading-none">
                       <button type="button" data-wk-frog-toggle="${wds}"
                         class="inline-flex items-center gap-1 group cursor-pointer"
                         title="${wkFrogDone ? '개구리 완료 취소' : '눌러서 오늘의 개구리 꿀꺽! 완료'}">
@@ -3743,7 +3722,7 @@ function renderMonthlyView() {
                           오늘의 개구리
                         </span>
                       </button>
-                      ${wkFrogDone ? `<span class="text-[8px] font-medium text-[#6e7b6a] leading-none shrink-0">꿀꺽!</span>` : ''}
+                      ${wkFrogDone ? `<span class="text-[7.5px] font-medium text-[#6e7b6a] leading-none whitespace-nowrap shrink-0">꿀꺽!</span>` : ''}
                     </div>
                     <input type="text" data-wk-frog-input="${wds}" value="${escapeHtml(wkFrogText)}"
                       placeholder="하기 싫은 일 1가지"
@@ -3831,11 +3810,37 @@ function renderMonthlyView() {
           <div class="space-y-1.5">
             ${renderWeeklyHeader(rangeTitle, weekStart, ds)}
             <div class="grid grid-cols-1 xl:grid-cols-[268px_1fr] gap-3 items-start">
-              <!-- RIGHT (Main): 7-Column Weekly Table (Today highlight + 1~6/general split + DayGrid + KPT) -->
-              <div class="order-1 xl:order-2 bg-white border border-[#6e6e69] rounded-2xl overflow-hidden min-w-0">
-                <div id="weekly-grid-x-scroll" class="overflow-x-auto custom-scroll ${state.weeklyBlurAll ? 'wk-privacy-blur' : ''}">
-                  <div class="grid ${expandedWds ? 'min-w-[1040px]' : 'grid-cols-7 min-w-[910px]'}" ${expandedWds ? `style="width:calc(100% * 8 / 7); grid-template-columns:${weekDates.map(d => d === expandedWds ? '2fr' : '1fr').join(' ')};"` : ''}>
-                    ${cols}
+              <!-- RIGHT (Main): Floating GoodNotes Day Headers + Rounded 7-Column Weekly Box -->
+              <div class="order-1 xl:order-2 min-w-0">
+                <div id="weekly-grid-x-scroll" class="overflow-x-auto custom-scroll">
+                  <div class="grid ${expandedWds ? 'min-w-[1040px]' : 'grid-cols-7 min-w-[910px]'} h-[28px] mb-[4px]" ${expandedWds ? `style="width:calc(100% * 8 / 7); grid-template-columns:${weekDates.map(d => d === expandedWds ? '2fr' : '1fr').join(' ')};"` : ''}>
+                    ${weekDates.map((wds, i) => {
+                      const wd = parseDateStr(wds);
+                      const isToday = wds === getTodayStr();
+                      const isSel = wds === ds;
+                      const isExpCol = expandedWds === wds;
+                      return `
+                        <div class="flex items-center justify-between pl-2 pr-1.5 min-w-0 ${i < 6 ? 'border-r border-[#d4d4d0]' : ''}">
+                          <button data-open-day-grid="${wds}" class="inline-flex items-center gap-1.5 shrink-0 rounded-md px-0.5 py-0.5 -ml-0.5 hover:bg-[#f2f2ef] transition-colors text-left" title="일간 뷰 열기">
+                            <span class="${isToday ? 'inline-flex items-center justify-center w-[20px] h-[20px] rounded-full bg-[#111111] text-white text-[11px] font-semibold leading-none' : `text-[13.5px] font-medium tracking-tight ${isSel ? 'text-[#111111]' : 'text-[#222220]'}`} tabular-nums shrink-0">${wd.getDate()}</span>
+                            <span class="text-[11px] ${isToday ? 'font-semibold text-[#111111]' : 'font-normal text-[#555550]'}">${DAYS_MON_EN[i]}</span>
+                          </button>
+                          <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" data-wk-hdr-lasso="1" class="w-5 h-5 rounded flex items-center justify-center transition-colors shrink-0 ${lassoMode ? 'bg-[#e8e8e8] text-[#111] hover:bg-[#dcdcdc]' : 'text-[#aaa] hover:text-[#111] hover:bg-[#f2f2ef]'}" title="올가미 선택 및 이동">
+                              <svg class="w-[10.5px] h-[10.5px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><path d="M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
+                            </button>
+                            ${isExpCol ? `
+                              <button type="button" data-wk-day-modal-open="${wds}" class="w-5 h-5 rounded flex items-center justify-center text-[10.5px] font-medium text-[#111] bg-[#eaeaea] hover:bg-[#dcdcdc] transition-colors leading-none shrink-0" title="원래 크기로 접기">⤡</button>
+                            ` : `<button type="button" data-wk-day-modal-open="${wds}" class="w-5 h-5 rounded flex items-center justify-center text-[10.5px] text-[#aaa] hover:text-[#111] hover:bg-[#f2f2ef] transition-colors leading-none shrink-0" title="팝업으로 크게 보기 (할 일·사담 메모·12/12 타임블록)">⤢</button>`}
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                  <div class="bg-white border border-[#8e8e88] rounded-2xl overflow-hidden ${expandedWds ? 'min-w-[1040px]' : 'min-w-[910px]'}" ${expandedWds ? `style="width:calc(100% * 8 / 7);"` : ''}>
+                    <div class="grid ${expandedWds ? '' : 'grid-cols-7'} ${state.weeklyBlurAll ? 'wk-privacy-blur' : ''}" ${expandedWds ? `style="grid-template-columns:${weekDates.map(d => d === expandedWds ? '2fr' : '1fr').join(' ')};"` : ''}>
+                      ${cols}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -3895,9 +3900,9 @@ function renderMonthlyView() {
                         <div class="flex flex-col gap-1.5 min-w-0">
                           <div class="flex items-center gap-1.5 min-w-0">
                             <button type="button" data-wk-habit-heart="${hIdx}" data-jump-habit="${hIdx}"
-                              class="w-[24px] h-[24px] rounded-[6px] border border-[#cfcfca] bg-white hover:border-[#111] flex items-center justify-center shrink-0 transition-colors touch-none select-none"
+                              class="w-5 h-5 rounded-full bg-transparent hover:bg-[#f4f4f1] flex items-center justify-center shrink-0 transition-colors touch-none select-none"
                               title="탭: 해빗 차트 · 꾹 누르기/우클릭: 카테고리 색 변경">
-                              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="${hc}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="${hc}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                             </button>
                             <button type="button" data-jump-habit="${hIdx}"
                               style="font-weight:300;" class="font-wish flex-1 min-w-0 h-[24px] border-b border-[#e5e5e0] hover:border-[#999] bg-transparent px-0.5 text-left text-[10.5px] text-[#222] truncate transition-colors"
@@ -3923,13 +3928,13 @@ function renderMonthlyView() {
 
                   return `
                     <!-- Side-by-side: Mini Calendar (LEFT) + Weekly goals / Next week (RIGHT) -->
-                    <div class="grid grid-cols-2 gap-2 items-stretch xl:-mt-[16px]">
+                    <div class="grid grid-cols-2 gap-2 items-stretch">
                       <div class="flex flex-col">
-                        <div class="h-[16px] flex items-end justify-center gap-1 shrink-0">
+                        <div class="h-[32px] flex items-end justify-center gap-1 shrink-0">
                           <button type="button" data-nav="yearly" style="font-weight:300;" class="w-[46px] h-[15px] flex items-center justify-center rounded-t-[6px] bg-[#e2e2de] hover:bg-[#d5d5d0] text-[6.5px] text-[#111111] transition-colors leading-none">2027</button>
                           <button type="button" data-month="${curMo}" style="font-weight:300;" class="w-[46px] h-[15px] flex items-center justify-center rounded-t-[6px] bg-[#f2f2ef] hover:bg-[#e2e2de] text-[6.5px] text-[#222220] transition-colors leading-none">Calendar</button>
                         </div>
-                        <div class="flex-1 bg-white border border-[#6e6e69] rounded-[12px] p-2">
+                        <div class="flex-1 bg-white border border-[#8e8e88] rounded-[12px] p-2">
                           <div class="grid grid-cols-7 text-[6.5px] text-center text-[#111111] mb-1" style="font-weight:300;">
                             <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span class="text-[#b0b0ab]">S</span>
                           </div>
@@ -3958,8 +3963,8 @@ function renderMonthlyView() {
                       </div>
 
                       <div class="flex flex-col">
-                        <div class="h-[16px] shrink-0" aria-hidden="true"></div>
-                        <div class="flex-1 bg-white border border-[#6e6e69] rounded-[12px] p-2.5 flex flex-col min-h-[162px]">
+                        <div class="h-[32px] shrink-0" aria-hidden="true"></div>
+                        <div class="flex-1 bg-white border border-[#8e8e88] rounded-[12px] p-2.5 flex flex-col min-h-[162px]">
                           <div style="font-weight:300;" class="text-[8.5px] text-[#111111] mb-1 tracking-tight">Weekly goals</div>
                           <textarea data-wf-simple="${weekStart}:focus" rows="3" placeholder="이번 주 목표..."
                             spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
@@ -4084,9 +4089,9 @@ function renderMonthlyView() {
             <div class="flex flex-col gap-1.5 min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
                 <button type="button" data-wk-habit-heart="${hIdx}" data-jump-habit="${hIdx}"
-                  class="w-[24px] h-[24px] rounded-[6px] border border-[#cfcfca] bg-white hover:border-[#111] flex items-center justify-center shrink-0 transition-colors touch-none select-none"
+                  class="w-5 h-5 rounded-full bg-transparent hover:bg-[#f4f4f1] flex items-center justify-center shrink-0 transition-colors touch-none select-none"
                   title="탭: 해빗 차트 · 꾹 누르기/우클릭: 카테고리 색 변경">
-                  <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="${hc}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="${hc}"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                 </button>
                 <button type="button" data-jump-habit="${hIdx}"
                   style="font-weight:300;" class="font-wish flex-1 min-w-0 h-[24px] border-b border-[#e5e5e0] hover:border-[#999] bg-transparent px-0.5 text-left text-[10.5px] text-[#222] truncate transition-colors"
@@ -4269,8 +4274,8 @@ function renderMonthlyView() {
                     const anyOpen = checkExp(tasks);
                     return `
                       <button id="btn-toggle-expand-all" data-next-expanded="${anyOpen ? '0' : '1'}" type="button"
-                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#e4e4df] bg-white hover:border-[#111] text-[10.5px] font-medium text-[#333] transition-colors">
-                        <span class="text-[#999] text-[10px] leading-none">└</span>
+                        class="inline-flex items-center gap-1 px-1 py-0.5 text-[10.5px] font-medium text-[#555] hover:text-[#111111] bg-transparent border-0 transition-colors">
+                        <i data-lucide="corner-down-right" class="w-3 h-3 text-[#666]"></i>
                         <span>${anyOpen ? '모두 접기' : '모두 펼치기'}</span>
                         <span class="text-[#111] text-[8px] leading-none">${anyOpen ? '▲' : '▼'}</span>
                       </button>`;
@@ -4360,7 +4365,7 @@ function renderMonthlyView() {
 
     function renderWeeklyHeader(rangeTitle, weekStart, ds) {
       ensureExtraState();
-      const midObj = parseDateStr(addDays(weekStart, 3));
+      const midObj = parseDateStr(addDays(weekStart, 6));
       const mIdx = midObj.getMonth();
       const mWeeks = getMonthWeekStarts(mIdx);
       const wf = getWeeklyFocus(weekStart);
@@ -4387,10 +4392,24 @@ function renderMonthlyView() {
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <button id="wk-backlog-open" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#e5e5e0] bg-white text-[#444] hover:bg-[#111] hover:text-white hover:border-[#111] text-[11px] font-medium transition-colors" title="이번 주 밀린 할 일 모아보기">
-                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="8" r="2"/><line x1="11" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="13" y2="16"/><circle cx="18" cy="16" r="2"/></svg>
-                <span>밀린 할 일</span>
-              </button>
+              ${(() => {
+                const wkBlWs = getWeekStart(state.selectedDate);
+                let wkBlCnt = 0;
+                for (let i = 0; i < 7; i++) {
+                  const ds = addDays(wkBlWs, i);
+                  const arr = (state.dailyTasks && state.dailyTasks[ds]) || [];
+                  wkBlCnt += arr.filter(t => t && t.title && t.title.trim() && !t.done).length;
+                }
+                const wkBlCarry = ((state.weeklyBacklog && state.weeklyBacklog[wkBlWs]) || []).filter(x => x && x.title && !x.done).length;
+                const wkBlTotal = wkBlCnt + wkBlCarry;
+                return `
+                  <button id="wk-backlog-open" type="button"
+                    class="relative inline-flex items-center justify-center w-[26px] h-[26px] shrink-0 rounded-lg transition-colors bg-transparent text-[#777] hover:bg-[#f2f2ee] hover:text-[#111]"
+                    title="${wkBlTotal > 0 ? `금요일날 체크! ✓ (밀린 할 일 ${wkBlTotal}개)` : '금요일날 체크! ✓'}">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="15" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/></svg>
+                    ${wkBlTotal > 0 ? `<span class="absolute top-[3px] right-[3px] w-[6px] h-[6px] rounded-full bg-[#a85a6c] border-[1.2px] border-white" aria-hidden="true"></span>` : ''}
+                  </button>`;
+              })()}
               <span class="w-px h-3.5 bg-[#e5e5e0] mx-0.5 shrink-0" aria-hidden="true"></span>
               ${(() => {
                 const wkWaterDs = state.selectedDate;
@@ -4401,6 +4420,17 @@ function renderMonthlyView() {
                     class="inline-flex items-center justify-center w-[26px] h-[26px] shrink-0 rounded-lg transition-colors ${hasWater ? 'bg-[#f2f8fc] text-[#357299]' : 'bg-transparent text-[#777] hover:bg-[#f2f2ee] hover:text-[#111]'}"
                     title="${hasWater ? `오늘 물 ${wkWaterMl}ml 기록됨 (눌러서 변경)` : '오늘 물 기록 (250 / 500 / 1000 / 2000 ml)'}">
                     <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="${hasWater ? '#cde6f7' : 'none'}" stroke="${hasWater ? '#4a8cb5' : 'currentColor'}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                  </button>`;
+              })()}
+              ${(() => {
+                const wkSqDs = state.selectedDate;
+                const wkSqCnt = Math.max(0, Number((state.dailyMeta && state.dailyMeta[wkSqDs] && state.dailyMeta[wkSqDs].squat) || 0));
+                const hasSq = wkSqCnt > 0;
+                return `
+                  <button id="btn-wk-squat-pop" data-squat-date="${wkSqDs}" type="button"
+                    class="inline-flex items-center justify-center w-[26px] h-[26px] shrink-0 rounded-lg transition-colors ${hasSq ? 'bg-[#f2f2ef] text-[#111]' : 'bg-transparent text-[#777] hover:bg-[#f2f2ee] hover:text-[#111]'}"
+                    title="${hasSq ? `오늘 스쿼트 ${wkSqCnt}회 기록됨 (눌러서 변경)` : '오늘 스쿼트·운동 빠른 기록 (+10 / +20 / +30 / +50)'}">
+                    <svg class="w-[15px] h-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
                   </button>`;
               })()}
               <button id="btn-wk-blur-all" type="button"
@@ -8471,7 +8501,7 @@ function renderMonthlyView() {
             <div class="w-full max-w-xl bg-white border border-[#e6e6e2] rounded-2xl shadow-xl p-5 flex flex-col gap-3 max-h-[82vh]">
               <div class="flex items-center justify-between">
                 <div>
-                  <h3 class="text-[16px] font-bold tracking-tight text-[#111]">[이번 주 밀린 리스트]</h3>
+                  <h3 class="text-[16px] font-bold tracking-tight text-[#111]">금요일날 체크! ✓</h3>
                   <p class="text-[10.5px] text-[#999] mt-0.5">${wsDt.getMonth()+1}/${wsDt.getDate()} ~ ${parseDateStr(dayStrs[6]).getMonth()+1}/${parseDateStr(dayStrs[6]).getDate()} 점검</p>
                 </div>
                 <button type="button" data-bl-close="1" class="w-7 h-7 rounded-full hover:bg-[#f4f4f2] text-[#777] hover:text-[#111] text-base leading-none">×</button>
@@ -8497,6 +8527,7 @@ function renderMonthlyView() {
             const f = findTaskNode(list, b.dataset.blToggleId);
             if (!f) return;
             f.node.done = true;
+            f.node.fromBacklog = true;
             saveState();
             renderModal();
           }));
@@ -8540,8 +8571,9 @@ function renderMonthlyView() {
               id: uid(),
               title: it.title,
               done: false,
+              fromBacklog: true,
               expanded: true,
-              children: (it.children || []).map(ct => ({ id: uid(), title: ct, done: false, expanded: true, children: [] }))
+              children: (it.children || []).map(ct => ({ id: uid(), title: ct, done: false, fromBacklog: true, expanded: true, children: [] }))
             });
             state.weeklyBacklog[weekStart].splice(ci, 1);
             saveState();
@@ -10235,7 +10267,7 @@ function renderMonthlyView() {
       if (btnWkWater) {
         btnWkWater.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          document.querySelectorAll('.wk-water-popover').forEach(x => x.remove());
+          document.querySelectorAll('.wk-water-popover,.wk-squat-popover').forEach(x => x.remove());
           const dStr = btnWkWater.dataset.waterDate || state.selectedDate;
           const dm = getDailyMeta(dStr);
           const curMl = Number(dm.waterMl || 0);
@@ -10285,6 +10317,62 @@ function renderMonthlyView() {
             b.addEventListener('click', () => applyMl(Number(dm.waterMl || 0) + Number(b.dataset.wkWadd)));
           });
           pop.querySelector('#wk-water-reset')?.addEventListener('click', () => applyMl(0));
+        });
+      }
+      const btnWkSquat = document.getElementById('btn-wk-squat-pop');
+      if (btnWkSquat) {
+        btnWkSquat.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          document.querySelectorAll('.wk-water-popover,.wk-squat-popover').forEach(x => x.remove());
+          const dStr = btnWkSquat.dataset.squatDate || state.selectedDate;
+          const dm = getDailyMeta(dStr);
+          const curSq = Math.max(0, Number(dm.squat || 0));
+          const rect = btnWkSquat.getBoundingClientRect();
+          const pop = document.createElement('div');
+          const popW = 108;
+          pop.className = 'wk-squat-popover fixed z-[10055] w-[108px] bg-white border border-[#e4e4e0] rounded-2xl shadow-lg px-2.5 py-2.5 flex flex-col gap-2';
+          const leftPos = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left + rect.width / 2 - popW / 2));
+          const topPos = Math.min(window.innerHeight - 230, rect.bottom + 10);
+          pop.style.left = leftPos + 'px';
+          pop.style.top = topPos + 'px';
+          pop.innerHTML = `
+            <span class="pointer-events-none absolute -top-[5px] left-1/2 -translate-x-1/2 w-[9px] h-[9px] bg-white border-l border-t border-[#e4e4e0] rotate-45"></span>
+            <div class="flex items-center justify-center gap-1 pb-1.5 border-b border-[#efefef]">
+              <svg class="w-3.5 h-3.5 shrink-0 text-[#111]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
+              <span id="wk-squat-lbl" class="text-[11px] tabular-nums text-[#111] font-semibold leading-none">${curSq}회</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              ${[10, 20, 30, 50].map(v => `
+                <button type="button" data-wk-sadd="${v}" class="w-full py-1.5 rounded-lg bg-[#f6f6f3] hover:bg-[#111] text-[#222] hover:text-white text-[10.5px] font-semibold tabular-nums transition-colors">+${v}</button>
+              `).join('')}
+            </div>
+            <div class="flex items-center justify-between pt-1.5 border-t border-[#efefef]">
+              <button type="button" data-wk-sadd="-10" class="px-1.5 py-0.5 rounded text-[10.5px] tabular-nums text-[#777] hover:text-[#111] hover:bg-[#f4f4f2]">−10</button>
+              <button type="button" id="wk-squat-reset" title="스쿼트 기록 초기화" class="w-6 h-6 rounded-md inline-flex items-center justify-center text-[#999] hover:text-[#111] hover:bg-[#f4f4f2] transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+            </div>
+          `;
+          document.body.appendChild(pop);
+          const closePop = (e) => {
+            if (e && (pop.contains(e.target) || btnWkSquat.contains(e.target))) return;
+            pop.remove();
+            document.removeEventListener('pointerdown', closePop, true);
+          };
+          setTimeout(() => document.addEventListener('pointerdown', closePop, true), 0);
+          const applySq = (nextSq) => {
+            const safe = Math.max(0, nextSq);
+            dm.squat = safe;
+            saveState();
+            pop.remove();
+            document.removeEventListener('pointerdown', closePop, true);
+            showToast(`스쿼트 기록 저장됨 · ${safe}회`);
+            render(true);
+          };
+          pop.querySelectorAll('[data-wk-sadd]').forEach(b => {
+            b.addEventListener('click', () => applySq(Number(dm.squat || 0) + Number(b.dataset.wkSadd)));
+          });
+          pop.querySelector('#wk-squat-reset')?.addEventListener('click', () => applySq(0));
         });
       }
       const btnChartAddRej = document.getElementById('btn-chart-add-rejection');
@@ -11115,27 +11203,64 @@ function renderMonthlyView() {
         saveState(); render(true);
       } else if (action === 'carry-one') {
         const nextDate = addDays(key, 1);
-        const targetList = getTaskList('daily', nextDate);
-        const normTitle = (found.node.title || '').trim().toLowerCase();
-        if (targetList.some(t => (t.title || '').trim().toLowerCase() === normTitle)) {
-          showToast('이미 내일 할 일에 있어요.');
-        } else {
-          const cloneKids = filterIncompleteTree(found.node.children || []);
-          targetList.push({
-            id: uid(),
-            title: found.node.title,
-            done: false,
-            expanded: true,
-            cat: found.node.cat,
-            ...(found.node.catId ? { catId: found.node.catId } : {}),
-            ...(found.node.isBig3 ? { isBig3: true } : {}),
-            ...(found.node.locked ? { locked: true } : {}),
-            children: cloneKids
-          });
-          saveState();
-          render(true);
-          showToast(`${nextDate}로 이월했어요.`);
+        document.querySelectorAll('.carry-confirm-pop').forEach(x => x.remove());
+        const rect = btn.getBoundingClientRect();
+        const pop = document.createElement('div');
+        pop.className = 'carry-confirm-pop fixed z-[10150] bg-white border border-[#dcdcd6] rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.10)] px-3 py-2 flex items-center gap-2 whitespace-nowrap';
+        pop.innerHTML = `
+          <span class="absolute -top-[5px] right-[26px] w-[9px] h-[9px] bg-white border-l border-t border-[#dcdcd6] rotate-45 pointer-events-none" data-cc-caret="1"></span>
+          <span class="text-[11px] font-medium text-[#222220] relative z-10">내일로 옮기시겠습니까?</span>
+          <button type="button" data-cc-no="1" class="relative z-10 h-[22px] px-2 rounded-full border border-[#dcdcd6] bg-white hover:bg-[#f4f4f1] text-[10px] font-medium text-[#666] hover:text-[#111] transition-colors">No</button>
+          <button type="button" data-cc-ok="1" class="relative z-10 h-[22px] px-2.5 rounded-full bg-[#111111] hover:bg-[#333] text-[10px] font-medium text-white transition-colors">OK</button>
+        `;
+        document.body.appendChild(pop);
+        const pw = pop.offsetWidth || 210;
+        const btnCenterX = rect.left + rect.width / 2;
+        const leftPos = Math.min(window.innerWidth - pw - 10, Math.max(10, btnCenterX - pw + 30));
+        pop.style.left = leftPos + 'px';
+        pop.style.top = (rect.bottom + 8) + 'px';
+        const caret = pop.querySelector('[data-cc-caret]');
+        if (caret) {
+          const caretLeft = Math.min(pw - 18, Math.max(12, btnCenterX - leftPos - 4));
+          caret.style.right = 'auto';
+          caret.style.left = caretLeft + 'px';
         }
+        const closePop = (ev) => {
+          if (!ev || (!pop.contains(ev.target) && ev.target !== btn && !btn.contains(ev.target))) {
+            pop.remove();
+            document.removeEventListener('pointerdown', closePop, true);
+          }
+        };
+        setTimeout(() => document.addEventListener('pointerdown', closePop, true), 0);
+        pop.querySelector('[data-cc-no]')?.addEventListener('click', () => {
+          pop.remove();
+          document.removeEventListener('pointerdown', closePop, true);
+        });
+        pop.querySelector('[data-cc-ok]')?.addEventListener('click', () => {
+          pop.remove();
+          document.removeEventListener('pointerdown', closePop, true);
+          const targetList = getTaskList('daily', nextDate);
+          const normTitle = (found.node.title || '').trim().toLowerCase();
+          if (targetList.some(t => (t.title || '').trim().toLowerCase() === normTitle)) {
+            showToast('이미 내일 할 일에 있어요.');
+          } else {
+            const cloneKids = filterIncompleteTree(found.node.children || []);
+            targetList.push({
+              id: uid(),
+              title: found.node.title,
+              done: false,
+              expanded: true,
+              cat: found.node.cat,
+              ...(found.node.catId ? { catId: found.node.catId } : {}),
+              ...(found.node.isBig3 ? { isBig3: true } : {}),
+              ...(found.node.locked ? { locked: true } : {}),
+              children: cloneKids
+            });
+            saveState();
+            render(true);
+            showToast(`${nextDate}로 이월했어요.`);
+          }
+        });
       } else if (action === 'toggle-task-lock') {
         found.node.locked = !found.node.locked;
         saveState(); render(true);
